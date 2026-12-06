@@ -1,9 +1,26 @@
 {
   "name": "see4spec-vscode",
   "displayName": "See4Spec Architecture & Specs",
-  "description": "Live diagnostics, Quick Fixes, Outline, CodeLens, Inlay Hints, Document Links, hover cards, completions, cross-file rename, and bidirectional @spec source annotations for See4Spec.",
+  "description": "Live diagnostics, Quick Fixes, Outline, Folding, Call Hierarchy, CodeLens, Inlay Hints, Document Links, hover cards, snippets, live status bar, cross-file rename, and bidirectional @spec source annotations for See4Spec.",
   "version": "0.1.0",
   "publisher": "see4spec",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dselck/See4Spec.git"
+  },
+  "keywords": [
+    "see4spec",
+    "c4",
+    "architecture",
+    "spec",
+    "lsp",
+    "yaml"
+  ],
+  "galleryBanner": {
+    "color": "#0f172a",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -21,6 +38,56 @@
       {
         "command": "see4spec.restartServer",
         "title": "See4Spec: Restart Language Server"
+      },
+      {
+        "command": "see4spec.showQuickMenu",
+        "title": "See4Spec: Show Architecture Menu"
+      },
+      {
+        "command": "see4spec.openEntry",
+        "title": "See4Spec: Open Architecture Entrypoint"
+      },
+      {
+        "command": "see4spec.runCheck",
+        "title": "See4Spec: Run Strict Architecture Check"
+      },
+      {
+        "command": "see4spec.openPreview",
+        "title": "See4Spec: Start Live Architecture Preview"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "yaml",
+        "path": "./snippets/see4spec-yaml.json"
+      },
+      {
+        "language": "rust",
+        "path": "./snippets/see4spec-code.json"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/see4spec-code.json"
+      },
+      {
+        "language": "typescriptreact",
+        "path": "./snippets/see4spec-code.json"
+      },
+      {
+        "language": "javascript",
+        "path": "./snippets/see4spec-code.json"
+      },
+      {
+        "language": "javascriptreact",
+        "path": "./snippets/see4spec-code.json"
+      },
+      {
+        "language": "python",
+        "path": "./snippets/see4spec-code.json"
+      },
+      {
+        "language": "go",
+        "path": "./snippets/see4spec-code.json"
       }
     ],
     "configuration": {
@@ -78,13 +145,20 @@
           "type": "boolean",
           "default": true,
           "description": "Enable bidirectional hover, completions, Go to Definition, CodeLens, inlay hints, and rename for `@spec` and `@spec-def` comments in source files."
+        },
+        "see4spec.statusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show live See4Spec architecture & spec traceability status in the VS Code status bar."
         }
       }
     }
   },
   "scripts": {
+    "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./"
+    "watch": "tsc -watch -p ./",
+    "package": "npx @vscode/vsce package"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"

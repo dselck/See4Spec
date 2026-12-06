@@ -317,6 +317,10 @@ nodes:
             title: Bidirectional @spec and @spec-def LSP support in source files
             kind: functional
             text: Extracts comments via tree-sitter to provide Go to Definition, rich spec hovers, cross-file references, completions, CodeLens, inlay hints, rename, and T001 quick fixes across Rust, TypeScript, Python, and Go files using live editor overlays.
+          - id: LSP-ADV-01
+            title: Provide document highlights, YAML folding ranges, C4 call hierarchy & live status
+            kind: functional
+            text: Supports same-file symbol highlights across YAML and source code, collapsible YAML folding ranges, recursive incoming/outgoing C4 node Call Hierarchy, and live see4spec/status metrics.
 
       - id: layout
         kind: container

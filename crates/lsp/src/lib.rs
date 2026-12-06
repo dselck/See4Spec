@@ -2,6 +2,7 @@ pub mod actions;
 pub mod code_spec;
 pub mod completion;
 pub mod diagnostics;
+pub mod ergonomics;
 pub mod inlay;
 pub mod lenses;
 pub mod links;
@@ -10,7 +11,9 @@ pub mod semantic_tokens;
 pub mod symbols_nav;
 pub mod yaml_ctx;
 
-use see4spec_core::ir::{CompiledGraph, NodeKind, SpecKind, SpecStatus, VerifyState};
+use see4spec_core::ir::{
+    CompiledGraph, NodeKind, SpecKind, SpecStatus, VerificationRollup, VerifyState,
+};
 use see4spec_core::loader::load_project_tolerant;
 use see4spec_core::symbols::{FileRefKind, SymbolHit, SymbolIndex, SymbolSpan};
 use see4spec_core::validate::compile_project;
@@ -90,11 +93,25 @@ struct LspTextEdit {
     new_text: String,
 }
 
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WorkspaceStatus {
+    loaded: bool,
+    nodes: usize,
+    edges: usize,
+    flows: usize,
+    specs: VerificationRollup,
+    dangling_traces: usize,
+    errors: usize,
+    warnings: usize,
+}
+
 struct LspServer {
     config: LspConfig,
     overlays: HashMap<PathBuf, String>,
     published_uris: HashSet<String>,
     last_valid: Option<CompiledSnapshot>,
+    last_status: WorkspaceStatus,
     shutdown_requested: bool,
 }
 
@@ -108,6 +125,7 @@ pub fn serve_lsp<R: BufRead, W: Write>(
         overlays: HashMap::new(),
         published_uris: HashSet::new(),
         last_valid: None,
+        last_status: WorkspaceStatus::default(),
         shutdown_requested: false,
     };
 
@@ -173,6 +191,9 @@ impl LspServer {
                                 },
                                 "full": true
                             },
+                            "documentHighlightProvider": true,
+                            "foldingRangeProvider": true,
+                            "callHierarchyProvider": true,
                             "completionProvider": {
                                 "triggerCharacters": [":", " ", ".", "/", "#", "-", "[", "@"]
                             },
@@ -199,6 +220,16 @@ impl LspServer {
             "textDocument/codeLens" => rpc_ok(id, self.handle_code_lens(params)),
             "textDocument/inlayHint" => rpc_ok(id, self.handle_inlay_hint(params)),
             "textDocument/semanticTokens/full" => rpc_ok(id, self.handle_semantic_tokens_full(params)),
+            "textDocument/documentHighlight" => rpc_ok(id, self.handle_document_highlight(params)),
+            "textDocument/foldingRange" => rpc_ok(id, self.handle_folding_range(params)),
+            "textDocument/prepareCallHierarchy" => {
+                rpc_ok(id, self.handle_prepare_call_hierarchy(params))
+            }
+            "callHierarchy/incomingCalls" => rpc_ok(id, self.handle_incoming_calls(params)),
+            "callHierarchy/outgoingCalls" => rpc_ok(id, self.handle_outgoing_calls(params)),
+            "see4spec/status" => {
+                rpc_ok(id, serde_json::to_value(&self.last_status).unwrap_or(Value::Null))
+            }
             "textDocument/completion" => rpc_ok(id, self.handle_completion(params)),
             "textDocument/codeAction" => rpc_ok(id, self.handle_code_action(params)),
             "textDocument/prepareRename" => rpc_ok(id, self.handle_prepare_rename(params)),
@@ -464,6 +495,15 @@ impl LspServer {
                 &mut per_uri,
             );
 
+            let mut rollup = VerificationRollup::default();
+            for s in compiled.graph.specs.values() {
+                rollup.add_state(s.verify_state);
+            }
+            let nodes = compiled.graph.nodes.len();
+            let edges = compiled.graph.edges.len();
+            let flows = compiled.graph.flows.len();
+            let dangling_traces = trace_report.dangling.len();
+
             self.last_valid = Some(CompiledSnapshot {
                 graph: compiled.graph,
                 symbols: compiled.symbols,
@@ -471,6 +511,23 @@ impl LspServer {
                 source_roots: roots,
                 workspace_root,
             });
+
+            let (errors, warnings) = count_diag_severities(&per_uri);
+            self.last_status = WorkspaceStatus {
+                loaded: true,
+                nodes,
+                edges,
+                flows,
+                specs: rollup,
+                dangling_traces,
+                errors,
+                warnings,
+            };
+        } else {
+            let (errors, warnings) = count_diag_severities(&per_uri);
+            self.last_status.loaded = false;
+            self.last_status.errors = errors;
+            self.last_status.warnings = warnings;
         }
 
         // Clear previously published URIs that now have zero diagnostics
@@ -979,6 +1036,98 @@ impl LspServer {
         semantic_tokens::provide_semantic_tokens_full(&snap.graph, &snap.symbols, &path)
     }
 
+    fn handle_document_highlight(&self, params: &Value) -> Value {
+        let Some((path, line0, char0)) = extract_doc_position(params) else {
+            return json!([]);
+        };
+        if self.config.code_annotations && self.is_source_code(&path) {
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let text = self.read_doc_text(&path);
+            return ergonomics::provide_code_highlights(&text, ext, line0, char0);
+        }
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        if !self.is_arch_yaml(&path) {
+            return json!([]);
+        }
+        ergonomics::provide_yaml_highlights(&snap.symbols, &path, line0, char0)
+    }
+
+    fn handle_folding_range(&self, params: &Value) -> Value {
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        let Some(uri) = params
+            .get("textDocument")
+            .and_then(|t| t.get("uri"))
+            .and_then(|u| u.as_str())
+        else {
+            return json!([]);
+        };
+        let Some(path) = uri_to_path(uri) else {
+            return json!([]);
+        };
+        if !self.is_arch_yaml(&path) {
+            return json!([]);
+        }
+        let text = self.read_doc_text(&path);
+        ergonomics::provide_folding_ranges(&snap.symbols, &path, &text)
+    }
+
+    fn handle_prepare_call_hierarchy(&self, params: &Value) -> Value {
+        let Some(snap) = self.last_valid.as_ref() else {
+            return Value::Null;
+        };
+        let Some((path, line0, char0)) = extract_doc_position(params) else {
+            return Value::Null;
+        };
+        if !self.is_arch_yaml(&path) {
+            return Value::Null;
+        }
+        ergonomics::prepare_call_hierarchy(
+            &snap.graph,
+            &snap.symbols,
+            &path,
+            line0,
+            char0,
+            &self.overlays,
+            path_to_uri,
+        )
+    }
+
+    fn handle_incoming_calls(&self, params: &Value) -> Value {
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        let Some(item) = params.get("item") else {
+            return json!([]);
+        };
+        ergonomics::incoming_calls(
+            &snap.graph,
+            &snap.symbols,
+            item,
+            &self.overlays,
+            path_to_uri,
+        )
+    }
+
+    fn handle_outgoing_calls(&self, params: &Value) -> Value {
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        let Some(item) = params.get("item") else {
+            return json!([]);
+        };
+        ergonomics::outgoing_calls(
+            &snap.graph,
+            &snap.symbols,
+            item,
+            &self.overlays,
+            path_to_uri,
+        )
+    }
+
     fn handle_prepare_rename(&self, params: &Value) -> Value {
         if let Some((hit, span)) = self.lookup_symbol(params) {
             let placeholder = match hit {
@@ -1324,6 +1473,21 @@ fn hover_schema_at_cursor(text: &str, line0: usize, char0: usize) -> Option<Valu
             "end": { "line": line0, "character": end },
         }
     }))
+}
+
+fn count_diag_severities(per_uri: &BTreeMap<String, Vec<Value>>) -> (usize, usize) {
+    let mut errors = 0usize;
+    let mut warnings = 0usize;
+    for diags in per_uri.values() {
+        for d in diags {
+            match d.get("severity").and_then(|s| s.as_u64()) {
+                Some(1) => errors += 1,
+                Some(2) => warnings += 1,
+                _ => {}
+            }
+        }
+    }
+    (errors, warnings)
 }
 
 fn kind_label(kind: NodeKind) -> &'static str {
@@ -2977,5 +3141,248 @@ nodes:
             .as_str()
             .unwrap()
             .contains("Enforce API token expiry"));
+    }
+
+    // @spec LSP-ADV-01
+    #[test]
+    fn provides_document_highlights_folding_ranges_call_hierarchy_and_live_status() {
+        let dir = tempdir().unwrap();
+        let arch = dir.path().join("arch");
+        let src = dir.path().join("src");
+        fs::create_dir_all(&arch).unwrap();
+        fs::create_dir_all(&src).unwrap();
+
+        let entry = arch.join("index.yaml");
+        let sys = arch.join("systems.yaml");
+        let rs_file = src.join("api.rs");
+
+        let index_src = r#"version: "1"
+project:
+  id: demo
+  name: Demo
+source:
+  roots:
+    - ../src
+imports:
+  - ./systems.yaml
+nodes:
+  - id: user
+    kind: actor
+    name: User
+    uses:
+      - to: plat.api
+        label: Calls API
+"#;
+        let sys_src = r#"# Architecture systems file
+# Defines platform & API
+nodes:
+  - id: plat
+    kind: system
+    name: Platform
+    children:
+      - id: api
+        kind: container
+        name: API Service
+        source:
+          - src
+        uses:
+          - to: plat.db
+            label: Reads & Writes
+        specs:
+          - id: DEMO-01
+            title: Validates JWT
+            status: accepted
+            text: Enforces signature
+      - id: db
+        kind: container
+        name: Database
+flows:
+  - id: req-flow
+    name: Request Flow
+    steps:
+      - from: plat.api
+        to: plat.db
+        label: Queries DB
+"#;
+        let rs_src = [
+            "pub fn sample() { let s = \"@spec DEMO-01\"; let _ = s; }",
+            "/// @spec-def CODE-01: Local rate limit",
+            "pub fn limit() {}",
+            "// @spec DEMO-01",
+            "// @spec CODE-01",
+            "#[test]",
+            "fn check_all() {}",
+        ]
+        .join("\n");
+
+        fs::write(&entry, index_src).unwrap();
+        fs::write(&sys, sys_src).unwrap();
+        fs::write(&rs_file, &rs_src).unwrap();
+
+        let entry_uri = path_to_uri(&canon_or_keep(&entry));
+        let sys_uri = path_to_uri(&canon_or_keep(&sys));
+        let rs_uri = path_to_uri(&canon_or_keep(&rs_file));
+
+        let mut input = Vec::new();
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {} })));
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "method": "initialized", "params": {} })));
+
+        // 2: documentHighlight on `plat.api` in systems.yaml (Write id + Read flow step)
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/documentHighlight",
+            "params": { "textDocument": { "uri": sys_uri }, "position": { "line": 7, "character": 13 } }
+        })));
+        // 3: documentHighlight on CODE-01 trace in api.rs (Write def + Read trace)
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/documentHighlight",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 4, "character": 11 } }
+        })));
+        // 4: documentHighlight inside string literal -> []
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/documentHighlight",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 0, "character": 34 } }
+        })));
+        // 5: foldingRange on systems.yaml -> comment + region folds
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/foldingRange",
+            "params": { "textDocument": { "uri": sys_uri } }
+        })));
+        // 6: foldingRange on api.rs -> []
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/foldingRange",
+            "params": { "textDocument": { "uri": rs_uri } }
+        })));
+        // 7: prepareCallHierarchy on `to: plat.api` ref in index.yaml (line 14, char 14)
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/prepareCallHierarchy",
+            "params": { "textDocument": { "uri": entry_uri }, "position": { "line": 14, "character": 14 } }
+        })));
+        // 8 & 9: incomingCalls & outgoingCalls on `plat.api`
+        let api_item = json!({
+            "name": "plat.api",
+            "kind": 4,
+            "uri": sys_uri,
+            "range": { "start": { "line": 7, "character": 0 }, "end": { "line": 19, "character": 34 } },
+            "selectionRange": { "start": { "line": 7, "character": 12 }, "end": { "line": 7, "character": 15 } },
+            "data": { "nodeId": "plat.api" }
+        });
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "callHierarchy/incomingCalls",
+            "params": { "item": api_item }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "callHierarchy/outgoingCalls",
+            "params": { "item": api_item }
+        })));
+        // 10: see4spec/status on clean workspace
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "see4spec/status",
+            "params": {}
+        })));
+        // Introduce unsaved error in systems.yaml and query live status again (id 11)
+        let broken_sys = sys_src.replace("to: plat.db", "to: nope");
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": { "textDocument": { "uri": sys_uri, "version": 1, "text": broken_sys } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "see4spec/status",
+            "params": {}
+        })));
+
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "id": 12, "method": "shutdown" })));
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "method": "exit" })));
+
+        let mut output = Vec::new();
+        serve_lsp(
+            Cursor::new(input),
+            &mut output,
+            LspConfig::new(entry, vec![]),
+        )
+        .unwrap();
+
+        let msgs = decode_all_messages(&output);
+        let resp = |id: u64| {
+            msgs.iter()
+                .find(|m| m.get("id").and_then(|v| v.as_u64()) == Some(id))
+                .unwrap()
+        };
+
+        // 1: Capabilities include documentHighlight, foldingRange, callHierarchy
+        let caps = &resp(1)["result"]["capabilities"];
+        assert_eq!(caps["documentHighlightProvider"], true);
+        assert_eq!(caps["foldingRangeProvider"], true);
+        assert_eq!(caps["callHierarchyProvider"], true);
+
+        // 2, 3, 4: Document highlights
+        let hl_yaml = resp(2)["result"].as_array().unwrap();
+        assert_eq!(hl_yaml.len(), 2);
+        assert!(hl_yaml.iter().any(|h| h["kind"] == 3 && h["range"]["start"]["line"] == 7));
+        assert!(hl_yaml.iter().any(|h| h["kind"] == 2 && h["range"]["start"]["line"] == 27));
+
+        let hl_code = resp(3)["result"].as_array().unwrap();
+        assert_eq!(hl_code.len(), 2);
+        assert!(hl_code.iter().any(|h| h["kind"] == 3 && h["range"]["start"]["line"] == 1));
+        assert!(hl_code.iter().any(|h| h["kind"] == 2 && h["range"]["start"]["line"] == 4));
+
+        assert!(resp(4)["result"].as_array().unwrap().is_empty());
+
+        // 5 & 6: Folding ranges
+        let folds = resp(5)["result"].as_array().unwrap();
+        assert!(folds.iter().any(|f| f["kind"] == "comment" && f["startLine"] == 0 && f["endLine"] == 1));
+        assert!(folds.iter().any(|f| f["kind"] == "region" && f["startLine"] == 7 && f["endLine"] == 19));
+        assert!(resp(6)["result"].as_array().unwrap().is_empty());
+
+        // 7, 8, 9: Call Hierarchy
+        let prep = resp(7)["result"].as_array().unwrap();
+        assert_eq!(prep.len(), 1);
+        assert_eq!(prep[0]["data"]["nodeId"], "plat.api");
+
+        let inc = resp(8)["result"].as_array().unwrap();
+        assert_eq!(inc.len(), 1);
+        assert_eq!(inc[0]["from"]["data"]["nodeId"], "user");
+        assert!(inc[0]["from"]["detail"].as_str().unwrap().contains("Calls API"));
+        assert_eq!(inc[0]["fromRanges"][0]["start"]["line"], 14);
+
+        let out = resp(9)["result"].as_array().unwrap();
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0]["to"]["data"]["nodeId"], "plat.db");
+        assert!(out[0]["to"]["detail"].as_str().unwrap().contains("Reads & Writes"));
+        assert_eq!(out[0]["fromRanges"][0]["start"]["line"], 13);
+
+        // 10 & 11: Live see4spec/status before and after unsaved error
+        let st10 = &resp(10)["result"];
+        assert_eq!(st10["loaded"], true);
+        assert_eq!(st10["nodes"], 4);
+        assert_eq!(st10["edges"], 2);
+        assert_eq!(st10["flows"], 1);
+        assert_eq!(st10["specs"]["total"], 2);
+        assert_eq!(st10["specs"]["linked"], 2);
+        assert_eq!(st10["danglingTraces"], 0);
+        assert_eq!(st10["errors"], 0);
+
+        let st11 = &resp(11)["result"];
+        assert!(st11["errors"].as_u64().unwrap() >= 1);
     }
 }

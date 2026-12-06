@@ -1,0 +1,20 @@
+{
+  "See4Spec Test Trace Annotation": {
+    "prefix": "@spec",
+    "description": "Link this test or symbol to an existing See4Spec specification ID",
+    "body": [
+      "@spec ${1:SPEC-ID}"
+    ]
+  },
+  "See4Spec Inline Specification Definition": {
+    "prefix": "@spec-def",
+    "description": "Define a code-co-located See4Spec specification owned by this component",
+    "body": [
+      "@spec-def ${1:SPEC-ID}: ${2:Title}",
+      "KIND: ${3|functional,invariant,contract,security,nfr|}",
+      "GIVEN ${4:precondition}",
+      "WHEN ${5:action}",
+      "THEN ${6:outcome}"
+    ]
+  }
+}

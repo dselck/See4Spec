@@ -1,0 +1,129 @@
+{
+  "See4Spec Root Entrypoint": {
+    "prefix": "c4-index",
+    "description": "Scaffold a root arch/index.yaml file with source roots and imports",
+    "body": [
+      "version: \"1\"",
+      "project:",
+      "  id: ${1:my-system}",
+      "  name: ${2:My System}",
+      "  description: ${3:Architecture and executable specifications}",
+      "  theme:",
+      "    default: ${4|dark,light,blueprint|}",
+      "source:",
+      "  roots:",
+      "    - ${5:src}",
+      "  l4_default: ${6|auto,manual,off|}",
+      "imports:",
+      "  - ./${7:systems/core.yaml}",
+      "nodes: []"
+    ]
+  },
+  "C4 System Node": {
+    "prefix": "c4-system",
+    "description": "Add a Level-1 C4 system node",
+    "body": [
+      "- id: ${1:system_id}",
+      "  kind: system",
+      "  name: ${2:System Name}",
+      "  summary: ${3:Short summary}",
+      "  children:",
+      "    $0"
+    ]
+  },
+  "C4 Container Node": {
+    "prefix": "c4-container",
+    "description": "Add a Level-2 C4 container node",
+    "body": [
+      "- id: ${1:container_id}",
+      "  kind: container",
+      "  shape: ${2|box,database,queue,browser,cli,hex|}",
+      "  name: ${3:Container Name}",
+      "  summary: ${4:Short summary}",
+      "  tech: [${5:Rust, HTTP}]",
+      "  $0"
+    ]
+  },
+  "C4 Component Node": {
+    "prefix": "c4-component",
+    "description": "Add a Level-3 C4 component node with source directory",
+    "body": [
+      "- id: ${1:component_id}",
+      "  kind: component",
+      "  name: ${2:Component Name}",
+      "  summary: ${3:Short summary}",
+      "  source:",
+      "    - ${4:src/module}",
+      "  $0"
+    ]
+  },
+  "C4 Actor Node": {
+    "prefix": "c4-actor",
+    "description": "Add a C4 human or external actor node",
+    "body": [
+      "- id: ${1:user}",
+      "  kind: actor",
+      "  shape: person",
+      "  name: ${2:End User}",
+      "  summary: ${3:Actor interacting with the system}",
+      "  $0"
+    ]
+  },
+  "C4 Uses Relationship": {
+    "prefix": "c4-use",
+    "description": "Add an outbound uses relationship edge",
+    "body": [
+      "- to: ${1:target.node}",
+      "  label: ${2:Calls}",
+      "  protocol: ${3:HTTP/JSON}",
+      "  $0"
+    ]
+  },
+  "See4Spec Specification": {
+    "prefix": "c4-spec",
+    "description": "Add an executable specification entry under specs:",
+    "body": [
+      "- id: ${1:SPEC-01}",
+      "  title: ${2:Specification title}",
+      "  kind: ${3|functional,invariant,contract,security,nfr|}",
+      "  status: ${4|draft,accepted,deprecated|}",
+      "  text: ${5:Behavioral requirement description}",
+      "  $0"
+    ]
+  },
+  "See4Spec Gherkin Scenario": {
+    "prefix": "c4-scenario",
+    "description": "Add a GIVEN / WHEN / THEN scenario under scenarios:",
+    "body": [
+      "- name: ${1:Scenario name}",
+      "  given:",
+      "    - ${2:initial precondition}",
+      "  when: ${3:triggering action}",
+      "  then:",
+      "    - ${4:expected observable outcome}",
+      "  $0"
+    ]
+  },
+  "See4Spec External Markdown Spec Ref": {
+    "prefix": "c4-spec-ref",
+    "description": "Reference a Markdown section (OpenSpec / Spec Kit)",
+    "body": [
+      "spec_ref:",
+      "  path: ${1:../specs/feature.md#section-slug}"
+    ]
+  },
+  "C4 End-to-End Flow": {
+    "prefix": "c4-flow",
+    "description": "Add an ordered cross-node flow journey",
+    "body": [
+      "- id: ${1:main-flow}",
+      "  name: ${2:Primary Request Flow}",
+      "  summary: ${3:End-to-end request path}",
+      "  steps:",
+      "    - from: ${4:actor}",
+      "      to: ${5:system.container}",
+      "      label: ${6:Sends request}",
+      "      $0"
+    ]
+  }
+}
