@@ -6,7 +6,7 @@ pub mod spec_import;
 pub use l4::extract_l4_nodes;
 pub use results::ingest_results;
 pub use scanner::{scan_traces, DanglingSpecRef, TraceScanReport};
-pub use spec_import::hydrate_and_import_specs;
+pub use spec_import::{hydrate_and_import_specs, list_markdown_headings, MarkdownHeading};
 
 #[cfg(test)]
 mod tests {

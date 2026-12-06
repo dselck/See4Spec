@@ -16,6 +16,12 @@ pub struct LoadDiagnostic {
     pub help: Option<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct TolerantLoadResult {
+    pub project: Option<LoadedProject>,
+    pub diagnostics: Vec<LoadDiagnostic>,
+}
+
 pub fn load_project(entry: &Path) -> Result<LoadedProject, Vec<LoadDiagnostic>> {
     load_project_with_overlays(entry, &HashMap::new())
 }
@@ -24,19 +30,36 @@ pub fn load_project_with_overlays(
     entry: &Path,
     overlays: &HashMap<PathBuf, String>,
 ) -> Result<LoadedProject, Vec<LoadDiagnostic>> {
+    let res = load_project_tolerant(entry, overlays);
+    if !res.diagnostics.is_empty() {
+        return Err(res.diagnostics);
+    }
+    res.project.ok_or(res.diagnostics)
+}
+
+pub fn load_project_tolerant(
+    entry: &Path,
+    overlays: &HashMap<PathBuf, String>,
+) -> TolerantLoadResult {
     let norm_overlays: HashMap<PathBuf, String> = overlays
         .iter()
         .map(|(k, v)| (canonicalize_or_abs(k).unwrap_or_else(|_| k.clone()), v.clone()))
         .collect();
 
-    let abs_entry = canonicalize_or_overlay(entry, &norm_overlays).map_err(|msg| {
-        vec![LoadDiagnostic {
-            code: "E001",
-            message: format!("Cannot open entrypoint `{}`: {}", entry.display(), msg),
-            span: SourceSpan::unknown(entry.to_path_buf()),
-            help: Some("Run `see4spec init` or pass `--entry <path>`.".to_string()),
-        }]
-    })?;
+    let abs_entry = match canonicalize_or_overlay(entry, &norm_overlays) {
+        Ok(p) => p,
+        Err(msg) => {
+            return TolerantLoadResult {
+                project: None,
+                diagnostics: vec![LoadDiagnostic {
+                    code: "E001",
+                    message: format!("Cannot open entrypoint `{}`: {}", entry.display(), msg),
+                    span: SourceSpan::unknown(entry.to_path_buf()),
+                    help: Some("Run `see4spec init` or pass `--entry <path>`.".to_string()),
+                }],
+            };
+        }
+    };
 
     let base_dir = abs_entry
         .parent()
@@ -60,16 +83,21 @@ pub fn load_project_with_overlays(
         &mut diagnostics,
     );
 
-    if !diagnostics.is_empty() {
-        return Err(diagnostics);
-    }
+    let project = if files.is_empty() {
+        None
+    } else {
+        Some(LoadedProject {
+            entry: abs_entry,
+            files,
+            watched_paths,
+            base_dir,
+        })
+    };
 
-    Ok(LoadedProject {
-        entry: abs_entry,
-        files,
-        watched_paths,
-        base_dir,
-    })
+    TolerantLoadResult {
+        project,
+        diagnostics,
+    }
 }
 
 fn canonicalize_or_abs(path: &Path) -> Result<PathBuf, std::io::Error> {
@@ -184,12 +212,8 @@ fn load_recursive(
         }
     };
 
-    let ast = match decode_arch_file(&root, &canon) {
-        Ok(ast) => ast,
-        Err(mut errs) => {
-            diagnostics.append(&mut errs);
-            return;
-        }
+    let Some(ast) = decode_arch_file(&root, &canon, diagnostics) else {
+        return;
     };
 
     stack.push(canon.clone());
@@ -292,9 +316,16 @@ fn as_str_vec(
     file: &Path,
     ctx: &str,
 ) -> Result<Vec<Spanned<String>>, LoadDiagnostic> {
-    let seq = node
-        .as_sequence()
-        .ok_or_else(|| err_at(file, node, format!("Expected YAML list for {ctx}")))?;
+    let Some(seq) = node.as_sequence() else {
+        let mut diag = err_at(file, node, format!("Expected YAML list for {ctx}"));
+        if let Some(scalar) = node.as_scalar() {
+            diag.help = Some(format!(
+                "Wrap scalar in a YAML list, e.g. `[{}]`.",
+                scalar.as_str()
+            ));
+        }
+        return Err(diag);
+    };
     let mut out = Vec::with_capacity(seq.len());
     for item in seq.iter() {
         out.push(as_str_spanned(item, file, ctx)?);
@@ -304,6 +335,52 @@ fn as_str_vec(
 
 fn get_field<'a>(map: &'a MarkedMappingNode, key: &str) -> Option<&'a YamlNode> {
     map.get(key)
+}
+
+fn edit_distance(a: &str, b: &str) -> usize {
+    let a_bytes = a.as_bytes();
+    let b_bytes = b.as_bytes();
+    let mut dp: Vec<usize> = (0..=b_bytes.len()).collect();
+    for (i, &ca) in a_bytes.iter().enumerate() {
+        let mut prev = dp[0];
+        dp[0] = i + 1;
+        for (j, &cb) in b_bytes.iter().enumerate() {
+            let tmp = dp[j + 1];
+            dp[j + 1] = if ca == cb {
+                prev
+            } else {
+                1 + prev.min(dp[j]).min(dp[j + 1])
+            };
+            prev = tmp;
+        }
+    }
+    dp[b_bytes.len()]
+}
+
+fn suggest_key_hint<'a>(key: &str, allowed: &[&'a str]) -> Option<&'a str> {
+    let alias = match key {
+        "target" => Some("to"),
+        "via" => Some("protocol"),
+        "type" => Some("kind"),
+        "spec" => Some("specs"),
+        "child" => Some("children"),
+        "edge" | "edges" => Some("relations"),
+        "desc" => Some("description"),
+        _ => None,
+    };
+    if let Some(a) = alias {
+        if let Some(&found) = allowed.iter().find(|&&k| k == a) {
+            return Some(found);
+        }
+    }
+    let mut best: Option<(&'a str, usize)> = None;
+    for &cand in allowed {
+        let d = edit_distance(key, cand);
+        if d <= 3 && best.is_none_or(|(_, bd)| d < bd) {
+            best = Some((cand, d));
+        }
+    }
+    best.map(|(c, _)| c)
 }
 
 fn check_unknown_keys(
@@ -316,6 +393,14 @@ fn check_unknown_keys(
     for (k, _) in map.iter() {
         let key = k.as_str();
         if !allowed.contains(&key) {
+            let help = if let Some(suggestion) = suggest_key_hint(key, allowed) {
+                format!(
+                    "Did you mean `{suggestion}`? Allowed keys: {}",
+                    allowed.join(", ")
+                )
+            } else {
+                format!("Allowed keys: {}", allowed.join(", "))
+            };
             errs.push(LoadDiagnostic {
                 code: "E000",
                 message: format!("Unknown field `{key}` in {ctx}"),
@@ -324,17 +409,23 @@ fn check_unknown_keys(
                     line: k.span().start().map(|m| m.line()).unwrap_or(1),
                     col: k.span().start().map(|m| m.column()).unwrap_or(1),
                 },
-                help: Some(format!("Allowed keys: {}", allowed.join(", "))),
+                help: Some(help),
             });
         }
     }
 }
 
-fn decode_arch_file(root: &YamlNode, file: &Path) -> Result<ArchFileAst, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
+fn decode_arch_file(
+    root: &YamlNode,
+    file: &Path,
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<ArchFileAst> {
     let map = match as_mapping(root, file, "architecture file root") {
         Ok(m) => m,
-        Err(e) => return Err(vec![e]),
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
     };
 
     check_unknown_keys(
@@ -350,7 +441,7 @@ fn decode_arch_file(root: &YamlNode, file: &Path) -> Result<ArchFileAst, Vec<Loa
         ],
         file,
         "file root",
-        &mut errs,
+        errs,
     );
 
     let mut ast = ArchFileAst::default();
@@ -363,17 +454,11 @@ fn decode_arch_file(root: &YamlNode, file: &Path) -> Result<ArchFileAst, Vec<Loa
     }
 
     if let Some(p) = get_field(map, "project") {
-        match decode_project(p, file) {
-            Ok(proj) => ast.project = Some(proj),
-            Err(mut es) => errs.append(&mut es),
-        }
+        ast.project = decode_project(p, file, errs);
     }
 
     if let Some(s) = get_field(map, "source") {
-        match decode_source(s, file) {
-            Ok(src) => ast.source = Some(src),
-            Err(mut es) => errs.append(&mut es),
-        }
+        ast.source = decode_source(s, file, errs);
     }
 
     if let Some(imps) = get_field(map, "imports") {
@@ -387,9 +472,10 @@ fn decode_arch_file(root: &YamlNode, file: &Path) -> Result<ArchFileAst, Vec<Loa
         match nodes.as_sequence() {
             Some(seq) => {
                 for item in seq.iter() {
-                    match decode_node(item, file) {
-                        Ok(n) => ast.nodes.push(n),
-                        Err(mut es) => errs.append(&mut es),
+                    if let Some(n) = decode_node(item, file, errs) {
+                        if !n.value.id.value.trim().is_empty() {
+                            ast.nodes.push(n);
+                        }
                     }
                 }
             }
@@ -401,9 +487,12 @@ fn decode_arch_file(root: &YamlNode, file: &Path) -> Result<ArchFileAst, Vec<Loa
         match rels.as_sequence() {
             Some(seq) => {
                 for item in seq.iter() {
-                    match decode_relation(item, file) {
-                        Ok(r) => ast.relations.push(r),
-                        Err(mut es) => errs.append(&mut es),
+                    if let Some(r) = decode_relation(item, file, errs) {
+                        if !r.value.from.value.trim().is_empty()
+                            && !r.value.to.value.trim().is_empty()
+                        {
+                            ast.relations.push(r);
+                        }
                     }
                 }
             }
@@ -415,9 +504,10 @@ fn decode_arch_file(root: &YamlNode, file: &Path) -> Result<ArchFileAst, Vec<Loa
         match flows.as_sequence() {
             Some(seq) => {
                 for item in seq.iter() {
-                    match decode_flow(item, file) {
-                        Ok(f) => ast.flows.push(f),
-                        Err(mut es) => errs.append(&mut es),
+                    if let Some(f) = decode_flow(item, file, errs) {
+                        if !f.value.id.value.trim().is_empty() {
+                            ast.flows.push(f);
+                        }
                     }
                 }
             }
@@ -425,22 +515,27 @@ fn decode_arch_file(root: &YamlNode, file: &Path) -> Result<ArchFileAst, Vec<Loa
         }
     }
 
-    if errs.is_empty() {
-        Ok(ast)
-    } else {
-        Err(errs)
-    }
+    Some(ast)
 }
 
-fn decode_project(node: &YamlNode, file: &Path) -> Result<Spanned<ProjectAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "project").map_err(|e| vec![e])?;
+fn decode_project(
+    node: &YamlNode,
+    file: &Path,
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<ProjectAst>> {
+    let map = match as_mapping(node, file, "project") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &["id", "name", "description", "theme"],
         file,
         "project",
-        &mut errs,
+        errs,
     );
 
     let id = match get_field(map, "id") {
@@ -476,36 +571,32 @@ fn decode_project(node: &YamlNode, file: &Path) -> Result<Spanned<ProjectAst>, V
         None => None,
     };
 
-    let theme = match get_field(map, "theme") {
-        Some(n) => match decode_theme(n, file) {
-            Ok(t) => Some(t),
-            Err(mut es) => {
-                errs.append(&mut es);
-                None
-            }
-        },
-        None => None,
-    };
+    let theme = get_field(map, "theme").and_then(|n| decode_theme(n, file, errs));
 
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            ProjectAst {
-                id,
-                name,
-                description,
-                theme,
-            },
-            node_span(node, file),
-        ))
-    } else {
-        Err(errs)
-    }
+    Some(Spanned::new(
+        ProjectAst {
+            id,
+            name,
+            description,
+            theme,
+        },
+        node_span(node, file),
+    ))
 }
 
-fn decode_theme(node: &YamlNode, file: &Path) -> Result<ThemeAst, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "project.theme").map_err(|e| vec![e])?;
-    check_unknown_keys(map, &["default", "tokens"], file, "project.theme", &mut errs);
+fn decode_theme(
+    node: &YamlNode,
+    file: &Path,
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<ThemeAst> {
+    let map = match as_mapping(node, file, "project.theme") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
+    check_unknown_keys(map, &["default", "tokens"], file, "project.theme", errs);
     let mut out = ThemeAst::default();
     if let Some(d) = get_field(map, "default") {
         match as_str_spanned(d, file, "project.theme.default") {
@@ -526,20 +617,22 @@ fn decode_theme(node: &YamlNode, file: &Path) -> Result<ThemeAst, Vec<LoadDiagno
             Err(e) => errs.push(e),
         }
     }
-    if errs.is_empty() {
-        Ok(out)
-    } else {
-        Err(errs)
-    }
+    Some(out)
 }
 
 fn decode_source(
     node: &YamlNode,
     file: &Path,
-) -> Result<Spanned<SourceConfigAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "source").map_err(|e| vec![e])?;
-    check_unknown_keys(map, &["roots", "l4_default"], file, "source", &mut errs);
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<SourceConfigAst>> {
+    let map = match as_mapping(node, file, "source") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
+    check_unknown_keys(map, &["roots", "l4_default"], file, "source", errs);
     let mut cfg = SourceConfigAst::default();
     if let Some(r) = get_field(map, "roots") {
         match as_str_vec(r, file, "source.roots") {
@@ -553,16 +646,21 @@ fn decode_source(
             Err(e) => errs.push(e),
         }
     }
-    if errs.is_empty() {
-        Ok(Spanned::new(cfg, node_span(node, file)))
-    } else {
-        Err(errs)
-    }
+    Some(Spanned::new(cfg, node_span(node, file)))
 }
 
-fn decode_node(node: &YamlNode, file: &Path) -> Result<Spanned<NodeAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "node").map_err(|e| vec![e])?;
+fn decode_node(
+    node: &YamlNode,
+    file: &Path,
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<NodeAst>> {
+    let map = match as_mapping(node, file, "node") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &[
@@ -584,17 +682,17 @@ fn decode_node(node: &YamlNode, file: &Path) -> Result<Spanned<NodeAst>, Vec<Loa
         ],
         file,
         "node",
-        &mut errs,
+        errs,
     );
 
     let span = node_span(node, file);
-    let id = req_str(map, "id", file, node, "node.id", &mut errs);
-    let kind = req_str(map, "kind", file, node, "node.kind", &mut errs);
-    let name = req_str(map, "name", file, node, "node.name", &mut errs);
-    let shape = opt_str(map, "shape", file, "node.shape", &mut errs);
-    let l4 = opt_str(map, "l4", file, "node.l4", &mut errs);
-    let summary = opt_str(map, "summary", file, "node.summary", &mut errs);
-    let description = opt_str(map, "description", file, "node.description", &mut errs);
+    let id = req_str(map, "id", file, node, "node.id", errs);
+    let kind = req_str(map, "kind", file, node, "node.kind", errs);
+    let name = req_str(map, "name", file, node, "node.name", errs);
+    let shape = opt_str(map, "shape", file, "node.shape", errs);
+    let l4 = opt_str(map, "l4", file, "node.l4", errs);
+    let summary = opt_str(map, "summary", file, "node.summary", errs);
+    let description = opt_str(map, "description", file, "node.description", errs);
 
     let external = match get_field(map, "external") {
         Some(n) => as_bool(n, file, "node.external").unwrap_or_else(|e| {
@@ -604,19 +702,20 @@ fn decode_node(node: &YamlNode, file: &Path) -> Result<Spanned<NodeAst>, Vec<Loa
         None => false,
     };
 
-    let tech = opt_str_vec(map, "tech", file, "node.tech", &mut errs);
-    let tags = opt_str_vec(map, "tags", file, "node.tags", &mut errs);
-    let source = opt_str_vec(map, "source", file, "node.source", &mut errs);
-    let docs = opt_str_vec(map, "docs", file, "node.docs", &mut errs);
+    let tech = opt_str_vec(map, "tech", file, "node.tech", errs);
+    let tags = opt_str_vec(map, "tags", file, "node.tags", errs);
+    let source = opt_str_vec(map, "source", file, "node.source", errs);
+    let docs = opt_str_vec(map, "docs", file, "node.docs", errs);
 
     let mut uses = Vec::new();
     if let Some(u) = get_field(map, "uses") {
         match u.as_sequence() {
             Some(seq) => {
                 for item in seq.iter() {
-                    match decode_inline_use(item, file) {
-                        Ok(iu) => uses.push(iu),
-                        Err(mut es) => errs.append(&mut es),
+                    if let Some(iu) = decode_inline_use(item, file, errs) {
+                        if !iu.value.to.value.trim().is_empty() {
+                            uses.push(iu);
+                        }
                     }
                 }
             }
@@ -624,16 +723,17 @@ fn decode_node(node: &YamlNode, file: &Path) -> Result<Spanned<NodeAst>, Vec<Loa
         }
     }
 
-    let specs = decode_specs_field(map, file, "node.specs", &mut errs);
+    let specs = decode_specs_field(map, file, "node.specs", errs);
 
     let mut children = Vec::new();
     if let Some(ch) = get_field(map, "children") {
         match ch.as_sequence() {
             Some(seq) => {
                 for item in seq.iter() {
-                    match decode_node(item, file) {
-                        Ok(c) => children.push(c),
-                        Err(mut es) => errs.append(&mut es),
+                    if let Some(c) = decode_node(item, file, errs) {
+                        if !c.value.id.value.trim().is_empty() {
+                            children.push(c);
+                        }
                     }
                 }
             }
@@ -641,38 +741,40 @@ fn decode_node(node: &YamlNode, file: &Path) -> Result<Spanned<NodeAst>, Vec<Loa
         }
     }
 
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            NodeAst {
-                id,
-                kind,
-                shape,
-                external,
-                l4,
-                name,
-                summary,
-                description,
-                tech,
-                tags,
-                source,
-                docs,
-                uses,
-                specs,
-                children,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    Some(Spanned::new(
+        NodeAst {
+            id,
+            kind,
+            shape,
+            external,
+            l4,
+            name,
+            summary,
+            description,
+            tech,
+            tags,
+            source,
+            docs,
+            uses,
+            specs,
+            children,
+        },
+        span,
+    ))
 }
 
 fn decode_inline_use(
     node: &YamlNode,
     file: &Path,
-) -> Result<Spanned<InlineUseAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "uses item").map_err(|e| vec![e])?;
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<InlineUseAst>> {
+    let map = match as_mapping(node, file, "uses item") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &[
@@ -680,13 +782,13 @@ fn decode_inline_use(
         ],
         file,
         "uses item",
-        &mut errs,
+        errs,
     );
     let span = node_span(node, file);
-    let to = req_str(map, "to", file, node, "uses.to", &mut errs);
-    let label = req_str(map, "label", file, node, "uses.label", &mut errs);
-    let protocol = opt_str(map, "protocol", file, "uses.protocol", &mut errs);
-    let tags = opt_str_vec(map, "tags", file, "uses.tags", &mut errs);
+    let to = req_str(map, "to", file, node, "uses.to", errs);
+    let label = req_str(map, "label", file, node, "uses.label", errs);
+    let protocol = opt_str(map, "protocol", file, "uses.protocol", errs);
+    let tags = opt_str_vec(map, "tags", file, "uses.tags", errs);
     let r#async = match get_field(map, "async") {
         Some(n) => as_bool(n, file, "uses.async").unwrap_or_else(|e| {
             errs.push(e);
@@ -694,44 +796,39 @@ fn decode_inline_use(
         }),
         None => false,
     };
-    let contract = match get_field(map, "contract") {
-        Some(n) => match decode_contract(n, file) {
-            Ok(c) => Some(c),
-            Err(mut es) => {
-                errs.append(&mut es);
-                None
-            }
-        },
-        None => None,
-    };
-    let docs = opt_str_vec(map, "docs", file, "uses.docs", &mut errs);
-    let specs = decode_specs_field(map, file, "uses.specs", &mut errs);
+    let contract = get_field(map, "contract")
+        .and_then(|n| decode_contract(n, file, errs))
+        .filter(|c| !c.value.path.value.trim().is_empty());
+    let docs = opt_str_vec(map, "docs", file, "uses.docs", errs);
+    let specs = decode_specs_field(map, file, "uses.specs", errs);
 
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            InlineUseAst {
-                to,
-                label,
-                protocol,
-                tags,
-                r#async,
-                contract,
-                docs,
-                specs,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    Some(Spanned::new(
+        InlineUseAst {
+            to,
+            label,
+            protocol,
+            tags,
+            r#async,
+            contract,
+            docs,
+            specs,
+        },
+        span,
+    ))
 }
 
 fn decode_relation(
     node: &YamlNode,
     file: &Path,
-) -> Result<Spanned<RelationAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "relation").map_err(|e| vec![e])?;
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<RelationAst>> {
+    let map = match as_mapping(node, file, "relation") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &[
@@ -739,15 +836,15 @@ fn decode_relation(
         ],
         file,
         "relation",
-        &mut errs,
+        errs,
     );
     let span = node_span(node, file);
-    let id = opt_str(map, "id", file, "relation.id", &mut errs);
-    let from = req_str(map, "from", file, node, "relation.from", &mut errs);
-    let to = req_str(map, "to", file, node, "relation.to", &mut errs);
-    let label = req_str(map, "label", file, node, "relation.label", &mut errs);
-    let protocol = opt_str(map, "protocol", file, "relation.protocol", &mut errs);
-    let tags = opt_str_vec(map, "tags", file, "relation.tags", &mut errs);
+    let id = opt_str(map, "id", file, "relation.id", errs);
+    let from = req_str(map, "from", file, node, "relation.from", errs);
+    let to = req_str(map, "to", file, node, "relation.to", errs);
+    let label = req_str(map, "label", file, node, "relation.label", errs);
+    let protocol = opt_str(map, "protocol", file, "relation.protocol", errs);
+    let tags = opt_str_vec(map, "tags", file, "relation.tags", errs);
     let r#async = match get_field(map, "async") {
         Some(n) => as_bool(n, file, "relation.async").unwrap_or_else(|e| {
             errs.push(e);
@@ -755,69 +852,60 @@ fn decode_relation(
         }),
         None => false,
     };
-    let contract = match get_field(map, "contract") {
-        Some(n) => match decode_contract(n, file) {
-            Ok(c) => Some(c),
-            Err(mut es) => {
-                errs.append(&mut es);
-                None
-            }
-        },
-        None => None,
-    };
-    let docs = opt_str_vec(map, "docs", file, "relation.docs", &mut errs);
-    let specs = decode_specs_field(map, file, "relation.specs", &mut errs);
+    let contract = get_field(map, "contract")
+        .and_then(|n| decode_contract(n, file, errs))
+        .filter(|c| !c.value.path.value.trim().is_empty());
+    let docs = opt_str_vec(map, "docs", file, "relation.docs", errs);
+    let specs = decode_specs_field(map, file, "relation.specs", errs);
 
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            RelationAst {
-                id,
-                from,
-                to,
-                label,
-                protocol,
-                tags,
-                r#async,
-                contract,
-                docs,
-                specs,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    Some(Spanned::new(
+        RelationAst {
+            id,
+            from,
+            to,
+            label,
+            protocol,
+            tags,
+            r#async,
+            contract,
+            docs,
+            specs,
+        },
+        span,
+    ))
 }
 
 fn decode_contract(
     node: &YamlNode,
     file: &Path,
-) -> Result<Spanned<ContractRefAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "contract").map_err(|e| vec![e])?;
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<ContractRefAst>> {
+    let map = match as_mapping(node, file, "contract") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &["path", "format", "summary"],
         file,
         "contract",
-        &mut errs,
+        errs,
     );
     let span = node_span(node, file);
-    let path = req_str(map, "path", file, node, "contract.path", &mut errs);
-    let format = opt_str(map, "format", file, "contract.format", &mut errs);
-    let summary = opt_str(map, "summary", file, "contract.summary", &mut errs);
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            ContractRefAst {
-                path,
-                format,
-                summary,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    let path = req_str(map, "path", file, node, "contract.path", errs);
+    let format = opt_str(map, "format", file, "contract.format", errs);
+    let summary = opt_str(map, "summary", file, "contract.summary", errs);
+    Some(Spanned::new(
+        ContractRefAst {
+            path,
+            format,
+            summary,
+        },
+        span,
+    ))
 }
 
 fn decode_specs_field(
@@ -831,9 +919,10 @@ fn decode_specs_field(
         match sp.as_sequence() {
             Some(seq) => {
                 for item in seq.iter() {
-                    match decode_spec(item, file) {
-                        Ok(s) => out.push(s),
-                        Err(mut es) => errs.append(&mut es),
+                    if let Some(s) = decode_spec(item, file, errs) {
+                        if !s.value.id.value.trim().is_empty() {
+                            out.push(s);
+                        }
                     }
                 }
             }
@@ -843,9 +932,18 @@ fn decode_specs_field(
     out
 }
 
-fn decode_spec(node: &YamlNode, file: &Path) -> Result<Spanned<SpecAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "spec").map_err(|e| vec![e])?;
+fn decode_spec(
+    node: &YamlNode,
+    file: &Path,
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<SpecAst>> {
+    let map = match as_mapping(node, file, "spec") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &[
@@ -861,25 +959,24 @@ fn decode_spec(node: &YamlNode, file: &Path) -> Result<Spanned<SpecAst>, Vec<Loa
         ],
         file,
         "spec",
-        &mut errs,
+        errs,
     );
     let span = node_span(node, file);
-    let id = req_str(map, "id", file, node, "spec.id", &mut errs);
-    let title = req_str(map, "title", file, node, "spec.title", &mut errs);
-    let kind = opt_str(map, "kind", file, "spec.kind", &mut errs);
-    let status = opt_str(map, "status", file, "spec.status", &mut errs);
-    let text = opt_str(map, "text", file, "spec.text", &mut errs);
-    let criteria = opt_str_vec(map, "criteria", file, "spec.criteria", &mut errs);
-    let docs = opt_str_vec(map, "docs", file, "spec.docs", &mut errs);
+    let id = req_str(map, "id", file, node, "spec.id", errs);
+    let title = req_str(map, "title", file, node, "spec.title", errs);
+    let kind = opt_str(map, "kind", file, "spec.kind", errs);
+    let status = opt_str(map, "status", file, "spec.status", errs);
+    let text = opt_str(map, "text", file, "spec.text", errs);
+    let criteria = opt_str_vec(map, "criteria", file, "spec.criteria", errs);
+    let docs = opt_str_vec(map, "docs", file, "spec.docs", errs);
 
     let mut scenarios = Vec::new();
     if let Some(sc) = get_field(map, "scenarios") {
         match sc.as_sequence() {
             Some(seq) => {
                 for item in seq.iter() {
-                    match decode_scenario(item, file) {
-                        Ok(s) => scenarios.push(s),
-                        Err(mut es) => errs.append(&mut es),
+                    if let Some(s) = decode_scenario(item, file, errs) {
+                        scenarios.push(s);
                     }
                 }
             }
@@ -887,52 +984,47 @@ fn decode_spec(node: &YamlNode, file: &Path) -> Result<Spanned<SpecAst>, Vec<Loa
         }
     }
 
-    let spec_ref = match get_field(map, "spec_ref") {
-        Some(n) => match decode_spec_ref(n, file) {
-            Ok(sr) => Some(sr),
-            Err(mut es) => {
-                errs.append(&mut es);
-                None
-            }
-        },
-        None => None,
-    };
+    let spec_ref = get_field(map, "spec_ref")
+        .and_then(|n| decode_spec_ref(n, file, errs))
+        .filter(|sr| !sr.value.path.value.trim().is_empty());
 
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            SpecAst {
-                id,
-                title,
-                kind,
-                status,
-                text,
-                criteria,
-                scenarios,
-                docs,
-                spec_ref,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    Some(Spanned::new(
+        SpecAst {
+            id,
+            title,
+            kind,
+            status,
+            text,
+            criteria,
+            scenarios,
+            docs,
+            spec_ref,
+        },
+        span,
+    ))
 }
 
 fn decode_spec_ref(
     node: &YamlNode,
     file: &Path,
-) -> Result<Spanned<SpecRefAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "spec_ref").map_err(|e| vec![e])?;
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<SpecRefAst>> {
+    let map = match as_mapping(node, file, "spec_ref") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &["path", "line", "section", "symbol"],
         file,
         "spec_ref",
-        &mut errs,
+        errs,
     );
     let span = node_span(node, file);
-    let path = req_str(map, "path", file, node, "spec_ref.path", &mut errs);
+    let path = req_str(map, "path", file, node, "spec_ref.path", errs);
     let line = match get_field(map, "line") {
         Some(n) => match as_usize(n, file, "spec_ref.line") {
             Ok(l) => Some(l),
@@ -943,80 +1035,90 @@ fn decode_spec_ref(
         },
         None => None,
     };
-    let section = opt_str(map, "section", file, "spec_ref.section", &mut errs);
-    let symbol = opt_str(map, "symbol", file, "spec_ref.symbol", &mut errs);
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            SpecRefAst {
-                path,
-                line,
-                section,
-                symbol,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    let section = opt_str(map, "section", file, "spec_ref.section", errs);
+    let symbol = opt_str(map, "symbol", file, "spec_ref.symbol", errs);
+    Some(Spanned::new(
+        SpecRefAst {
+            path,
+            line,
+            section,
+            symbol,
+        },
+        span,
+    ))
 }
 
 fn decode_scenario(
     node: &YamlNode,
     file: &Path,
-) -> Result<Spanned<ScenarioAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "scenario").map_err(|e| vec![e])?;
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<ScenarioAst>> {
+    let map = match as_mapping(node, file, "scenario") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &["name", "given", "when", "then"],
         file,
         "scenario",
-        &mut errs,
+        errs,
     );
     let span = node_span(node, file);
-    let name = req_str(map, "name", file, node, "scenario.name", &mut errs);
-    let given = opt_str_vec(map, "given", file, "scenario.given", &mut errs);
-    let when = opt_str(map, "when", file, "scenario.when", &mut errs);
-    let then = opt_str_vec(map, "then", file, "scenario.then", &mut errs);
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            ScenarioAst {
-                name,
-                given,
-                when,
-                then,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    let name = req_str(map, "name", file, node, "scenario.name", errs);
+    let given = opt_str_vec(map, "given", file, "scenario.given", errs);
+    let when = opt_str(map, "when", file, "scenario.when", errs);
+    let then = opt_str_vec(map, "then", file, "scenario.then", errs);
+    Some(Spanned::new(
+        ScenarioAst {
+            name,
+            given,
+            when,
+            then,
+        },
+        span,
+    ))
 }
 
-fn decode_flow(node: &YamlNode, file: &Path) -> Result<Spanned<FlowAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "flow").map_err(|e| vec![e])?;
+fn decode_flow(
+    node: &YamlNode,
+    file: &Path,
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<FlowAst>> {
+    let map = match as_mapping(node, file, "flow") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &["id", "name", "summary", "tags", "steps", "specs"],
         file,
         "flow",
-        &mut errs,
+        errs,
     );
     let span = node_span(node, file);
-    let id = req_str(map, "id", file, node, "flow.id", &mut errs);
-    let name = req_str(map, "name", file, node, "flow.name", &mut errs);
-    let summary = opt_str(map, "summary", file, "flow.summary", &mut errs);
-    let tags = opt_str_vec(map, "tags", file, "flow.tags", &mut errs);
+    let id = req_str(map, "id", file, node, "flow.id", errs);
+    let name = req_str(map, "name", file, node, "flow.name", errs);
+    let summary = opt_str(map, "summary", file, "flow.summary", errs);
+    let tags = opt_str_vec(map, "tags", file, "flow.tags", errs);
 
     let mut steps = Vec::new();
     if let Some(st) = get_field(map, "steps") {
         match st.as_sequence() {
             Some(seq) => {
                 for item in seq.iter() {
-                    match decode_flow_step(item, file) {
-                        Ok(s) => steps.push(s),
-                        Err(mut es) => errs.append(&mut es),
+                    if let Some(s) = decode_flow_step(item, file, errs) {
+                        if !s.value.from.value.trim().is_empty()
+                            && !s.value.to.value.trim().is_empty()
+                        {
+                            steps.push(s);
+                        }
                     }
                 }
             }
@@ -1024,42 +1126,44 @@ fn decode_flow(node: &YamlNode, file: &Path) -> Result<Spanned<FlowAst>, Vec<Loa
         }
     }
 
-    let specs = decode_specs_field(map, file, "flow.specs", &mut errs);
+    let specs = decode_specs_field(map, file, "flow.specs", errs);
 
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            FlowAst {
-                id,
-                name,
-                summary,
-                tags,
-                steps,
-                specs,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    Some(Spanned::new(
+        FlowAst {
+            id,
+            name,
+            summary,
+            tags,
+            steps,
+            specs,
+        },
+        span,
+    ))
 }
 
 fn decode_flow_step(
     node: &YamlNode,
     file: &Path,
-) -> Result<Spanned<FlowStepAst>, Vec<LoadDiagnostic>> {
-    let mut errs = Vec::new();
-    let map = as_mapping(node, file, "flow step").map_err(|e| vec![e])?;
+    errs: &mut Vec<LoadDiagnostic>,
+) -> Option<Spanned<FlowStepAst>> {
+    let map = match as_mapping(node, file, "flow step") {
+        Ok(m) => m,
+        Err(e) => {
+            errs.push(e);
+            return None;
+        }
+    };
     check_unknown_keys(
         map,
         &["from", "to", "label", "async", "note"],
         file,
         "flow step",
-        &mut errs,
+        errs,
     );
     let span = node_span(node, file);
-    let from = req_str(map, "from", file, node, "step.from", &mut errs);
-    let to = req_str(map, "to", file, node, "step.to", &mut errs);
-    let label = req_str(map, "label", file, node, "step.label", &mut errs);
+    let from = req_str(map, "from", file, node, "step.from", errs);
+    let to = req_str(map, "to", file, node, "step.to", errs);
+    let label = req_str(map, "label", file, node, "step.label", errs);
     let r#async = match get_field(map, "async") {
         Some(n) => as_bool(n, file, "step.async").unwrap_or_else(|e| {
             errs.push(e);
@@ -1067,21 +1171,17 @@ fn decode_flow_step(
         }),
         None => false,
     };
-    let note = opt_str(map, "note", file, "step.note", &mut errs);
-    if errs.is_empty() {
-        Ok(Spanned::new(
-            FlowStepAst {
-                from,
-                to,
-                label,
-                r#async,
-                note,
-            },
-            span,
-        ))
-    } else {
-        Err(errs)
-    }
+    let note = opt_str(map, "note", file, "step.note", errs);
+    Some(Spanned::new(
+        FlowStepAst {
+            from,
+            to,
+            label,
+            r#async,
+            note,
+        },
+        span,
+    ))
 }
 
 fn req_str(

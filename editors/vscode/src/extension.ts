@@ -10,14 +10,53 @@ import {
 
 let client: LanguageClient | undefined;
 
-function buildArgs(entryPath: string, results: string[]): string[] {
+interface See4SpecSettings {
+  strict: boolean;
+  checkTraces: boolean;
+  warnUnimportedFiles: boolean;
+  warnUntracedAccepted: boolean;
+  results: string[];
+}
+
+function readSettings(folder: vscode.WorkspaceFolder): See4SpecSettings {
+  const cfg = vscode.workspace.getConfiguration("see4spec");
+  const results = cfg
+    .get<string[]>("results", [])
+    .map((r) => (path.isAbsolute(r) ? r : path.join(folder.uri.fsPath, r)));
+
+  return {
+    strict: cfg.get<boolean>("strict", false),
+    checkTraces: cfg.get<boolean>("checkTraces", true),
+    warnUnimportedFiles: cfg.get<boolean>("warnUnimportedFiles", true),
+    warnUntracedAccepted: cfg.get<boolean>("warnUntracedAccepted", true),
+    results,
+  };
+}
+
+function buildArgs(
+  entryPath: string,
+  results: string[],
+  strict: boolean,
+): string[] {
   const args = ["lsp", "--entry", entryPath];
+  if (strict) {
+    args.push("--strict");
+  }
   for (const r of results) {
     if (r.trim().length > 0) {
       args.push("--results", r);
     }
   }
   return args;
+}
+
+function resolveArchGlob(relEntry: string): string {
+  const posixEntry = relEntry.replace(/\\/g, "/");
+  const dir = path.posix.dirname(posixEntry).replace(/^\.\//, "");
+  if (!dir || dir === ".") {
+    return "**/*.{yaml,yml}";
+  }
+  return `**/${dir}/**/*.{yaml,yml}`;
 }
 
 async function startLanguageServer(
@@ -37,11 +76,9 @@ async function startLanguageServer(
     return;
   }
 
-  const results = cfg
-    .get<string[]>("results", [])
-    .map((r) => (path.isAbsolute(r) ? r : path.join(folder.uri.fsPath, r)));
-
-  const args = buildArgs(entryPath, results);
+  const settings = readSettings(folder);
+  const args = buildArgs(entryPath, settings.results, settings.strict);
+  const archYamlGlob = resolveArchGlob(relEntry);
 
   const serverOptions: ServerOptions = {
     run: {
@@ -60,12 +97,19 @@ async function startLanguageServer(
 
   const clientOptions: LanguageClientOptions = {
     documentSelector: [
-      { scheme: "file", language: "yaml", pattern: "**/*.yaml" },
-      { scheme: "file", language: "yaml", pattern: "**/*.yml" },
+      { scheme: "file", language: "yaml", pattern: archYamlGlob },
+      { scheme: "file", language: "rust" },
+      { scheme: "file", language: "typescript" },
+      { scheme: "file", language: "typescriptreact" },
+      { scheme: "file", language: "javascript" },
+      { scheme: "file", language: "python" },
+      { scheme: "file", language: "go" },
     ],
+    initializationOptions: settings,
     synchronize: {
+      configurationSection: "see4spec",
       fileEvents: vscode.workspace.createFileSystemWatcher(
-        "**/{arch/**,src/**,tests/**}",
+        "**/*.{yaml,yml,md,rs,ts,tsx,js,py,go}",
       ),
     },
   };
@@ -87,6 +131,16 @@ async function startLanguageServer(
   }
 }
 
+async function restartLanguageServer(
+  context: vscode.ExtensionContext,
+): Promise<void> {
+  if (client) {
+    await client.stop();
+    client = undefined;
+  }
+  await startLanguageServer(context);
+}
+
 export async function activate(
   context: vscode.ExtensionContext,
 ): Promise<void> {
@@ -95,17 +149,31 @@ export async function activate(
   const restartCmd = vscode.commands.registerCommand(
     "see4spec.restartServer",
     async () => {
-      if (client) {
-        await client.stop();
-        client = undefined;
-      }
-      await startLanguageServer(context);
+      await restartLanguageServer(context);
       void vscode.window.showInformationMessage(
         "See4Spec Language Server restarted.",
       );
     },
   );
   context.subscriptions.push(restartCmd);
+
+  const cfgDisposable = vscode.workspace.onDidChangeConfiguration(async (e) => {
+    if (!e.affectsConfiguration("see4spec")) return;
+    if (
+      e.affectsConfiguration("see4spec.binaryPath") ||
+      e.affectsConfiguration("see4spec.entry")
+    ) {
+      await restartLanguageServer(context);
+      return;
+    }
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    if (client && folder) {
+      await client.sendNotification("workspace/didChangeConfiguration", {
+        settings: { see4spec: readSettings(folder) },
+      });
+    }
+  });
+  context.subscriptions.push(cfgDisposable);
 }
 
 export async function deactivate(): Promise<void> {

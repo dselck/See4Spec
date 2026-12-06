@@ -117,6 +117,8 @@ enum Commands {
         entry: PathBuf,
         #[arg(long = "results")]
         results: Vec<PathBuf>,
+        #[arg(long)]
+        strict: bool,
     },
     /// Compare two git refs or directories and render a visual architecture diff
     Diff {
@@ -389,7 +391,7 @@ fn main() {
         } => cmd_context(&target, &entry, hops, format),
         Commands::Schema { out } => cmd_schema(&out),
         Commands::Mcp { entry, results } => cmd_mcp(&entry, &results),
-        Commands::Lsp { entry, results } => cmd_lsp(&entry, &results),
+        Commands::Lsp { entry, results, strict } => cmd_lsp(&entry, &results, strict),
         Commands::Diff {
             base,
             head,
@@ -1077,11 +1079,9 @@ fn cmd_mcp(entry: &Path, results: &[PathBuf]) -> i32 {
     0
 }
 
-fn cmd_lsp(entry: &Path, results: &[PathBuf]) -> i32 {
-    let cfg = LspConfig {
-        entry: entry.to_path_buf(),
-        results: results.to_vec(),
-    };
+fn cmd_lsp(entry: &Path, results: &[PathBuf], strict: bool) -> i32 {
+    let mut cfg = LspConfig::new(entry.to_path_buf(), results.to_vec());
+    cfg.strict = strict;
     let stdin = io::stdin();
     let stdout = io::stdout();
     if let Err(e) = serve_lsp(BufReader::new(stdin.lock()), stdout.lock(), cfg) {

@@ -201,6 +201,51 @@ fn find_owning_node_for_path(
     best.map(|(_, id)| id)
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MarkdownHeading {
+    pub slug: String,
+    pub title: String,
+    pub line: usize, // 1-based
+    pub level: usize,
+}
+
+pub fn list_markdown_headings(md: &str) -> Vec<MarkdownHeading> {
+    let mut out = Vec::new();
+    let mut in_fence = false;
+    for (idx, raw) in md.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence || !trimmed.starts_with('#') {
+            continue;
+        }
+        let hashes = trimmed.chars().take_while(|&c| c == '#').count();
+        if hashes == 0 || hashes > 6 {
+            continue;
+        }
+        let rest = &trimmed[hashes..];
+        if !rest.starts_with(' ') && !rest.starts_with('\t') {
+            continue;
+        }
+        let title = rest.trim().trim_end_matches('#').trim().to_string();
+        if title.is_empty() {
+            continue;
+        }
+        let slug = heading_slug(&title);
+        if !slug.is_empty() {
+            out.push(MarkdownHeading {
+                slug,
+                title,
+                line: idx + 1,
+                level: hashes,
+            });
+        }
+    }
+    out
+}
+
 fn heading_slug(s: &str) -> String {
     let mut out = String::new();
     let mut prev_dash = false;

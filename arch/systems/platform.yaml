@@ -301,6 +301,14 @@ nodes:
             title: Provide definition, references, Markdown hover, completion & multi-file rename
             kind: functional
             text: Resolves node/file definitions, YAML references, rich Markdown hovers for nodes/specs/flows, field completions, and cross-file YAML + @spec code renames.
+          - id: LSP-COMP-01
+            title: Context-aware YAML IntelliSense with schema keys, C4 hierarchy & path anchors
+            kind: functional
+            text: Suggests schema keys (excluding duplicates), parent-aware C4 node kinds, spec kinds/statuses, relative files, Markdown `#section-slug` headings, and connected-edge flow targets inside `arch/` YAML only.
+          - id: LSP-FIX-01
+            title: Fault-tolerant full-token diagnostics, See4Spec lints & quick-fix code actions
+            kind: functional
+            text: Emits full-token diagnostic ranges with partial load recovery, `T001`/`W003`/`W004`/`W005`/`I001` lints, config sync, and `textDocument/codeAction` quick fixes.
 
       - id: layout
         kind: container

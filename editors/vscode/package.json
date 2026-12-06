@@ -13,8 +13,7 @@
     "Visualization"
   ],
   "activationEvents": [
-    "workspaceContains:**/arch/index.yaml",
-    "onLanguage:yaml"
+    "workspaceContains:**/arch/index.yaml"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -44,6 +43,26 @@
           },
           "default": [],
           "description": "Optional JUnit XML or CTRF JSON test result files passed via `--results`."
+        },
+        "see4spec.strict": {
+          "type": "boolean",
+          "default": false,
+          "description": "Escalate flow-topology mismatches (`W001`) from warnings to errors."
+        },
+        "see4spec.checkTraces": {
+          "type": "boolean",
+          "default": true,
+          "description": "Report dangling `@spec <ID>` references (`T001`) and untraced accepted spec hints (`I001`)."
+        },
+        "see4spec.warnUnimportedFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn when YAML files inside `arch/` are not imported from `arch/index.yaml` (`W004`)."
+        },
+        "see4spec.warnUntracedAccepted": {
+          "type": "boolean",
+          "default": true,
+          "description": "Emit informational hints for `accepted` specs without linked `@spec` test traces (`I001`)."
         }
       }
     }
