@@ -15,6 +15,8 @@ interface See4SpecSettings {
   checkTraces: boolean;
   warnUnimportedFiles: boolean;
   warnUntracedAccepted: boolean;
+  codeLens: boolean;
+  inlayHints: boolean;
   results: string[];
 }
 
@@ -29,6 +31,8 @@ function readSettings(folder: vscode.WorkspaceFolder): See4SpecSettings {
     checkTraces: cfg.get<boolean>("checkTraces", true),
     warnUnimportedFiles: cfg.get<boolean>("warnUnimportedFiles", true),
     warnUntracedAccepted: cfg.get<boolean>("warnUntracedAccepted", true),
+    codeLens: cfg.get<boolean>("codeLens", true),
+    inlayHints: cfg.get<boolean>("inlayHints", true),
     results,
   };
 }
@@ -156,6 +160,48 @@ export async function activate(
     },
   );
   context.subscriptions.push(restartCmd);
+
+  const openTestCmd = vscode.commands.registerCommand(
+    "see4spec.openTestLocation",
+    async (uriStr: string, line0: number, char0 = 0) => {
+      if (!uriStr) return;
+      const uri = vscode.Uri.parse(uriStr);
+      const doc = await vscode.workspace.openTextDocument(uri);
+      const pos = new vscode.Position(Math.max(0, line0), Math.max(0, char0));
+      await vscode.window.showTextDocument(doc, {
+        selection: new vscode.Range(pos, pos),
+      });
+    },
+  );
+  context.subscriptions.push(openTestCmd);
+
+  const showRefsCmd = vscode.commands.registerCommand(
+    "see4spec.showReferences",
+    async (
+      uriStr: string,
+      line0: number,
+      char0: number,
+      locs: Array<{ uri: string; line: number; character: number }>,
+    ) => {
+      if (!uriStr || !Array.isArray(locs)) return;
+      const uri = vscode.Uri.parse(uriStr);
+      const pos = new vscode.Position(Math.max(0, line0), Math.max(0, char0));
+      const vscodeLocs = locs.map((l) => {
+        const p = new vscode.Position(
+          Math.max(0, l.line),
+          Math.max(0, l.character),
+        );
+        return new vscode.Location(vscode.Uri.parse(l.uri), p);
+      });
+      await vscode.commands.executeCommand(
+        "editor.action.showReferences",
+        uri,
+        pos,
+        vscodeLocs,
+      );
+    },
+  );
+  context.subscriptions.push(showRefsCmd);
 
   const cfgDisposable = vscode.workspace.onDidChangeConfiguration(async (e) => {
     if (!e.affectsConfiguration("see4spec")) return;

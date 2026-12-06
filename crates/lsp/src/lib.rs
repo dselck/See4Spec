@@ -1,14 +1,19 @@
 pub mod actions;
 pub mod completion;
 pub mod diagnostics;
+pub mod inlay;
+pub mod lenses;
+pub mod links;
 pub mod schema_meta;
+pub mod semantic_tokens;
+pub mod symbols_nav;
 pub mod yaml_ctx;
 
 use see4spec_core::ir::{CompiledGraph, NodeKind, VerifyState};
 use see4spec_core::loader::load_project_tolerant;
-use see4spec_core::symbols::{SymbolHit, SymbolIndex, SymbolSpan, TextEditPlan};
+use see4spec_core::symbols::{FileRefKind, SymbolHit, SymbolIndex, SymbolSpan, TextEditPlan};
 use see4spec_core::validate::compile_project;
-use see4spec_trace::{hydrate_and_import_specs, ingest_results, scan_traces};
+use see4spec_trace::{hydrate_and_import_specs, ingest_results, list_markdown_headings, scan_traces};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -24,6 +29,8 @@ pub struct LspConfig {
     pub check_traces: bool,
     pub warn_unimported_files: bool,
     pub warn_untraced_accepted: bool,
+    pub code_lens: bool,
+    pub inlay_hints: bool,
 }
 
 impl LspConfig {
@@ -35,6 +42,8 @@ impl LspConfig {
             check_traces: true,
             warn_unimported_files: true,
             warn_untraced_accepted: true,
+            code_lens: true,
+            inlay_hints: true,
         }
     }
 }
@@ -141,6 +150,22 @@ impl LspServer {
                             "definitionProvider": true,
                             "referencesProvider": true,
                             "hoverProvider": true,
+                            "documentSymbolProvider": true,
+                            "workspaceSymbolProvider": true,
+                            "documentLinkProvider": {
+                                "resolveProvider": false
+                            },
+                            "codeLensProvider": {
+                                "resolveProvider": false
+                            },
+                            "inlayHintProvider": true,
+                            "semanticTokensProvider": {
+                                "legend": {
+                                    "tokenTypes": semantic_tokens::TOKEN_TYPES,
+                                    "tokenModifiers": semantic_tokens::TOKEN_MODIFIERS,
+                                },
+                                "full": true
+                            },
                             "completionProvider": {
                                 "triggerCharacters": [":", " ", ".", "/", "#", "-", "["]
                             },
@@ -161,6 +186,12 @@ impl LspServer {
             "textDocument/definition" => rpc_ok(id, self.handle_definition(params)),
             "textDocument/references" => rpc_ok(id, self.handle_references(params)),
             "textDocument/hover" => rpc_ok(id, self.handle_hover(params)),
+            "textDocument/documentSymbol" => rpc_ok(id, self.handle_document_symbol(params)),
+            "workspace/symbol" => rpc_ok(id, self.handle_workspace_symbol(params)),
+            "textDocument/documentLink" => rpc_ok(id, self.handle_document_link(params)),
+            "textDocument/codeLens" => rpc_ok(id, self.handle_code_lens(params)),
+            "textDocument/inlayHint" => rpc_ok(id, self.handle_inlay_hint(params)),
+            "textDocument/semanticTokens/full" => rpc_ok(id, self.handle_semantic_tokens_full(params)),
             "textDocument/completion" => rpc_ok(id, self.handle_completion(params)),
             "textDocument/codeAction" => rpc_ok(id, self.handle_code_action(params)),
             "textDocument/prepareRename" => rpc_ok(id, self.handle_prepare_rename(params)),
@@ -273,6 +304,12 @@ impl LspServer {
             .and_then(|v| v.as_bool())
         {
             self.config.warn_untraced_accepted = v;
+        }
+        if let Some(v) = settings.get("codeLens").and_then(|v| v.as_bool()) {
+            self.config.code_lens = v;
+        }
+        if let Some(v) = settings.get("inlayHints").and_then(|v| v.as_bool()) {
+            self.config.inlay_hints = v;
         }
         if let Some(arr) = settings.get("results").and_then(|v| v.as_array()) {
             let root = self.resolve_workspace_root();
@@ -459,48 +496,71 @@ impl LspServer {
                 .node_defs
                 .get(&id)
                 .map(|def| span_to_location(&def.span)),
-            SymbolHit::FileRef(target) => Some(LspLocation {
-                uri: path_to_uri(&canon_or_keep(&target)),
-                range: LspRange {
-                    start: LspPosition {
-                        line: 0,
-                        character: 0,
+            SymbolHit::FileRef(target) => {
+                let mut line0 = 0usize;
+                if let Some((path, cur_line0, cur_col0)) = extract_doc_position(params) {
+                    let line1 = cur_line0 + 1;
+                    let col1 = cur_col0 + 1;
+                    if let Some(fr) = snap.symbols.file_refs.iter().find(|fr| {
+                        fr.span.line == line1
+                            && col1 >= fr.span.col
+                            && col1 <= fr.span.col + fr.span.len
+                            && canon_or_keep(&fr.span.file) == canon_or_keep(&path)
+                    }) {
+                        if fr.kind == FileRefKind::SpecRef {
+                            if let Some((_, slug)) = fr.raw_path.split_once('#') {
+                                line0 = resolve_markdown_anchor_line0(&target, slug).unwrap_or(0);
+                            }
+                        }
+                    }
+                }
+                Some(LspLocation {
+                    uri: path_to_uri(&canon_or_keep(&target)),
+                    range: LspRange {
+                        start: LspPosition {
+                            line: line0,
+                            character: 0,
+                        },
+                        end: LspPosition {
+                            line: line0,
+                            character: 0,
+                        },
                     },
-                    end: LspPosition {
-                        line: 0,
-                        character: 0,
-                    },
-                },
-            }),
+                })
+            }
             SymbolHit::SpecDef(id) => {
-                if let Some(fs_path) = snap
+                if let Some(sr) = snap
                     .graph
                     .specs
                     .get(&id)
                     .and_then(|s| s.source_ref.as_ref())
-                    .and_then(|sr| sr.fs_path.as_ref())
                 {
-                    let line0 = snap
-                        .graph
-                        .specs
-                        .get(&id)
-                        .and_then(|s| s.source_ref.as_ref())
-                        .and_then(|sr| sr.line)
-                        .map(|l| l.saturating_sub(1))
-                        .unwrap_or(0);
-                    Some(LspLocation {
-                        uri: path_to_uri(&canon_or_keep(fs_path)),
-                        range: LspRange {
-                            start: LspPosition {
-                                line: line0,
-                                character: 0,
+                    if let Some(fs_path) = &sr.fs_path {
+                        let line0 = sr
+                            .line
+                            .map(|l| l.saturating_sub(1))
+                            .or_else(|| {
+                                sr.section
+                                    .as_deref()
+                                    .and_then(|sec| resolve_markdown_anchor_line0(fs_path, sec))
+                            })
+                            .unwrap_or(0);
+                        Some(LspLocation {
+                            uri: path_to_uri(&canon_or_keep(fs_path)),
+                            range: LspRange {
+                                start: LspPosition {
+                                    line: line0,
+                                    character: 0,
+                                },
+                                end: LspPosition {
+                                    line: line0,
+                                    character: 0,
+                                },
                             },
-                            end: LspPosition {
-                                line: line0,
-                                character: 0,
-                            },
-                        },
-                    })
+                        })
+                    } else {
+                        snap.symbols.spec_defs.get(&id).map(span_to_location)
+                    }
                 } else {
                     snap.symbols.spec_defs.get(&id).map(span_to_location)
                 }
@@ -574,36 +634,46 @@ impl LspServer {
     }
 
     fn handle_hover(&self, params: &Value) -> Value {
-        let Some(snap) = self.last_valid.as_ref() else {
-            return Value::Null;
-        };
-        let Some((hit, span)) = self.lookup_symbol(params) else {
-            return Value::Null;
-        };
-
-        let md = match hit {
-            SymbolHit::NodeDef(id) | SymbolHit::NodeRef(id) => {
-                render_node_hover(&snap.graph, &id)
+        if let Some((hit, span)) = self.lookup_symbol(params) {
+            if let Some(snap) = self.last_valid.as_ref() {
+                let md = match hit {
+                    SymbolHit::NodeDef(id) | SymbolHit::NodeRef(id) => {
+                        render_node_hover(&snap.graph, &id)
+                    }
+                    SymbolHit::SpecDef(id) => render_spec_hover(&snap.graph, &id),
+                    SymbolHit::FlowDef(id) => render_flow_hover(&snap.graph, &id),
+                    SymbolHit::FileRef(target) => Some(format!(
+                        "**File Reference**\n\nResolved target: `{}`\n\nExists: `{}`",
+                        target.display(),
+                        target.exists()
+                    )),
+                };
+                if let Some(value) = md {
+                    return json!({
+                        "contents": {
+                            "kind": "markdown",
+                            "value": value,
+                        },
+                        "range": span_to_range(&span),
+                    });
+                }
             }
-            SymbolHit::SpecDef(id) => render_spec_hover(&snap.graph, &id),
-            SymbolHit::FlowDef(id) => render_flow_hover(&snap.graph, &id),
-            SymbolHit::FileRef(target) => Some(format!(
-                "**File Reference**\n\nResolved target: `{}`\n\nExists: `{}`",
-                target.display(),
-                target.exists()
-            )),
-        };
-
-        match md {
-            Some(value) => json!({
-                "contents": {
-                    "kind": "markdown",
-                    "value": value,
-                },
-                "range": span_to_range(&span),
-            }),
-            None => Value::Null,
         }
+
+        let Some((path, line0, char0)) = extract_doc_position(params) else {
+            return Value::Null;
+        };
+        if !self.is_arch_yaml(&path) {
+            return Value::Null;
+        }
+        let key = canon_or_keep(&path);
+        let text = self
+            .overlays
+            .get(&key)
+            .cloned()
+            .or_else(|| fs::read_to_string(&key).ok())
+            .unwrap_or_default();
+        hover_schema_at_cursor(&text, line0, char0).unwrap_or(Value::Null)
     }
 
     fn handle_completion(&self, params: &Value) -> Value {
@@ -642,6 +712,158 @@ impl LspServer {
             uri_to_path,
             path_to_uri,
         )
+    }
+
+    fn read_doc_text(&self, path: &Path) -> String {
+        let key = canon_or_keep(path);
+        self.overlays
+            .get(&key)
+            .cloned()
+            .or_else(|| fs::read_to_string(&key).ok())
+            .unwrap_or_default()
+    }
+
+    fn handle_document_symbol(&self, params: &Value) -> Value {
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        let Some(uri) = params
+            .get("textDocument")
+            .and_then(|t| t.get("uri"))
+            .and_then(|u| u.as_str())
+        else {
+            return json!([]);
+        };
+        let Some(path) = uri_to_path(uri) else {
+            return json!([]);
+        };
+        if !self.is_arch_yaml(&path) {
+            return json!([]);
+        }
+        let text = self.read_doc_text(&path);
+        symbols_nav::provide_document_symbols(&snap.graph, &snap.symbols, &path, &text)
+    }
+
+    fn handle_workspace_symbol(&self, params: &Value) -> Value {
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        let query = params
+            .get("query")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default();
+        symbols_nav::provide_workspace_symbols(&snap.graph, &snap.symbols, query, path_to_uri)
+    }
+
+    fn handle_document_link(&self, params: &Value) -> Value {
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        let Some(uri) = params
+            .get("textDocument")
+            .and_then(|t| t.get("uri"))
+            .and_then(|u| u.as_str())
+        else {
+            return json!([]);
+        };
+        let Some(path) = uri_to_path(uri) else {
+            return json!([]);
+        };
+        if !self.is_arch_yaml(&path) {
+            return json!([]);
+        }
+        let text = self.read_doc_text(&path);
+        links::provide_document_links(
+            &snap.symbols,
+            &path,
+            &text,
+            &snap.workspace_root,
+            path_to_uri,
+        )
+    }
+
+    fn handle_code_lens(&self, params: &Value) -> Value {
+        if !self.config.code_lens {
+            return json!([]);
+        }
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        let Some(uri) = params
+            .get("textDocument")
+            .and_then(|t| t.get("uri"))
+            .and_then(|u| u.as_str())
+        else {
+            return json!([]);
+        };
+        let Some(path) = uri_to_path(uri) else {
+            return json!([]);
+        };
+        if !self.is_arch_yaml(&path) {
+            return json!([]);
+        }
+        lenses::provide_code_lenses(
+            &snap.graph,
+            &snap.symbols,
+            &path,
+            &snap.workspace_root,
+            path_to_uri,
+        )
+    }
+
+    fn handle_inlay_hint(&self, params: &Value) -> Value {
+        if !self.config.inlay_hints {
+            return json!([]);
+        }
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!([]);
+        };
+        let Some(uri) = params
+            .get("textDocument")
+            .and_then(|t| t.get("uri"))
+            .and_then(|u| u.as_str())
+        else {
+            return json!([]);
+        };
+        let Some(path) = uri_to_path(uri) else {
+            return json!([]);
+        };
+        if !self.is_arch_yaml(&path) {
+            return json!([]);
+        }
+        let start_line0 = params
+            .get("range")
+            .and_then(|r| r.get("start"))
+            .and_then(|s| s.get("line"))
+            .and_then(|l| l.as_u64())
+            .unwrap_or(0) as usize;
+        let end_line0 = params
+            .get("range")
+            .and_then(|r| r.get("end"))
+            .and_then(|e| e.get("line"))
+            .and_then(|l| l.as_u64())
+            .unwrap_or(usize::MAX as u64) as usize;
+        inlay::provide_inlay_hints(&snap.graph, &snap.symbols, &path, start_line0, end_line0)
+    }
+
+    fn handle_semantic_tokens_full(&self, params: &Value) -> Value {
+        let Some(snap) = self.last_valid.as_ref() else {
+            return json!({ "data": [] });
+        };
+        let Some(uri) = params
+            .get("textDocument")
+            .and_then(|t| t.get("uri"))
+            .and_then(|u| u.as_str())
+        else {
+            return json!({ "data": [] });
+        };
+        let Some(path) = uri_to_path(uri) else {
+            return json!({ "data": [] });
+        };
+        if !self.is_arch_yaml(&path) {
+            return json!({ "data": [] });
+        }
+        semantic_tokens::provide_semantic_tokens_full(&snap.graph, &snap.symbols, &path)
     }
 
     fn handle_prepare_rename(&self, params: &Value) -> Value {
@@ -833,6 +1055,86 @@ fn render_flow_hover(graph: &CompiledGraph, id: &str) -> Option<String> {
         ));
     }
     Some(out)
+}
+
+fn resolve_markdown_anchor_line0(fs_path: &Path, section: &str) -> Option<usize> {
+    let raw = fs::read_to_string(fs_path).ok()?;
+    let mut want = String::new();
+    let mut prev_dash = false;
+    for ch in section.trim().chars() {
+        if ch.is_ascii_alphanumeric() {
+            want.push(ch.to_ascii_lowercase());
+            prev_dash = false;
+        } else if (ch.is_whitespace() || ch == '-' || ch == '_') && !prev_dash && !want.is_empty()
+        {
+            want.push('-');
+            prev_dash = true;
+        }
+    }
+    while want.ends_with('-') {
+        want.pop();
+    }
+    list_markdown_headings(&raw)
+        .into_iter()
+        .find(|h| h.slug == want || h.title.eq_ignore_ascii_case(section.trim()))
+        .map(|h| h.line.saturating_sub(1))
+}
+
+fn hover_schema_at_cursor(text: &str, line0: usize, char0: usize) -> Option<Value> {
+    let line_str = text.lines().nth(line0)?;
+    let chars: Vec<char> = line_str.chars().collect();
+    if chars.is_empty() {
+        return None;
+    }
+    let is_tok = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    let mut pos = char0.min(chars.len());
+    if pos == chars.len() || !is_tok(chars[pos]) {
+        if pos > 0 && is_tok(chars[pos - 1]) {
+            pos -= 1;
+        } else {
+            return None;
+        }
+    }
+    let mut start = pos;
+    while start > 0 && is_tok(chars[start - 1]) {
+        start -= 1;
+    }
+    let mut end = pos + 1;
+    while end < chars.len() && is_tok(chars[end]) {
+        end += 1;
+    }
+    let token: String = chars[start..end].iter().collect();
+    if token.is_empty() {
+        return None;
+    }
+
+    let ctx = yaml_ctx::analyze_cursor(text, line0, start);
+    let md = match &ctx.cursor {
+        yaml_ctx::CursorKind::MappingKey { .. } => {
+            let ks = schema_meta::find_key_spec(&ctx.scope, &token)?;
+            let req_label = if ks.required { "required" } else { "optional" };
+            format!(
+                "### `{}` (`{}`) · *{}*\n\n{}\n\n{}",
+                ks.name, ks.value_type, req_label, ks.detail, ks.doc
+            )
+        }
+        yaml_ctx::CursorKind::MappingValue { key, .. } => {
+            let es = schema_meta::find_enum_spec(&ctx.scope, key, &token)?;
+            format!("### `{}` — {}\n\n{}", es.value, es.detail, es.doc)
+        }
+        yaml_ctx::CursorKind::SequenceItem { .. } => return None,
+    };
+
+    Some(json!({
+        "contents": {
+            "kind": "markdown",
+            "value": md,
+        },
+        "range": {
+            "start": { "line": line0, "character": start },
+            "end": { "line": line0, "character": end },
+        }
+    }))
 }
 
 fn kind_label(kind: NodeKind) -> &'static str {
@@ -1722,5 +2024,327 @@ flows:
         let rust_actions = resp(12)["result"].as_array().unwrap();
         assert!(rust_actions.iter().any(|a| a["title"].as_str().unwrap().contains("Change `@spec` ID to `AUTH-RATE-01`")));
         assert!(rust_actions.iter().any(|a| a["title"].as_str().unwrap().contains("Convert accidental `@spec` prose mention")));
+    }
+
+    // @spec LSP-ERG-01
+    #[test]
+    fn provides_symbols_schema_hover_links_codelens_inlay_hints_and_semantic_tokens() {
+        let dir = tempdir().unwrap();
+        let arch = dir.path().join("arch");
+        let specs_dir = arch.join("specs");
+        let src = dir.path().join("src");
+        let wf_dir = dir.path().join(".github").join("workflows");
+        fs::create_dir_all(&specs_dir).unwrap();
+        fs::create_dir_all(&src).unwrap();
+        fs::create_dir_all(&wf_dir).unwrap();
+
+        let entry = arch.join("index.yaml");
+        let sys = arch.join("systems.yaml");
+        let auth_md = specs_dir.join("auth.md");
+        let api_rs = src.join("api.rs");
+        let wf_yml = wf_dir.join("ci.yml");
+
+        fs::write(&auth_md, "# Auth\n\n## Rate Limiting\n\nMust return 429.\n").unwrap();
+        fs::write(&api_rs, "// @spec DEMO-01\n#[test]\nfn check_rate() {}\n").unwrap();
+        fs::write(&wf_yml, "name: CI\non: [push]\n").unwrap();
+
+        let index_src = r#"version: "1"
+project:
+  id: demo
+  name: Demo
+source:
+  roots: [src]
+imports:
+  - ./systems.yaml
+nodes:
+  - id: user
+    kind: actor
+    name: User
+    uses:
+      - to: plat.api
+        label: Calls API
+"#;
+        let sys_src = r#"nodes:
+  - id: plat
+    kind: system
+    name: Platform
+    children:
+      - id: api
+        kind: container
+        name: API Service
+        source:
+          - src/api.rs
+        specs:
+          - id: DEMO-01
+            title: Returns HTTP 200
+            kind: security
+            status: draft
+            spec_ref:
+              path: ./specs/auth.md#rate-limiting
+          - id: DEMO-02
+            title: Untraced draft spec
+            status: draft
+            text: Placeholder
+"#;
+        fs::write(&entry, index_src).unwrap();
+        fs::write(&sys, sys_src).unwrap();
+
+        let entry_uri = path_to_uri(&canon_or_keep(&entry));
+        let sys_uri = path_to_uri(&canon_or_keep(&sys));
+        let auth_uri = path_to_uri(&canon_or_keep(&auth_md));
+        let api_uri = path_to_uri(&canon_or_keep(&api_rs));
+        let wf_uri = path_to_uri(&canon_or_keep(&wf_yml));
+
+        let mut input = Vec::new();
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {} })));
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "method": "initialized", "params": {} })));
+
+        // 2: documentSymbol on systems.yaml
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/documentSymbol",
+            "params": { "textDocument": { "uri": sys_uri } }
+        })));
+        // 3: workspace/symbol query `"DEMO"`
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "workspace/symbol",
+            "params": { "query": "DEMO" }
+        })));
+        // 4: workspace/symbol query `"API"`
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "workspace/symbol",
+            "params": { "query": "API" }
+        })));
+        // 5: Schema-key hover on `spec_ref:` (line 15, char 14)
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": { "textDocument": { "uri": sys_uri }, "position": { "line": 15, "character": 14 } }
+        })));
+        // 6: Enum hover on `security` (line 13, char 20)
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/hover",
+            "params": { "textDocument": { "uri": sys_uri }, "position": { "line": 13, "character": 20 } }
+        })));
+        // 7: Enum hover on `draft` (line 14, char 21)
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/hover",
+            "params": { "textDocument": { "uri": sys_uri }, "position": { "line": 14, "character": 21 } }
+        })));
+        // 8: definition on `./specs/auth.md#rate-limiting` (line 16, char 25) -> jumps to `## Rate Limiting` (line 2)
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "textDocument/definition",
+            "params": { "textDocument": { "uri": sys_uri }, "position": { "line": 16, "character": 25 } }
+        })));
+        // 9: documentLink on index.yaml (`./systems.yaml`) and systems.yaml (`./specs/auth.md#rate-limiting` + `src/api.rs`)
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "textDocument/documentLink",
+            "params": { "textDocument": { "uri": entry_uri } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "textDocument/documentLink",
+            "params": { "textDocument": { "uri": sys_uri } }
+        })));
+        // 11: codeLens on systems.yaml
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "textDocument/codeLens",
+            "params": { "textDocument": { "uri": sys_uri } }
+        })));
+        // 12: inlayHint on index.yaml and systems.yaml
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "textDocument/inlayHint",
+            "params": {
+                "textDocument": { "uri": sys_uri },
+                "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 30, "character": 0 } }
+            }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 13,
+            "method": "textDocument/inlayHint",
+            "params": {
+                "textDocument": { "uri": entry_uri },
+                "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 30, "character": 0 } }
+            }
+        })));
+        // 14: semanticTokens/full on systems.yaml
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 14,
+            "method": "textDocument/semanticTokens/full",
+            "params": { "textDocument": { "uri": sys_uri } }
+        })));
+        // 15..19: Unrelated YAML outside `arch/` returns empty results
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 15,
+            "method": "textDocument/documentSymbol",
+            "params": { "textDocument": { "uri": wf_uri } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 16,
+            "method": "textDocument/documentLink",
+            "params": { "textDocument": { "uri": wf_uri } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 17,
+            "method": "textDocument/codeLens",
+            "params": { "textDocument": { "uri": wf_uri } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 18,
+            "method": "textDocument/inlayHint",
+            "params": {
+                "textDocument": { "uri": wf_uri },
+                "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 10, "character": 0 } }
+            }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 19,
+            "method": "textDocument/semanticTokens/full",
+            "params": { "textDocument": { "uri": wf_uri } }
+        })));
+
+        // Toggle codeLens: false & inlayHints: false via didChangeConfiguration
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": { "settings": { "see4spec": { "codeLens": false, "inlayHints": false } } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "textDocument/codeLens",
+            "params": { "textDocument": { "uri": sys_uri } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "textDocument/inlayHint",
+            "params": {
+                "textDocument": { "uri": sys_uri },
+                "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 30, "character": 0 } }
+            }
+        })));
+
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "id": 22, "method": "shutdown" })));
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "method": "exit" })));
+
+        let mut output = Vec::new();
+        serve_lsp(
+            Cursor::new(input),
+            &mut output,
+            LspConfig::new(entry.clone(), vec![]),
+        )
+        .unwrap();
+
+        let msgs = decode_all_messages(&output);
+        let resp = |id: u64| {
+            msgs.iter()
+                .find(|m| m.get("id").and_then(|v| v.as_u64()) == Some(id))
+                .unwrap()
+        };
+
+        // 2: Hierarchical DocumentSymbol `plat` -> `plat.api` -> `DEMO-01`
+        let doc_syms = resp(2)["result"].as_array().unwrap();
+        let plat = doc_syms.iter().find(|s| s["name"] == "plat").unwrap();
+        assert!(plat["range"]["start"]["line"].as_u64().unwrap() <= plat["selectionRange"]["start"]["line"].as_u64().unwrap());
+        assert!(plat["range"]["end"]["line"].as_u64().unwrap() >= plat["selectionRange"]["end"]["line"].as_u64().unwrap());
+        let api_sym = plat["children"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["name"] == "plat.api")
+            .unwrap();
+        let demo_sym = api_sym["children"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["name"] == "DEMO-01")
+            .unwrap();
+        assert_eq!(demo_sym["kind"], 14);
+
+        // 3 & 4: Workspace symbols
+        let ws_demo = resp(3)["result"].as_array().unwrap();
+        assert!(ws_demo.iter().any(|s| s["name"].as_str().unwrap().starts_with("DEMO-01")));
+        let ws_api = resp(4)["result"].as_array().unwrap();
+        assert!(ws_api.iter().any(|s| s["name"].as_str().unwrap().starts_with("plat.api")));
+
+        // 5, 6, 7: Schema-key and enum hovers
+        assert!(resp(5)["result"]["contents"]["value"].as_str().unwrap().contains("spec_ref"));
+        assert!(resp(6)["result"]["contents"]["value"].as_str().unwrap().contains("security"));
+        assert!(resp(7)["result"]["contents"]["value"].as_str().unwrap().contains("draft"));
+
+        // 8: `#rate-limiting` definition jumps directly to heading line 2 (`## Rate Limiting`)
+        assert_eq!(resp(8)["result"]["uri"], auth_uri);
+        assert_eq!(resp(8)["result"]["range"]["start"]["line"], 2);
+
+        // 9 & 10: Document links (`./systems.yaml`, `./specs/auth.md#rate-limiting` -> `#L3`, and `src/api.rs`)
+        let idx_links = resp(9)["result"].as_array().unwrap();
+        assert!(idx_links.iter().any(|l| l["target"] == sys_uri));
+        let sys_links = resp(10)["result"].as_array().unwrap();
+        assert!(sys_links.iter().any(|l| l["target"] == format!("{auth_uri}#L3")));
+        assert!(sys_links.iter().any(|l| l["target"] == api_uri));
+
+        // 11: CodeLens badges + commands
+        let lenses = resp(11)["result"].as_array().unwrap();
+        let demo1_lens = lenses
+            .iter()
+            .find(|l| l["command"]["title"].as_str().unwrap().contains("linked"))
+            .unwrap();
+        assert_eq!(demo1_lens["command"]["title"], "● linked · 1 test");
+        assert_eq!(demo1_lens["command"]["command"], "see4spec.openTestLocation");
+        assert!(lenses
+            .iter()
+            .any(|l| l["command"]["title"] == "○ untraced (0 tests)"));
+        assert!(lenses
+            .iter()
+            .any(|l| l["command"]["title"].as_str().unwrap().contains("1 in · 0 out · 1/2 specs traced")));
+
+        // 12 & 13: Inlay hints
+        let sys_hints = resp(12)["result"].as_array().unwrap();
+        assert!(sys_hints.iter().any(|h| h["label"] == " → plat.api"));
+        let entry_hints = resp(13)["result"].as_array().unwrap();
+        assert!(entry_hints.iter().any(|h| h["label"] == " (container: API Service)"));
+
+        // 14: Semantic tokens (multiple of 5 and non-empty)
+        let sem_data = resp(14)["result"]["data"].as_array().unwrap();
+        assert!(!sem_data.is_empty());
+        assert_eq!(sem_data.len() % 5, 0);
+
+        // 15..19: Non-arch YAML gating
+        assert!(resp(15)["result"].as_array().unwrap().is_empty());
+        assert!(resp(16)["result"].as_array().unwrap().is_empty());
+        assert!(resp(17)["result"].as_array().unwrap().is_empty());
+        assert!(resp(18)["result"].as_array().unwrap().is_empty());
+        assert!(resp(19)["result"]["data"].as_array().unwrap().is_empty());
+
+        // 20 & 21: Config toggles suppress CodeLens & InlayHints
+        assert!(resp(20)["result"].as_array().unwrap().is_empty());
+        assert!(resp(21)["result"].as_array().unwrap().is_empty());
     }
 }

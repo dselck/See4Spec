@@ -927,6 +927,26 @@ pub fn allowed_child_kinds(parent_kind: Option<&str>) -> &'static [EnumSpec] {
     }
 }
 
+pub fn find_key_spec(scope: &ObjectScope, key: &str) -> Option<&'static KeySpec> {
+    keys_for_scope(scope).iter().find(|k| k.name == key)
+}
+
+pub fn find_enum_spec(scope: &ObjectScope, key: &str, value: &str) -> Option<&'static EnumSpec> {
+    let trimmed = value.trim();
+    let list: &'static [EnumSpec] = match (scope, key) {
+        (ObjectScope::Spec, "kind") => SPEC_KINDS,
+        (ObjectScope::Node { .. }, "kind") => ALL_NODE_KINDS,
+        (ObjectScope::Spec, "status") => SPEC_STATUSES,
+        (ObjectScope::Node { .. }, "shape") => NODE_SHAPES,
+        (_, "l4" | "l4_default") => L4_MODES,
+        (ObjectScope::Contract, "format") => CONTRACT_FORMATS,
+        (ObjectScope::ProjectTheme, "default") => THEMES,
+        (_, "external" | "async") => BOOLEANS,
+        _ => return None,
+    };
+    list.iter().find(|e| e.value.eq_ignore_ascii_case(trimmed))
+}
+
 pub fn edit_distance(a: &str, b: &str) -> usize {
     let a_bytes = a.as_bytes();
     let b_bytes = b.as_bytes();

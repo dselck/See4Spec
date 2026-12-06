@@ -309,6 +309,10 @@ nodes:
             title: Fault-tolerant full-token diagnostics, See4Spec lints & quick-fix code actions
             kind: functional
             text: Emits full-token diagnostic ranges with partial load recovery, `T001`/`W003`/`W004`/`W005`/`I001` lints, config sync, and `textDocument/codeAction` quick fixes.
+          - id: LSP-ERG-01
+            title: Provide symbols, schema hover, document links, CodeLens, inlay hints & semantic tokens
+            kind: functional
+            text: Exposes document/workspace symbols, schema-key/enum hover, clickable file and #anchor document links, verification CodeLens, canonical ID inlay hints, and semantic tokens for arch YAML.
 
       - id: layout
         kind: container
