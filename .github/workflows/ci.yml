@@ -93,3 +93,18 @@ jobs:
         run: |
           docker run --rm see4spec:ci --help
           docker run --rm -v "${{ github.workspace }}:/workspace" see4spec:ci check --strict --check-traces
+
+      - name: Build runtime-git image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: runtime-git
+          load: true
+          tags: see4spec:ci-git
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify runtime-git binary & git tooling
+        run: |
+          docker run --rm see4spec:ci-git --version
+          docker run --rm --entrypoint git see4spec:ci-git --version

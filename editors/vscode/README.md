@@ -41,6 +41,16 @@ Install the `see4spec` CLI binary so it is available on `PATH` (or configure `se
 | `see4spec.codeAnnotations` | `true` | Enable bidirectional `@spec` / `@spec-def` LSP features in code |
 | `see4spec.statusBar` | `true` | Show live See4Spec traceability & diagnostic counts in the status bar |
 
+## Install from GitHub Releases (`.vsix`)
+
+Download `see4spec-vscode-<tag>.vsix` from [GitHub Releases](https://github.com/dselck/See4Spec/releases) (or from the `release-artifacts` workflow artifact) and install it in VS Code:
+
+```bash
+code --install-extension see4spec-vscode-v0.1.0.vsix
+```
+
+Ensure the `see4spec` CLI binary is installed on `PATH` (via `npm install -g see4spec`, Cargo, or a prebuilt release binary) or set `see4spec.binaryPath`.
+
 ## Local Build & VSIX Packaging
 
 ```bash

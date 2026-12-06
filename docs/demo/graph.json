@@ -7696,7 +7696,7 @@
           "language": "python",
           "result": {
             "status": "passed",
-            "durationMs": 1
+            "durationMs": 0
           }
         }
       ],
@@ -7737,7 +7737,7 @@
           "language": "python",
           "result": {
             "status": "passed",
-            "durationMs": 3
+            "durationMs": 1
           }
         }
       ],
@@ -7768,7 +7768,7 @@
           "language": "typescript",
           "result": {
             "status": "passed",
-            "durationMs": 85
+            "durationMs": 74
           }
         }
       ],
@@ -8700,7 +8700,7 @@
           "language": "typescript",
           "result": {
             "status": "passed",
-            "durationMs": 1
+            "durationMs": 2
           }
         }
       ],
@@ -9094,7 +9094,7 @@
       "id": "doc:2",
       "title": "ADR-004: Zero-Dependency Distribution & Self-Documenting Reference",
       "path": "docs/adr-004-static-distribution.md",
-      "html": "<h1>ADR-004: Zero-Dependency Distribution &amp; Self-Documenting Reference</h1>\n<h2>Context</h2>\n<p>Architecture validation and CI gating must run identically across developer laptops, CI runners, and minimal containers without requiring a Node.js runtime or letting documentation drift from CLI flags.</p>\n<h2>Decision</h2>\n<ol>\n<li><strong>Static <code>FROM scratch</code> Musl Binary (<code>Dockerfile</code>)</strong>:\nThe viewer TypeScript bundle is compiled once into <code>viewer/dist/viewer.min.{js,css}</code> and embedded into the Rust binary via <code>include_str!</code>. Release builds link statically against musl and run in <code>FROM scratch</code>.</li>\n<li><strong>Multi-Platform npm Wrapper (<code>npm/see4spec</code> + <code>scripts/stage_npm_packages.py</code>)</strong>:\nThe <code>see4spec</code> npm package resolves platform-specific <code>optionalDependencies</code> binaries with zero postinstall scripts and honors <code>SEE4SPEC_BINARY_PATH</code> overrides.</li>\n<li><strong>Generated Reference Metadata (<code>see4spec docs</code>)</strong>:\nCLI <code>clap</code> docstrings, LSP <code>schema_meta</code> tables, compiler <code>DIAGNOSTIC_DOCS</code>, and MCP tool schemas export directly to <code>docs/reference.json</code> for the static documentation site.</li>\n</ol>\n<h2>Consequences</h2>\n<ul>\n<li>Single-binary execution anywhere (<code>cargo</code>, <code>npx see4spec</code>, or <code>docker run</code>).</li>\n<li>CLI flags, YAML schema keys, diagnostic codes, and MCP tools stay synchronized with the static docs site.</li>\n</ul>\n"
+      "html": "<h1>ADR-004: Zero-Dependency Distribution &amp; Self-Documenting Reference</h1>\n<h2>Context</h2>\n<p>Architecture validation and CI gating must run identically across developer laptops, CI runners, and minimal containers without requiring a Node.js runtime or letting documentation drift from CLI flags.</p>\n<h2>Decision</h2>\n<ol>\n<li><strong>Static <code>FROM scratch</code> &amp; <code>runtime-git</code> Containers on GHCR (<code>Dockerfile</code>, <code>docker/Dockerfile.release</code>)</strong>:\nThe viewer TypeScript bundle compiles into <code>viewer/dist/viewer.min.{js,css}</code> and embeds into the Rust binary via <code>include_str!</code>. Release builds link statically against musl and publish multi-arch (<code>linux/amd64</code>, <code>linux/arm64</code>) images to <code>ghcr.io/dselck/see4spec</code> (<code>latest</code> for <code>FROM scratch</code>, <code>git</code> for <code>alpine</code> + <code>git</code>/<code>tar</code>) with SBOM and SLSA provenance.</li>\n<li><strong>Multi-Platform npm Packages &amp; Standalone Release Artifacts (<code>npm/see4spec</code>, <code>scripts/stage_npm_packages.py</code>, <code>release.yml</code>)</strong>:\nEvery release builds native archives for Linux (<code>x64</code>, <code>arm64</code> static musl), macOS (<code>arm64</code>, <code>x64</code>), and Windows (<code>x64</code>), packages <code>see4spec-vscode-&lt;tag&gt;.vsix</code>, attaches <code>SHA256SUMS.txt</code> and <code>release-artifacts</code> / <code>npm-tarballs</code> workflow artifacts, and stages npm packages with zero postinstall scripts and <code>SEE4SPEC_BINARY_PATH</code> override support.</li>\n<li><strong>Generated Reference Metadata (<code>see4spec docs</code>)</strong>:\nCLI <code>clap</code> docstrings, LSP <code>schema_meta</code> tables, compiler <code>DIAGNOSTIC_DOCS</code>, and MCP tool schemas export directly to <code>docs/reference.json</code> for the static documentation site.</li>\n</ol>\n<h2>Consequences</h2>\n<ul>\n<li>Single-binary execution anywhere (<code>npx see4spec</code>, GitHub Release archive, <code>ghcr.io/dselck/see4spec</code>, or <code>cargo</code>).</li>\n<li>CLI flags, YAML schema keys, diagnostic codes, and MCP tools stay synchronized with the static docs site.</li>\n</ul>\n"
     },
     "doc:3": {
       "id": "doc:3",

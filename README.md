@@ -28,6 +28,55 @@ npm install -g see4spec
 npx see4spec check --strict --check-traces
 ```
 
+### Download Prebuilt Binaries (macOS, Linux, Windows)
+
+Every `v*` release attaches standalone single-file archives, `SHA256SUMS.txt`, and the VS Code extension `.vsix` to [GitHub Releases](https://github.com/dselck/See4Spec/releases) (and uploads the same bundles plus npm `.tgz` tarballs as GitHub Actions workflow artifacts on both tags and manual `workflow_dispatch` runs):
+
+| Platform | Architecture | GitHub Release Asset | Notes |
+|---|---|---|---|
+| Linux | `x86_64` | `see4spec-<tag>-x86_64-unknown-linux-musl.tar.gz` | Fully static musl binary (`crt-static`) |
+| Linux | `arm64` | `see4spec-<tag>-aarch64-unknown-linux-musl.tar.gz` | Fully static musl binary (`crt-static`) |
+| macOS | Apple Silicon (`arm64`) | `see4spec-<tag>-aarch64-apple-darwin.tar.gz` | Native macOS binary |
+| macOS | Intel (`x64`) | `see4spec-<tag>-x86_64-apple-darwin.tar.gz` | Intel macOS binary |
+| Windows | `x64` | `see4spec-<tag>-x86_64-pc-windows-msvc.zip` | Contains `see4spec.exe` |
+| VS Code | Universal | `see4spec-vscode-<tag>.vsix` | IDE LSP extension bundle |
+
+```bash
+# macOS (Apple Silicon) / Linux example
+curl -fsSL -O https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.0-aarch64-apple-darwin.tar.gz
+tar -xzf see4spec-v0.1.0-aarch64-apple-darwin.tar.gz
+sudo mv see4spec /usr/local/bin/
+```
+
+```powershell
+# Windows (PowerShell)
+Invoke-WebRequest -Uri "https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.0-x86_64-pc-windows-msvc.zip" -OutFile see4spec.zip
+Expand-Archive see4spec.zip -DestinationPath "$HOME\bin"
+```
+
+### Docker via GHCR (`ghcr.io/dselck/see4spec`)
+
+Multi-arch (`linux/amd64`, `linux/arm64`) containers are published to GitHub Container Registry in two variants:
+
+- **Default (`latest`, `<version>`, `<major>.<minor>`, `v<version>`)** — Zero-dependency `FROM scratch` static musl binary (no libc, shell, or Node.js).
+- **Git-enabled (`git`, `<version>-git`, `<major>.<minor>-git`, `v<version>-git`)** — Alpine runtime with `git` and `tar` installed so `see4spec diff <base> [head]` can compare git commits.
+
+```bash
+# Pull & run the zero-dependency scratch image from GHCR
+docker run --rm -v "$PWD:/workspace" ghcr.io/dselck/see4spec:latest check --strict --check-traces
+docker run --rm -v "$PWD:/workspace" ghcr.io/dselck/see4spec:latest build --out dist
+
+# Use the -git variant for visual git PR architecture diffs
+docker run --rm -v "$PWD:/workspace" ghcr.io/dselck/see4spec:git diff main HEAD --format html
+```
+
+Or build the container locally from source:
+
+```bash
+docker build -t see4spec .
+docker build --target runtime-git -t see4spec:git .
+```
+
 ### Build from Source
 
 Requires Rust toolchain (`cargo`) and `pnpm` (only to build the static viewer assets once before `cargo build`):
@@ -52,26 +101,6 @@ see4spec build --out dist --emit-json
 
 # Start live dev server with hot-reload + Drag-to-Adjust Layout Mode
 see4spec serve --port 4040
-```
-
----
-
-## Docker (Zero-Dependency `FROM scratch` Image)
-
-The default stage in [`Dockerfile`](Dockerfile) compiles `see4spec` statically against musl (`RUSTFLAGS="-C target-feature=+crt-static"`) and copies only the single binary into `FROM scratch`—zero runtime libc, musl, shell, or Node.js dependencies:
-
-```bash
-docker build -t see4spec .
-
-# Validate your repository strictly inside scratch container
-docker run --rm -v "$PWD:/workspace" see4spec check --strict --check-traces
-
-# Compile standalone dist/ output
-docker run --rm -v "$PWD:/workspace" see4spec build --out dist
-
-# Optional variant including git + tar for `see4spec diff <git-ref>`
-docker build --target runtime-git -t see4spec:git .
-docker run --rm -v "$PWD:/workspace" see4spec:git diff main HEAD --format html
 ```
 
 ---
@@ -140,7 +169,7 @@ fn healthcheck_returns_200() {
 ## Editor LSP & AI Agent Tooling
 
 ### VS Code Extension
-See [`editors/vscode/README.md`](editors/vscode/README.md) for building/installing the thin `see4spec lsp` client wrapper.
+Install `see4spec-vscode-<tag>.vsix` directly from [GitHub Releases](https://github.com/dselck/See4Spec/releases) (`code --install-extension see4spec-vscode-v0.1.0.vsix`), or see [`editors/vscode/README.md`](editors/vscode/README.md) to build from source.
 
 ### Neovim / Helix / Generic Stdio LSP
 Point your editor's YAML filetype to `see4spec lsp --entry arch/index.yaml`:
@@ -208,15 +237,31 @@ Both GitHub Pages hosting modes are supported out of the box:
 
 ---
 
-## Releasing (GitHub Releases, npm & GHCR)
+## Releasing (GitHub Releases, Workflow Artifacts, npm & GHCR)
 
-Pushing a `v*` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds all 5 native binary targets (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-pc-windows-msvc`), publishes GitHub Release archives with `SHA256SUMS.txt`, stages `see4spec` + platform packages on npm via `npm stage publish --provenance`, and pushes the multi-arch `FROM scratch` container to GHCR.
+[`.github/workflows/release.yml`](.github/workflows/release.yml) builds all distribution artifacts from a single tag or manual `workflow_dispatch` dry-run:
 
-1. Add an `NPM_TOKEN` granular access token with **Read and write (stage only)** permission in **Settings → Secrets and variables → Actions**.
-2. Tag and push a release:
+| Channel | Produced Artifacts | Trigger |
+|---|---|---|
+| **GitHub Actions Artifacts** | `release-artifacts` (5 OS archives + `.vsix` + `SHA256SUMS.txt`) and `npm-tarballs` (6 `.tgz` packages) | `workflow_dispatch` **and** `v*` tags |
+| **GitHub Releases** | `see4spec-<tag>-{x86_64,aarch64}-unknown-linux-musl.tar.gz`, `see4spec-<tag>-{aarch64,x86_64}-apple-darwin.tar.gz`, `see4spec-<tag>-x86_64-pc-windows-msvc.zip`, `see4spec-vscode-<tag>.vsix`, `SHA256SUMS.txt` | `v*` tags |
+| **npm Registry** | Stages `see4spec-{linux-x64,linux-arm64,darwin-arm64,darwin-x64,win32-x64}` + `see4spec` via `npm stage publish --provenance` | `v*` tags |
+| **GHCR (`ghcr.io/dselck/see4spec`)** | Multi-arch (`linux/amd64`, `linux/arm64`) `runtime` (`FROM scratch` -> `latest`, `X.Y.Z`, `X.Y`, `vX.Y.Z`) and `runtime-git` (`git`, `X.Y.Z-git`, `X.Y-git`, `vX.Y.Z-git`) with SBOM + SLSA provenance | `v*` tags |
+
+### Pre-Release Checklist (Before Tagging)
+
+1. **Ensure version parity:** Confirm `[workspace.package].version` in [`Cargo.toml`](Cargo.toml) matches the tag you plan to push (for example `0.1.0` for `v0.1.0`); the `prepare` job rejects mismatched tags.
+2. **Configure `NPM_TOKEN`:** Add a granular npm access token with **Read and write (stage only)** permission in GitHub **Settings → Secrets and variables → Actions → `NPM_TOKEN`**.
+3. **Optional dry-run without publishing:** Run **Actions → Release → Run workflow** (`workflow_dispatch`) to compile, smoke-test, and download `release-artifacts` and `npm-tarballs` before cutting a tag.
+4. **Tag and push:**
    ```bash
-   git tag v0.1.0
+   git tag -a v0.1.0 -m "v0.1.0"
    git push origin v0.1.0
    ```
-   Prerelease tags (e.g., `v0.2.0-rc.1`) automatically stage under the npm `next` dist-tag instead of `latest`.
-3. Approve the staged release with 2FA (approve the 5 platform packages before `see4spec`) via **npmjs.com → Staged Packages** or the npm CLI (`npm stage list` then `npm stage approve <stage-id>`). Once all 6 packages exist on npm, you can optionally switch each package on npmjs.com to **Trusted Publishing (OIDC)** for tokenless publishing.
+   Prerelease tags (e.g. `v0.2.0-rc.1`) automatically mark the GitHub Release + `.vsix` as prerelease, stage npm packages under `next` instead of `latest`, and omit `:latest` / `:git` Docker tags.
+5. **Post-publish steps (first release only / 2FA):**
+   - **npm 2FA approval:** Approve the 5 platform packages *before* `see4spec` via **npmjs.com → Staged Packages** (or `npm stage list` / `npm stage approve <stage-id>`). Once all 6 packages exist on npm, you can enable **Trusted Publishing (OIDC)** per package.
+   - **Make GHCR package public:** The first push to `ghcr.io/dselck/see4spec` uses `GITHUB_TOKEN` automatically and defaults to **private** visibility. Flip it to **Public** once under GitHub **Profile/Packages → `see4spec` → Package settings → Change visibility → Public** (or via CLI):
+     ```bash
+     gh api --method PATCH /users/dselck/packages/container/see4spec/visibility -f visibility=public
+     ```

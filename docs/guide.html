@@ -92,7 +92,7 @@
       <div class="docs-nav-group">
         <div class="docs-nav-title">Usage guide</div>
         <ul class="docs-nav-list">
-          <li><a href="#install">Installation (npm, Cargo, Docker)</a></li>
+          <li><a href="#install">Installation (npm, Binaries, Docker, Cargo)</a></li>
           <li><a href="#workflow">How See4Spec is used</a></li>
           <li><a href="#lsp-agents">LSP, MCP, and agent skills</a></li>
           <li><a href="#embedding">Embedding and GitHub Pages</a></li>
@@ -122,7 +122,8 @@
         <h2>Installation</h2>
         <p>
           See4Spec ships as a single native binary with zero Node.js runtime requirement, distributed
-          through npm, Cargo, and a zero-dependency <code class="inline-code">FROM scratch</code> Docker image.
+          through npm, standalone GitHub Release archives (macOS, Linux, Windows), multi-arch containers
+          on <code class="inline-code">ghcr.io/dselck/see4spec</code>, and Cargo.
         </p>
 
         <h3>Install via npm</h3>
@@ -146,6 +147,97 @@
           or <code class="inline-code">--omit=optional</code> when installing via npm.
         </div>
 
+        <h3>Prebuilt binaries &amp; release artifacts (macOS, Linux, Windows)</h3>
+        <p>
+          Every tagged release publishes standalone archives, the universal VS Code <code class="inline-code">.vsix</code>
+          bundle, and <code class="inline-code">SHA256SUMS.txt</code> to
+          <a href="https://github.com/dselck/See4Spec/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+          (and uploads <code class="inline-code">release-artifacts</code> + <code class="inline-code">npm-tarballs</code>
+          as GitHub Actions workflow artifacts):
+        </p>
+        <table class="ref-table" aria-label="Prebuilt release archives">
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th>Archive / Asset</th>
+              <th>Target Triple / Format</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Linux x64</td>
+              <td><code class="inline-code">see4spec-&lt;tag&gt;-x86_64-unknown-linux-musl.tar.gz</code></td>
+              <td>Static musl binary (<code class="inline-code">crt-static</code>)</td>
+            </tr>
+            <tr>
+              <td>Linux ARM64</td>
+              <td><code class="inline-code">see4spec-&lt;tag&gt;-aarch64-unknown-linux-musl.tar.gz</code></td>
+              <td>Static musl binary (<code class="inline-code">crt-static</code>)</td>
+            </tr>
+            <tr>
+              <td>macOS Apple Silicon</td>
+              <td><code class="inline-code">see4spec-&lt;tag&gt;-aarch64-apple-darwin.tar.gz</code></td>
+              <td>Native <code class="inline-code">arm64</code> Mach-O binary</td>
+            </tr>
+            <tr>
+              <td>macOS Intel x64</td>
+              <td><code class="inline-code">see4spec-&lt;tag&gt;-x86_64-apple-darwin.tar.gz</code></td>
+              <td><code class="inline-code">x86_64</code> Mach-O binary</td>
+            </tr>
+            <tr>
+              <td>Windows x64</td>
+              <td><code class="inline-code">see4spec-&lt;tag&gt;-x86_64-pc-windows-msvc.zip</code></td>
+              <td>Native <code class="inline-code">see4spec.exe</code></td>
+            </tr>
+            <tr>
+              <td>VS Code Extension</td>
+              <td><code class="inline-code">see4spec-vscode-&lt;tag&gt;.vsix</code></td>
+              <td>Universal VS Code extension archive</td>
+            </tr>
+          </tbody>
+        </table>
+<pre class="code-block"><code><span class="tok-comment"># Verify checksum &amp; extract (macOS / Linux)</span>
+<span class="tok-cmd">sha256sum</span> -c SHA256SUMS.txt --ignore-missing
+<span class="tok-cmd">tar</span> -xzf see4spec-v0.1.0-aarch64-apple-darwin.tar.gz &amp;&amp; sudo mv see4spec /usr/local/bin/
+
+<span class="tok-comment"># Windows PowerShell</span>
+<span class="tok-cmd">Expand-Archive</span> see4spec-v0.1.0-x86_64-pc-windows-msvc.zip -DestinationPath "$HOME\bin"</code></pre>
+
+        <h3>Docker via GHCR (<code class="inline-code">ghcr.io/dselck/see4spec</code>) &amp; local build</h3>
+        <p>
+          Multi-arch (<code class="inline-code">linux/amd64</code>, <code class="inline-code">linux/arm64</code>)
+          containers publish to GitHub Container Registry with SPDX SBOMs and SLSA provenance:
+        </p>
+        <table class="ref-table" aria-label="GHCR container tag variants">
+          <thead>
+            <tr>
+              <th>Variant</th>
+              <th>GHCR Tags</th>
+              <th>Contents &amp; Use Case</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline-code">runtime</code> (default)</td>
+              <td><code class="inline-code">:latest</code>, <code class="inline-code">:X.Y.Z</code>, <code class="inline-code">:X.Y</code>, <code class="inline-code">:vX.Y.Z</code></td>
+              <td>Zero-dependency <code class="inline-code">FROM scratch</code> static binary for <code class="inline-code">check</code>, <code class="inline-code">build</code>, <code class="inline-code">trace</code></td>
+            </tr>
+            <tr>
+              <td><code class="inline-code">runtime-git</code></td>
+              <td><code class="inline-code">:git</code>, <code class="inline-code">:X.Y.Z-git</code>, <code class="inline-code">:X.Y-git</code>, <code class="inline-code">:vX.Y.Z-git</code></td>
+              <td>Alpine + <code class="inline-code">git</code>/<code class="inline-code">tar</code> for running <code class="inline-code">see4spec diff</code> against git commits</td>
+            </tr>
+          </tbody>
+        </table>
+<pre class="code-block"><code><span class="tok-comment"># Run directly from GHCR</span>
+<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" ghcr.io/dselck/see4spec:latest check --strict --check-traces
+<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" ghcr.io/dselck/see4spec:latest build --out dist
+<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" ghcr.io/dselck/see4spec:git diff main HEAD --format html
+
+<span class="tok-comment"># Or build locally from Dockerfile</span>
+<span class="tok-cmd">docker</span> build -t see4spec .
+<span class="tok-cmd">docker</span> build --target runtime-git -t see4spec:git .</code></pre>
+
         <h3>Build from source</h3>
         <p>
           Building from source requires Rust (<code class="inline-code">cargo</code>) and
@@ -155,25 +247,12 @@
 <pre class="code-block"><code><span class="tok-cmd">pnpm</span> --dir viewer install &amp;&amp; pnpm --dir viewer run build
 <span class="tok-cmd">cargo</span> install --path crates/cli --locked</code></pre>
 
-        <h3>Docker (FROM scratch and runtime-git)</h3>
-        <p>
-          The default stage in <code class="inline-code">Dockerfile</code> compiles a static musl binary
-          into <code class="inline-code">FROM scratch</code> with no libc, shell, or Node.js. Use the
-          <code class="inline-code">runtime-git</code> target when running <code class="inline-code">see4spec diff</code> against git refs.
-        </p>
-<pre class="code-block"><code><span class="tok-cmd">docker</span> build -t see4spec .
-<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" see4spec check --strict --check-traces
-<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" see4spec build --out dist
-
-<span class="tok-cmd">docker</span> build --target runtime-git -t see4spec:git .
-<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" see4spec:git diff main HEAD --format html</code></pre>
-
         <h3>VS Code extension</h3>
         <p>
-          A thin LSP client wrapper lives in <code class="inline-code">editors/vscode/</code>. Ensure
-          <code class="inline-code">see4spec</code> is on <code class="inline-code">PATH</code> (or configure
-          <code class="inline-code">see4spec.binaryPath</code>) and compile the extension with
-          <code class="inline-code">npm install &amp;&amp; npm run compile</code>.
+          Install <code class="inline-code">see4spec-vscode-&lt;tag&gt;.vsix</code> from GitHub Releases
+          (<code class="inline-code">code --install-extension see4spec-vscode-v0.1.0.vsix</code>), or compile locally
+          from <code class="inline-code">editors/vscode/</code>. Ensure <code class="inline-code">see4spec</code>
+          is on <code class="inline-code">PATH</code> (or configure <code class="inline-code">see4spec.binaryPath</code>).
         </p>
       </section>
 

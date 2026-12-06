@@ -25,6 +25,10 @@ RUN TRIPLE="$(rustc -vV | awk '/^host:/ {print $2}')" \
     && ! readelf -d target/release/see4spec 2>/dev/null | grep -q NEEDED
 
 FROM alpine:3.21 AS runtime-git
+LABEL org.opencontainers.image.source="https://github.com/dselck/See4Spec" \
+      org.opencontainers.image.url="https://dselck.github.io/See4Spec/" \
+      org.opencontainers.image.description="See4Spec static binary with git and tar for PR architecture diffs" \
+      org.opencontainers.image.licenses="MIT"
 RUN apk add --no-cache git tar
 COPY --from=rust-builder /app/target/release/see4spec /usr/local/bin/see4spec
 WORKDIR /workspace
@@ -33,6 +37,10 @@ ENTRYPOINT ["/usr/local/bin/see4spec"]
 
 # Default zero-dependency static runtime image (no libc/musl/shell)
 FROM scratch AS runtime
+LABEL org.opencontainers.image.source="https://github.com/dselck/See4Spec" \
+      org.opencontainers.image.url="https://dselck.github.io/See4Spec/" \
+      org.opencontainers.image.description="See4Spec zero-dependency static C4 architecture and spec compiler" \
+      org.opencontainers.image.licenses="MIT"
 COPY --from=rust-builder /app/target/release/see4spec /see4spec
 WORKDIR /workspace
 EXPOSE 4040

@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+
+FROM alpine:3.21 AS runtime-git
+ARG TARGETARCH
+LABEL org.opencontainers.image.source="https://github.com/dselck/See4Spec" \
+      org.opencontainers.image.url="https://dselck.github.io/See4Spec/" \
+      org.opencontainers.image.description="See4Spec static binary with git and tar for PR architecture diffs" \
+      org.opencontainers.image.licenses="MIT"
+RUN apk add --no-cache git tar
+COPY --chmod=0755 ${TARGETARCH}/see4spec /usr/local/bin/see4spec
+WORKDIR /workspace
+EXPOSE 4040
+ENTRYPOINT ["/usr/local/bin/see4spec"]
+
+# Default zero-dependency static runtime image (no libc/musl/shell)
+FROM scratch AS runtime
+ARG TARGETARCH
+LABEL org.opencontainers.image.source="https://github.com/dselck/See4Spec" \
+      org.opencontainers.image.url="https://dselck.github.io/See4Spec/" \
+      org.opencontainers.image.description="See4Spec zero-dependency static C4 architecture and spec compiler" \
+      org.opencontainers.image.licenses="MIT"
+COPY --chmod=0755 ${TARGETARCH}/see4spec /see4spec
+WORKDIR /workspace
+EXPOSE 4040
+ENTRYPOINT ["/see4spec"]

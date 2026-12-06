@@ -4,13 +4,89 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version or tag (e.g. 0.1.0 or v0.1.0) for dry-run artifact build"
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  prepare:
+    name: Resolve Release Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      is_tag: ${{ steps.meta.outputs.is_tag }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      repo_lc: ${{ steps.meta.outputs.repo_lc }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compute and validate release version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          CARGO_VERSION="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          text = Path("Cargo.toml").read_text(encoding="utf-8")
+          m = re.search(r'^\[workspace\.package\]\s*(?:.*?\n)*?version\s*=\s*"([^"]+)"', text, re.MULTILINE)
+          if not m:
+              raise SystemExit("Could not find [workspace.package].version in Cargo.toml")
+          print(m.group(1))
+          PY
+          )"
+
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF}" == refs/tags/v* ]]; then
+            IS_TAG="true"
+            RAW_VERSION="${GITHUB_REF_NAME}"
+            TAG="${GITHUB_REF_NAME}"
+          else
+            IS_TAG="false"
+            INPUT_VERSION="${{ github.event.inputs.version }}"
+            RAW_VERSION="${INPUT_VERSION:-$CARGO_VERSION}"
+            RAW_VERSION="${RAW_VERSION#v}"
+            TAG="v${RAW_VERSION}"
+          fi
+
+          VERSION="${RAW_VERSION#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid semver version '${VERSION}' (expected X.Y.Z or X.Y.Z-prerelease)"
+            exit 1
+          fi
+
+          if [[ "$VERSION" == *-* ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
+
+          BASE_VERSION="${VERSION%%-*}"
+          if [[ "$IS_TAG" == "true" && "$CARGO_VERSION" != "$VERSION" && "$CARGO_VERSION" != "$BASE_VERSION" ]]; then
+            echo "::error::Tag version '${VERSION}' does not match Cargo.toml [workspace.package].version '${CARGO_VERSION}'"
+            exit 1
+          fi
+
+          REPO_LC="${GITHUB_REPOSITORY,,}"
+
+          {
+            echo "is_tag=${IS_TAG}"
+            echo "version=${VERSION}"
+            echo "tag=${TAG}"
+            echo "is_prerelease=${IS_PRERELEASE}"
+            echo "repo_lc=${REPO_LC}"
+          } >> "$GITHUB_OUTPUT"
+
   build-viewer:
     name: Build Static Viewer Assets
+    needs: prepare
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,7 +119,7 @@ jobs:
 
   build-binaries:
     name: Build Binary (${{ matrix.npm_suffix }})
-    needs: build-viewer
+    needs: [prepare, build-viewer]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -57,6 +133,7 @@ jobs:
             bin: see4spec
             ext: tar.gz
             musl: true
+            darwin_x64: false
             run_smoke: true
           - npm_suffix: linux-arm64
             os: ubuntu-24.04-arm
@@ -64,6 +141,7 @@ jobs:
             bin: see4spec
             ext: tar.gz
             musl: true
+            darwin_x64: false
             run_smoke: true
           - npm_suffix: darwin-arm64
             os: macos-latest
@@ -71,6 +149,7 @@ jobs:
             bin: see4spec
             ext: tar.gz
             musl: false
+            darwin_x64: false
             run_smoke: true
           - npm_suffix: darwin-x64
             os: macos-latest
@@ -78,6 +157,7 @@ jobs:
             bin: see4spec
             ext: tar.gz
             musl: false
+            darwin_x64: true
             run_smoke: false
           - npm_suffix: win32-x64
             os: windows-latest
@@ -85,6 +165,7 @@ jobs:
             bin: see4spec.exe
             ext: zip
             musl: false
+            darwin_x64: false
             run_smoke: true
     steps:
       - uses: actions/checkout@v6
@@ -114,12 +195,19 @@ jobs:
           CC_aarch64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS: "-C target-feature=+crt-static"
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS: "-C target-feature=+crt-static"
+          CC_x86_64_apple_darwin: clang
+          CFLAGS_x86_64_apple_darwin: "-target x86_64-apple-darwin"
+          CXX_x86_64_apple_darwin: clang++
+          CXXFLAGS_x86_64_apple_darwin: "-target x86_64-apple-darwin"
         run: |
           cargo build --release --locked --target "${{ matrix.target }}" -p see4spec-cli
           BIN_PATH="target/${{ matrix.target }}/release/${{ matrix.bin }}"
           if [[ "${{ matrix.musl }}" == "true" ]]; then
             ! readelf -l "$BIN_PATH" | grep -q INTERP
             ! readelf -d "$BIN_PATH" 2>/dev/null | grep -q NEEDED
+          fi
+          if [[ "${{ matrix.darwin_x64 }}" == "true" ]]; then
+            file "$BIN_PATH" | grep -q x86_64
           fi
           if [[ "${{ matrix.run_smoke }}" == "true" ]]; then
             "$BIN_PATH" --version
@@ -131,51 +219,202 @@ jobs:
         if: matrix.ext == 'tar.gz'
         shell: bash
         run: |
+          chmod +x "bin-out/${{ matrix.bin }}"
           mkdir -p release
-          tar -C bin-out -czf "release/see4spec-${{ github.ref_name }}-${{ matrix.target }}.tar.gz" "${{ matrix.bin }}"
+          tar -C bin-out -czf "release/see4spec-${{ needs.prepare.outputs.tag }}-${{ matrix.target }}.tar.gz" "${{ matrix.bin }}"
 
       - name: Package zip archive
         if: matrix.ext == 'zip'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
-          Compress-Archive -Path "bin-out/${{ matrix.bin }}" -DestinationPath "release/see4spec-${{ github.ref_name }}-${{ matrix.target }}.zip"
+          Compress-Archive -Path "bin-out/${{ matrix.bin }}" -DestinationPath "release/see4spec-${{ needs.prepare.outputs.tag }}-${{ matrix.target }}.zip"
 
       - uses: actions/upload-artifact@v6
         with:
           name: release-${{ matrix.npm_suffix }}
-          path: release/see4spec-${{ github.ref_name }}-${{ matrix.target }}.${{ matrix.ext }}
+          path: release/see4spec-${{ needs.prepare.outputs.tag }}-${{ matrix.target }}.${{ matrix.ext }}
 
       - uses: actions/upload-artifact@v6
         with:
           name: bin-${{ matrix.npm_suffix }}
           path: bin-out/${{ matrix.bin }}
 
+  build-vscode:
+    name: Build VS Code Extension (.vsix)
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Compile, test, and package VS Code VSIX
+        run: |
+          npm --prefix editors/vscode install --no-audit --no-fund
+          npm --prefix editors/vscode run compile
+          node --test editors/vscode/test/manifest.test.mjs
+
+          cp LICENSE editors/vscode/LICENSE
+          VERSION="${{ needs.prepare.outputs.version }}"
+          BASE_VERSION="${VERSION%%-*}"
+          node -e '
+            const fs = require("node:fs");
+            const p = "editors/vscode/package.json";
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.version = process.argv[1];
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          ' "$BASE_VERSION"
+
+          mkdir -p release
+          VSIX_OUT="$(pwd)/release/see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix"
+          ARGS=(--out "$VSIX_OUT")
+          if [[ "${{ needs.prepare.outputs.is_prerelease }}" == "true" ]]; then
+            ARGS+=(--pre-release)
+          fi
+          (cd editors/vscode && npx --yes @vscode/vsce package "${ARGS[@]}")
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-vscode-vsix
+          path: release/see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix
+
   release-github:
-    name: Publish GitHub Release
-    needs: build-binaries
+    name: Bundle Artifacts & Publish GitHub Release
+    needs: [prepare, build-binaries, build-vscode]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - uses: actions/download-artifact@v6
         with:
           pattern: release-*
           path: release
           merge-multiple: true
 
-      - name: Generate SHA256SUMS
+      - name: Generate SHA256SUMS and artifact summary
         run: |
           cd release
-          sha256sum * > SHA256SUMS.txt
+          LC_ALL=C sha256sum see4spec-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
-      - uses: softprops/action-gh-release@v3
+          {
+            echo "### Release Artifacts (\`${{ needs.prepare.outputs.tag }}\`)"
+            echo ""
+            echo "| Artifact | SHA256 |"
+            echo "|---|---|"
+            while read -r sum file; do
+              echo "| \`${file}\` | \`${sum}\` |"
+            done < SHA256SUMS.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
         with:
+          name: release-artifacts
+          path: release/
+
+      - name: Publish GitHub Release
+        if: needs.prepare.outputs.is_tag == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}
+          body: |
+            ### Quick Install
+
+            - **npm** (macOS, Linux, Windows): `npm install -g see4spec@${{ needs.prepare.outputs.version }}` (or `npx see4spec@${{ needs.prepare.outputs.version }}`)
+            - **Docker (`ghcr.io`, multi-arch `amd64`/`arm64`)**:
+              - Scratch binary: `docker run --rm -v "$PWD:/workspace" ghcr.io/${{ needs.prepare.outputs.repo_lc }}:${{ needs.prepare.outputs.version }} check --strict --check-traces`
+              - With `git` for `diff`: `docker run --rm -v "$PWD:/workspace" ghcr.io/${{ needs.prepare.outputs.repo_lc }}:${{ needs.prepare.outputs.version }}-git diff main HEAD --format html`
+            - **Standalone Binaries & VS Code VSIX**: Download your OS archive below (`.tar.gz`, `.zip`, or `.vsix`) and verify with `SHA256SUMS.txt`.
           files: release/*
+
+  package-npm:
+    name: Stage & Pack npm Tarballs
+    needs: [prepare, build-binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-linux-x64
+          path: npm-binaries/linux-x64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-linux-arm64
+          path: npm-binaries/linux-arm64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-darwin-arm64
+          path: npm-binaries/darwin-arm64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-darwin-x64
+          path: npm-binaries/darwin-x64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-win32-x64
+          path: npm-binaries/win32-x64
+
+      - name: Stage packages, pack tarballs & verify local install
+        run: |
+          chmod +x \
+            npm-binaries/linux-x64/see4spec \
+            npm-binaries/linux-arm64/see4spec \
+            npm-binaries/darwin-arm64/see4spec \
+            npm-binaries/darwin-x64/see4spec
+
+          python3 scripts/stage_npm_packages.py \
+            --version "${{ needs.prepare.outputs.version }}" \
+            --binaries-dir npm-binaries \
+            --out npm-dist
+
+          mkdir -p npm-tarballs /tmp/npm-smoke-install
+          for dir in \
+            npm-dist/see4spec-linux-x64 \
+            npm-dist/see4spec-linux-arm64 \
+            npm-dist/see4spec-darwin-arm64 \
+            npm-dist/see4spec-darwin-x64 \
+            npm-dist/see4spec-win32-x64 \
+            npm-dist/see4spec
+          do
+            npm pack "./$dir" --pack-destination npm-tarballs
+          done
+
+          npm install --prefix /tmp/npm-smoke-install --no-save \
+            npm-tarballs/see4spec-linux-x64-*.tgz \
+            npm-tarballs/see4spec-[0-9]*.tgz
+          /tmp/npm-smoke-install/node_modules/.bin/see4spec --version
+          /tmp/npm-smoke-install/node_modules/.bin/see4spec check --strict --check-traces
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: npm-tarballs
+          path: npm-tarballs/*.tgz
 
   publish-npm:
     name: Stage Packages on npm
-    needs: build-binaries
+    needs: [prepare, build-binaries, package-npm]
+    if: needs.prepare.outputs.is_tag == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -219,20 +458,18 @@ jobs:
           name: bin-win32-x64
           path: npm-binaries/win32-x64
 
-      - name: Stage npm packages & verify local install
+      - name: Stage npm packages
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          chmod +x \
+            npm-binaries/linux-x64/see4spec \
+            npm-binaries/linux-arm64/see4spec \
+            npm-binaries/darwin-arm64/see4spec \
+            npm-binaries/darwin-x64/see4spec
+
           python3 scripts/stage_npm_packages.py \
-            --version "$VERSION" \
+            --version "${{ needs.prepare.outputs.version }}" \
             --binaries-dir npm-binaries \
             --out npm-dist
-
-          mkdir -p /tmp/npm-smoke-tarballs /tmp/npm-smoke-install
-          npm pack ./npm-dist/see4spec-linux-x64 --pack-destination /tmp/npm-smoke-tarballs
-          npm pack ./npm-dist/see4spec --pack-destination /tmp/npm-smoke-tarballs
-          npm install --prefix /tmp/npm-smoke-install --no-save /tmp/npm-smoke-tarballs/*.tgz
-          /tmp/npm-smoke-install/node_modules/.bin/see4spec --version
-          /tmp/npm-smoke-install/node_modules/.bin/see4spec check --strict --check-traces
 
       - name: Stage packages on npm with provenance
         env:
@@ -243,8 +480,8 @@ jobs:
             exit 1
           fi
 
-          VERSION="${GITHUB_REF_NAME#v}"
-          if [[ "$VERSION" == *-* ]]; then
+          VERSION="${{ needs.prepare.outputs.version }}"
+          if [[ "${{ needs.prepare.outputs.is_prerelease }}" == "true" ]]; then
             DIST_TAG="next"
           else
             DIST_TAG="latest"
@@ -287,37 +524,145 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   release-docker:
-    name: Publish Scratch Container (GHCR)
+    name: Smoke Test & Publish Container (GHCR)
+    needs: [prepare, build-binaries]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-linux-x64
+          path: docker-ctx/amd64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-linux-arm64
+          path: docker-ctx/arm64
+
+      - name: Mark Linux binaries executable
+        run: chmod +x docker-ctx/amd64/see4spec docker-ctx/arm64/see4spec
 
       - uses: docker/setup-qemu-action@v4
 
       - uses: docker/setup-buildx-action@v4
 
-      - uses: docker/login-action@v4
+      - name: Build local runtime (FROM scratch) smoke image
+        uses: docker/build-push-action@v7
+        with:
+          context: docker-ctx
+          file: docker/Dockerfile.release
+          target: runtime
+          platforms: linux/amd64
+          load: true
+          tags: see4spec:release-smoke
+
+      - name: Build local runtime-git smoke image
+        uses: docker/build-push-action@v7
+        with:
+          context: docker-ctx
+          file: docker/Dockerfile.release
+          target: runtime-git
+          platforms: linux/amd64
+          load: true
+          tags: see4spec:release-smoke-git
+
+      - name: Smoke test release images
+        run: |
+          docker run --rm see4spec:release-smoke --version
+          docker run --rm -v "${{ github.workspace }}:/workspace" see4spec:release-smoke check --strict --check-traces
+          docker run --rm see4spec:release-smoke-git --version
+          docker run --rm --entrypoint git see4spec:release-smoke-git --version
+
+      - name: Log in to GHCR
+        if: needs.prepare.outputs.is_tag == 'true'
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata
-        id: meta
+      - name: Extract GHCR metadata (scratch runtime)
+        id: meta_runtime
+        if: needs.prepare.outputs.is_tag == 'true'
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ghcr.io/${{ needs.prepare.outputs.repo_lc }}
+          flavor: |
+            latest=auto
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern=v{{version}}
 
       - name: Build and push multi-arch scratch image
+        id: push_runtime
+        if: needs.prepare.outputs.is_tag == 'true'
         uses: docker/build-push-action@v7
         with:
-          context: .
+          context: docker-ctx
+          file: docker/Dockerfile.release
+          target: runtime
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ steps.meta_runtime.outputs.tags }}
+          labels: ${{ steps.meta_runtime.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+
+      - name: Extract GHCR metadata (runtime-git)
+        id: meta_git
+        if: needs.prepare.outputs.is_tag == 'true'
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ needs.prepare.outputs.repo_lc }}
+          flavor: |
+            latest=false
+          tags: |
+            type=semver,pattern={{version}}-git
+            type=semver,pattern={{major}}.{{minor}}-git
+            type=semver,pattern=v{{version}}-git
+            type=raw,value=git,enable=${{ needs.prepare.outputs.is_prerelease == 'false' }}
+
+      - name: Build and push multi-arch runtime-git image
+        id: push_git
+        if: needs.prepare.outputs.is_tag == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: docker-ctx
+          file: docker/Dockerfile.release
+          target: runtime-git
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta_git.outputs.tags }}
+          labels: ${{ steps.meta_git.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+
+      - name: Summarize GHCR publish
+        if: needs.prepare.outputs.is_tag == 'true'
+        run: |
+          cat <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          ### GHCR Container Images (`ghcr.io/${{ needs.prepare.outputs.repo_lc }}`)
+
+          - **`runtime` (`FROM scratch`, `linux/amd64`, `linux/arm64`)** — digest `${{ steps.push_runtime.outputs.digest }}`
+          ```
+          ${{ steps.meta_runtime.outputs.tags }}
+          ```
+          - **`runtime-git` (`alpine` + `git`/`tar`, `linux/amd64`, `linux/arm64`)** — digest `${{ steps.push_git.outputs.digest }}`
+          ```
+          ${{ steps.meta_git.outputs.tags }}
+          ```
+
+          Pull / run examples:
+          ```bash
+          docker run --rm -v "$PWD:/workspace" ghcr.io/${{ needs.prepare.outputs.repo_lc }}:${{ needs.prepare.outputs.version }} check --strict --check-traces
+          docker run --rm -v "$PWD:/workspace" ghcr.io/${{ needs.prepare.outputs.repo_lc }}:${{ needs.prepare.outputs.version }}-git diff main HEAD --format html
+          ```
+
+          > Note: On the very first GHCR publish for this repo, set package visibility to **Public** once in GitHub **Packages -> Package settings -> Change visibility**.
+          EOF
