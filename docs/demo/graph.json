@@ -1,0 +1,4949 @@
+{
+  "v": 1,
+  "meta": {
+    "id": "see4spec",
+    "name": "See4Spec Visual SDD Platform",
+    "description": "Architecture-first visual specification compiler and zero-framework interactive explorer",
+    "generatedAt": "1970-01-01T00:00:00Z",
+    "theme": {
+      "default": "dark"
+    }
+  },
+  "nodes": {
+    "architect": {
+      "id": "architect",
+      "parent": null,
+      "children": [],
+      "kind": "actor",
+      "shape": "person",
+      "name": "Software Architect",
+      "summary": "Authors C4 architecture, contracts, and specs in YAML",
+      "tech": [],
+      "tags": [
+        "human",
+        "authoring"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "ci_pipeline": {
+      "id": "ci_pipeline",
+      "parent": null,
+      "children": [],
+      "kind": "system",
+      "shape": "cli",
+      "external": true,
+      "name": "CI Test Runner",
+      "summary": "Executes tests and emits JUnit XML or CTRF JSON reports",
+      "tech": [],
+      "tags": [
+        "ci",
+        "verification"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "coding_agent": {
+      "id": "coding_agent",
+      "parent": null,
+      "children": [],
+      "kind": "actor",
+      "shape": "hex",
+      "name": "Coding Agent",
+      "summary": "Queries minimal architectural slices and audits spec drift",
+      "tech": [],
+      "tags": [
+        "ai",
+        "automation"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "see4spec": {
+      "id": "see4spec",
+      "parent": null,
+      "children": [
+        "see4spec.cli",
+        "see4spec.core",
+        "see4spec.trace",
+        "see4spec.mcp",
+        "see4spec.lsp",
+        "see4spec.layout",
+        "see4spec.bundle",
+        "see4spec.viewer"
+      ],
+      "kind": "system",
+      "shape": "box",
+      "name": "See4Spec Platform",
+      "summary": "Compiles YAML architecture + executable specs + code traces into interactive HTML/JS",
+      "tech": [],
+      "tags": [
+        "core",
+        "compiler"
+      ],
+      "docIds": [
+        "doc:1"
+      ],
+      "specIds": [],
+      "health": {
+        "total": 29,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 29,
+        "untraced": 0
+      }
+    },
+    "see4spec.bundle": {
+      "id": "see4spec.bundle",
+      "parent": "see4spec",
+      "children": [],
+      "kind": "container",
+      "shape": "box",
+      "name": "HTML/JS Bundle Compiler",
+      "summary": "Compiles Markdown docs and fuses CompiledGraph with embedded static viewer assets",
+      "tech": [
+        "Rust",
+        "pulldown-cmark",
+        "ammonia"
+      ],
+      "tags": [
+        "rust",
+        "bundle"
+      ],
+      "source": [
+        "crates/bundle/src"
+      ],
+      "docIds": [
+        "doc:1"
+      ],
+      "specIds": [
+        "BND-DOC-01",
+        "BND-HTML-01",
+        "BND-EMB-01",
+        "BND-CTR-01"
+      ],
+      "health": {
+        "total": 4,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 4,
+        "untraced": 0
+      }
+    },
+    "see4spec.cli": {
+      "id": "see4spec.cli",
+      "parent": "see4spec",
+      "children": [],
+      "kind": "container",
+      "shape": "cli",
+      "name": "Compiler CLI",
+      "summary": "Single-binary Rust entrypoint orchestrating check, build, serve, trace, and context",
+      "tech": [
+        "Rust",
+        "clap",
+        "miette",
+        "tiny_http"
+      ],
+      "tags": [
+        "rust",
+        "cli"
+      ],
+      "source": [
+        "crates/cli/src"
+      ],
+      "docIds": [],
+      "specIds": [
+        "CLI-CHECK-01"
+      ],
+      "health": {
+        "total": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 1,
+        "untraced": 0
+      }
+    },
+    "see4spec.core": {
+      "id": "see4spec.core",
+      "parent": "see4spec",
+      "children": [
+        "see4spec.core.loader",
+        "see4spec.core.validator",
+        "see4spec.core.context_slicer",
+        "see4spec.core.diff"
+      ],
+      "kind": "container",
+      "shape": "box",
+      "name": "Core Compiler & IR",
+      "summary": "Span-preserving YAML loader, explicit importer, semantic validator, and Graph IR",
+      "tech": [
+        "Rust",
+        "marked-yaml",
+        "schemars"
+      ],
+      "tags": [
+        "rust",
+        "compiler"
+      ],
+      "source": [
+        "crates/core/src"
+      ],
+      "docIds": [
+        "doc:1"
+      ],
+      "specIds": [],
+      "health": {
+        "total": 7,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 7,
+        "untraced": 0
+      }
+    },
+    "see4spec.core.context_slicer": {
+      "id": "see4spec.core.context_slicer",
+      "parent": "see4spec.core",
+      "children": [
+        "see4spec.core.context_slicer.contextslice",
+        "see4spec.core.context_slicer.extract_context",
+        "see4spec.core.context_slicer.render_context_markdown"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "Agent Context Slicer",
+      "summary": "Extracts N-hop neighborhood, edge contracts, specs, and linked tests",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "crates/core/src/context.rs"
+      ],
+      "docIds": [],
+      "specIds": [
+        "CORE-CTX-01"
+      ],
+      "health": {
+        "total": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 1,
+        "untraced": 0
+      }
+    },
+    "see4spec.core.context_slicer.contextslice": {
+      "id": "see4spec.core.context_slicer.contextslice",
+      "parent": "see4spec.core.context_slicer",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "ContextSlice",
+      "summary": "struct in crates/core/src/context.rs:7",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/context.rs:7"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.context_slicer.extract_context": {
+      "id": "see4spec.core.context_slicer.extract_context",
+      "parent": "see4spec.core.context_slicer",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "extract_context",
+      "summary": "fn in crates/core/src/context.rs:15",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/context.rs:15"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.context_slicer.render_context_markdown": {
+      "id": "see4spec.core.context_slicer.render_context_markdown",
+      "parent": "see4spec.core.context_slicer",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "render_context_markdown",
+      "summary": "fn in crates/core/src/context.rs:108",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/context.rs:108"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.diff": {
+      "id": "see4spec.core.diff",
+      "parent": "see4spec.core",
+      "children": [
+        "see4spec.core.diff.compute_graph_diff",
+        "see4spec.core.diff.render_diff_markdown"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "Diff Engine",
+      "summary": "Compares base and head CompiledGraph snapshots for PR reviews",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "crates/core/src/diff.rs"
+      ],
+      "docIds": [],
+      "specIds": [
+        "CORE-DIFF-01"
+      ],
+      "health": {
+        "total": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 1,
+        "untraced": 0
+      }
+    },
+    "see4spec.core.diff.compute_graph_diff": {
+      "id": "see4spec.core.diff.compute_graph_diff",
+      "parent": "see4spec.core.diff",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "compute_graph_diff",
+      "summary": "fn in crates/core/src/diff.rs:7",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/diff.rs:7"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.diff.render_diff_markdown": {
+      "id": "see4spec.core.diff.render_diff_markdown",
+      "parent": "see4spec.core.diff",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "render_diff_markdown",
+      "summary": "fn in crates/core/src/diff.rs:340",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/diff.rs:340"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.loader": {
+      "id": "see4spec.core.loader",
+      "parent": "see4spec.core",
+      "children": [
+        "see4spec.core.loader.loaddiagnostic",
+        "see4spec.core.loader.load_project",
+        "see4spec.core.loader.load_project_with_overlays"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "Explicit YAML Loader",
+      "summary": "Recursively loads explicit imports with line/col spans and cycle detection",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "crates/core/src/loader.rs"
+      ],
+      "docIds": [],
+      "specIds": [
+        "CORE-IMP-01"
+      ],
+      "health": {
+        "total": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 1,
+        "untraced": 0
+      }
+    },
+    "see4spec.core.loader.load_project": {
+      "id": "see4spec.core.loader.load_project",
+      "parent": "see4spec.core.loader",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "load_project",
+      "summary": "fn in crates/core/src/loader.rs:19",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/loader.rs:19"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.loader.load_project_with_overlays": {
+      "id": "see4spec.core.loader.load_project_with_overlays",
+      "parent": "see4spec.core.loader",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "load_project_with_overlays",
+      "summary": "fn in crates/core/src/loader.rs:23",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/loader.rs:23"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.loader.loaddiagnostic": {
+      "id": "see4spec.core.loader.loaddiagnostic",
+      "parent": "see4spec.core.loader",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "LoadDiagnostic",
+      "summary": "struct in crates/core/src/loader.rs:12",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/loader.rs:12"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.validator": {
+      "id": "see4spec.core.validator",
+      "parent": "see4spec.core",
+      "children": [
+        "see4spec.core.validator.diagnosticseverity",
+        "see4spec.core.validator.diagnostic",
+        "see4spec.core.validator.compileoutput",
+        "see4spec.core.validator.compile_project"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "Semantic Validator",
+      "summary": "Enforces referential integrity, unique IDs, C4 containment, and flow consistency",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "crates/core/src/validate.rs"
+      ],
+      "docIds": [],
+      "specIds": [
+        "CORE-VAL-01",
+        "CORE-VAL-02",
+        "CORE-VAL-03",
+        "CORE-SYM-01"
+      ],
+      "health": {
+        "total": 4,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 4,
+        "untraced": 0
+      }
+    },
+    "see4spec.core.validator.compile_project": {
+      "id": "see4spec.core.validator.compile_project",
+      "parent": "see4spec.core.validator",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "compile_project",
+      "summary": "fn in crates/core/src/validate.rs:71",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/validate.rs:71"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.validator.compileoutput": {
+      "id": "see4spec.core.validator.compileoutput",
+      "parent": "see4spec.core.validator",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "CompileOutput",
+      "summary": "struct in crates/core/src/validate.rs:30",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/validate.rs:30"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.validator.diagnostic": {
+      "id": "see4spec.core.validator.diagnostic",
+      "parent": "see4spec.core.validator",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "Diagnostic",
+      "summary": "struct in crates/core/src/validate.rs:22",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/validate.rs:22"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.validator.diagnosticseverity": {
+      "id": "see4spec.core.validator.diagnosticseverity",
+      "parent": "see4spec.core.validator",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "DiagnosticSeverity",
+      "summary": "enum in crates/core/src/validate.rs:16",
+      "tech": [
+        "Rust",
+        "enum"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/validate.rs:16"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.layout": {
+      "id": "see4spec.layout",
+      "parent": "see4spec",
+      "children": [],
+      "kind": "container",
+      "shape": "box",
+      "name": "Compile-Time Layout Engine",
+      "summary": "Pure-Rust 3-zone Sugiyama layout and multi-level C4 edge lifting",
+      "tech": [
+        "Rust"
+      ],
+      "tags": [
+        "rust",
+        "layout"
+      ],
+      "source": [
+        "crates/layout/src"
+      ],
+      "docIds": [],
+      "specIds": [
+        "LAY-LIFT-01",
+        "LAY-SUG-01",
+        "LAY-OVLP-01",
+        "LAY-OVR-01"
+      ],
+      "health": {
+        "total": 4,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 4,
+        "untraced": 0
+      }
+    },
+    "see4spec.lsp": {
+      "id": "see4spec.lsp",
+      "parent": "see4spec",
+      "children": [],
+      "kind": "container",
+      "shape": "hex",
+      "name": "YAML Language Server",
+      "summary": "Pure-Rust stdio LSP providing live diagnostics, navigation, hover, completion & rename",
+      "tech": [
+        "Rust",
+        "LSP",
+        "JSON-RPC"
+      ],
+      "tags": [
+        "rust",
+        "lsp",
+        "authoring"
+      ],
+      "source": [
+        "crates/lsp/src"
+      ],
+      "docIds": [],
+      "specIds": [
+        "LSP-DIAG-01",
+        "LSP-NAV-01"
+      ],
+      "health": {
+        "total": 2,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 2,
+        "untraced": 0
+      }
+    },
+    "see4spec.mcp": {
+      "id": "see4spec.mcp",
+      "parent": "see4spec",
+      "children": [],
+      "kind": "container",
+      "shape": "hex",
+      "name": "Stdio MCP Server",
+      "summary": "Exposes live architecture nodes, context slices, specs, and validation over JSON-RPC stdio",
+      "tech": [
+        "Rust",
+        "MCP",
+        "JSON-RPC"
+      ],
+      "tags": [
+        "rust",
+        "ai",
+        "mcp"
+      ],
+      "source": [
+        "crates/mcp/src"
+      ],
+      "docIds": [],
+      "specIds": [
+        "MCP-PROTO-01",
+        "MCP-TOOLS-01"
+      ],
+      "health": {
+        "total": 2,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 2,
+        "untraced": 0
+      }
+    },
+    "see4spec.trace": {
+      "id": "see4spec.trace",
+      "parent": "see4spec",
+      "children": [
+        "see4spec.trace.ts_scanner",
+        "see4spec.trace.l4_extractor",
+        "see4spec.trace.spec_importer"
+      ],
+      "kind": "container",
+      "shape": "hex",
+      "name": "Traceability Scanner",
+      "summary": "Tree-sitter @spec extractor and JUnit/CTRF CI result ingestor",
+      "tech": [
+        "Rust",
+        "tree-sitter",
+        "quick-xml"
+      ],
+      "tags": [
+        "rust",
+        "traceability"
+      ],
+      "source": [
+        "crates/trace/src"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 5,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 5,
+        "untraced": 0
+      }
+    },
+    "see4spec.trace.l4_extractor": {
+      "id": "see4spec.trace.l4_extractor",
+      "parent": "see4spec.trace",
+      "children": [
+        "see4spec.trace.l4_extractor.extract_l4_nodes"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "Tree-sitter L4 Extractor",
+      "summary": "Auto-extracts exported/public types and functions into Level 4 code nodes",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "crates/trace/src/l4.rs"
+      ],
+      "docIds": [],
+      "specIds": [
+        "TRC-L4-01"
+      ],
+      "health": {
+        "total": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 1,
+        "untraced": 0
+      }
+    },
+    "see4spec.trace.l4_extractor.extract_l4_nodes": {
+      "id": "see4spec.trace.l4_extractor.extract_l4_nodes",
+      "parent": "see4spec.trace.l4_extractor",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "extract_l4_nodes",
+      "summary": "fn in crates/trace/src/l4.rs:27",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/l4.rs:27"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.spec_importer": {
+      "id": "see4spec.trace.spec_importer",
+      "parent": "see4spec.trace",
+      "children": [
+        "see4spec.trace.spec_importer.hydrate_and_import_specs"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "Spec Importer",
+      "summary": "Hydrates spec_ref OpenSpec Markdown files and imports @spec-def code blocks",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "crates/trace/src/spec_import.rs"
+      ],
+      "docIds": [],
+      "specIds": [
+        "TRC-IMP-01"
+      ],
+      "health": {
+        "total": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 1,
+        "untraced": 0
+      }
+    },
+    "see4spec.trace.spec_importer.hydrate_and_import_specs": {
+      "id": "see4spec.trace.spec_importer.hydrate_and_import_specs",
+      "parent": "see4spec.trace.spec_importer",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "hydrate_and_import_specs",
+      "summary": "fn in crates/trace/src/spec_import.rs:24",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/spec_import.rs:24"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner": {
+      "id": "see4spec.trace.ts_scanner",
+      "parent": "see4spec.trace",
+      "children": [
+        "see4spec.trace.ts_scanner.danglingspecref",
+        "see4spec.trace.ts_scanner.tracescanreport",
+        "see4spec.trace.ts_scanner.languagescanner",
+        "see4spec.trace.ts_scanner.rustscanner",
+        "see4spec.trace.ts_scanner.typescriptscanner",
+        "see4spec.trace.ts_scanner.pythonscanner",
+        "see4spec.trace.ts_scanner.goscanner",
+        "see4spec.trace.ts_scanner.fallbackcommentscanner",
+        "see4spec.trace.ts_scanner.scan_traces"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "Tree-sitter Code Scanner",
+      "summary": "Extracts @spec tags from comments only and resolves enclosing test symbols",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs"
+      ],
+      "docIds": [],
+      "specIds": [
+        "TRC-SCAN-01",
+        "TRC-SCAN-02",
+        "TRC-PYGO-01"
+      ],
+      "health": {
+        "total": 3,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 3,
+        "untraced": 0
+      }
+    },
+    "see4spec.trace.ts_scanner.danglingspecref": {
+      "id": "see4spec.trace.ts_scanner.danglingspecref",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "DanglingSpecRef",
+      "summary": "struct in crates/trace/src/scanner.rs:10",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:10"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.fallbackcommentscanner": {
+      "id": "see4spec.trace.ts_scanner.fallbackcommentscanner",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "FallbackCommentScanner",
+      "summary": "struct in crates/trace/src/scanner.rs:36",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:36"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.goscanner": {
+      "id": "see4spec.trace.ts_scanner.goscanner",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "GoScanner",
+      "summary": "struct in crates/trace/src/scanner.rs:35",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:35"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.languagescanner": {
+      "id": "see4spec.trace.ts_scanner.languagescanner",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "LanguageScanner",
+      "summary": "trait in crates/trace/src/scanner.rs:24",
+      "tech": [
+        "Rust",
+        "trait"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:24"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.pythonscanner": {
+      "id": "see4spec.trace.ts_scanner.pythonscanner",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "PythonScanner",
+      "summary": "struct in crates/trace/src/scanner.rs:34",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:34"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.rustscanner": {
+      "id": "see4spec.trace.ts_scanner.rustscanner",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "RustScanner",
+      "summary": "struct in crates/trace/src/scanner.rs:30",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:30"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.scan_traces": {
+      "id": "see4spec.trace.ts_scanner.scan_traces",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "scan_traces",
+      "summary": "fn in crates/trace/src/scanner.rs:498",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:498"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.tracescanreport": {
+      "id": "see4spec.trace.ts_scanner.tracescanreport",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "TraceScanReport",
+      "summary": "struct in crates/trace/src/scanner.rs:18",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:18"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.typescriptscanner": {
+      "id": "see4spec.trace.ts_scanner.typescriptscanner",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "TypeScriptScanner",
+      "summary": "struct in crates/trace/src/scanner.rs:31",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:31"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer": {
+      "id": "see4spec.viewer",
+      "parent": "see4spec",
+      "children": [
+        "see4spec.viewer.store",
+        "see4spec.viewer.canvas"
+      ],
+      "kind": "container",
+      "shape": "browser",
+      "name": "Static Zero-Framework Viewer",
+      "summary": "Shadow DOM Web Component + SVG pan/zoom explorer consuming CompiledGraph",
+      "tech": [
+        "TypeScript",
+        "Web Components",
+        "SVG"
+      ],
+      "tags": [
+        "frontend",
+        "viewer"
+      ],
+      "source": [
+        "viewer/src"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 4,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 4,
+        "untraced": 0
+      }
+    },
+    "see4spec.viewer.canvas": {
+      "id": "see4spec.viewer.canvas",
+      "parent": "see4spec.viewer",
+      "children": [
+        "see4spec.viewer.canvas.edgerouteinput",
+        "see4spec.viewer.canvas.rendercallbacks",
+        "see4spec.viewer.canvas.transform",
+        "see4spec.viewer.canvas.viewportcontroller",
+        "see4spec.viewer.canvas.routescopeedges",
+        "see4spec.viewer.canvas.computefilteredlayout",
+        "see4spec.viewer.canvas.renderscopecanvas"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "SVG Canvas & Filter Layout",
+      "summary": "Renders pan/zoom C4 scopes, animated flows, and dynamic filter re-layout",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas"
+      ],
+      "docIds": [],
+      "specIds": [
+        "VWR-LAY-01",
+        "VWR-EDIT-01"
+      ],
+      "health": {
+        "total": 2,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 2,
+        "untraced": 0
+      }
+    },
+    "see4spec.viewer.canvas.computefilteredlayout": {
+      "id": "see4spec.viewer.canvas.computefilteredlayout",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "computeFilteredLayout",
+      "summary": "fn in viewer/src/canvas/filter_layout.ts:248",
+      "tech": [
+        "TypeScript",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/filter_layout.ts:248"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.canvas.edgerouteinput": {
+      "id": "see4spec.viewer.canvas.edgerouteinput",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "EdgeRouteInput",
+      "summary": "interface in viewer/src/canvas/filter_layout.ts:45",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/filter_layout.ts:45"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.canvas.rendercallbacks": {
+      "id": "see4spec.viewer.canvas.rendercallbacks",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "RenderCallbacks",
+      "summary": "interface in viewer/src/canvas/renderer.ts:89",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/renderer.ts:89"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.canvas.renderscopecanvas": {
+      "id": "see4spec.viewer.canvas.renderscopecanvas",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "renderScopeCanvas",
+      "summary": "fn in viewer/src/canvas/renderer.ts:99",
+      "tech": [
+        "TypeScript",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/renderer.ts:99"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.canvas.routescopeedges": {
+      "id": "see4spec.viewer.canvas.routescopeedges",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "routeScopeEdges",
+      "summary": "fn in viewer/src/canvas/filter_layout.ts:58",
+      "tech": [
+        "TypeScript",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/filter_layout.ts:58"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.canvas.transform": {
+      "id": "see4spec.viewer.canvas.transform",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "Transform",
+      "summary": "interface in viewer/src/canvas/viewport.ts:1",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/viewport.ts:1"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.canvas.viewportcontroller": {
+      "id": "see4spec.viewer.canvas.viewportcontroller",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "ViewportController",
+      "summary": "class in viewer/src/canvas/viewport.ts:7",
+      "tech": [
+        "TypeScript",
+        "class"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/viewport.ts:7"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store": {
+      "id": "see4spec.viewer.store",
+      "parent": "see4spec.viewer",
+      "children": [
+        "see4spec.viewer.store.nodepositionoverride",
+        "see4spec.viewer.store.layoutoverridespayload",
+        "see4spec.viewer.store.verifyfilter",
+        "see4spec.viewer.store.selection",
+        "see4spec.viewer.store.filterstate",
+        "see4spec.viewer.store.flowplaybackstate",
+        "see4spec.viewer.store.viewerstate",
+        "see4spec.viewer.store.breadcrumbitem",
+        "see4spec.viewer.store.visiblesubgraph",
+        "see4spec.viewer.store.searchhit",
+        "see4spec.viewer.store.storelistener",
+        "see4spec.viewer.store.store"
+      ],
+      "kind": "component",
+      "shape": "box",
+      "name": "Reactive Store & Filter Engine",
+      "summary": "Manages drill-down scope, dynamic filtering, blast-radius BFS, and Cmd+K search",
+      "tech": [],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts"
+      ],
+      "docIds": [],
+      "specIds": [
+        "VWR-NAV-01",
+        "VWR-FILT-01"
+      ],
+      "health": {
+        "total": 2,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 2,
+        "untraced": 0
+      }
+    },
+    "see4spec.viewer.store.breadcrumbitem": {
+      "id": "see4spec.viewer.store.breadcrumbitem",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "BreadcrumbItem",
+      "summary": "interface in viewer/src/state/store.ts:65",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:65"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.filterstate": {
+      "id": "see4spec.viewer.store.filterstate",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "FilterState",
+      "summary": "interface in viewer/src/state/store.ts:35",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:35"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.flowplaybackstate": {
+      "id": "see4spec.viewer.store.flowplaybackstate",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "FlowPlaybackState",
+      "summary": "interface in viewer/src/state/store.ts:44",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:44"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.layoutoverridespayload": {
+      "id": "see4spec.viewer.store.layoutoverridespayload",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "LayoutOverridesPayload",
+      "summary": "interface in viewer/src/state/store.ts:22",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:22"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.nodepositionoverride": {
+      "id": "see4spec.viewer.store.nodepositionoverride",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "NodePositionOverride",
+      "summary": "interface in viewer/src/state/store.ts:17",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:17"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.searchhit": {
+      "id": "see4spec.viewer.store.searchhit",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "SearchHit",
+      "summary": "interface in viewer/src/state/store.ts:78",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:78"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.selection": {
+      "id": "see4spec.viewer.store.selection",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "Selection",
+      "summary": "type in viewer/src/state/store.ts:29",
+      "tech": [
+        "TypeScript",
+        "type"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:29"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.store": {
+      "id": "see4spec.viewer.store.store",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "Store",
+      "summary": "class in viewer/src/state/store.ts:117",
+      "tech": [
+        "TypeScript",
+        "class"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:117"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.storelistener": {
+      "id": "see4spec.viewer.store.storelistener",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "StoreListener",
+      "summary": "type in viewer/src/state/store.ts:87",
+      "tech": [
+        "TypeScript",
+        "type"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:87"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.verifyfilter": {
+      "id": "see4spec.viewer.store.verifyfilter",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "VerifyFilter",
+      "summary": "type in viewer/src/state/store.ts:27",
+      "tech": [
+        "TypeScript",
+        "type"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:27"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.viewerstate": {
+      "id": "see4spec.viewer.store.viewerstate",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "ViewerState",
+      "summary": "interface in viewer/src/state/store.ts:50",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:50"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.visiblesubgraph": {
+      "id": "see4spec.viewer.store.visiblesubgraph",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "VisibleSubgraph",
+      "summary": "interface in viewer/src/state/store.ts:70",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:70"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    }
+  },
+  "edges": {
+    "edge:architect->see4spec.cli": {
+      "id": "edge:architect->see4spec.cli",
+      "from": "architect",
+      "to": "see4spec.cli",
+      "label": "Runs check, build, serve, trace",
+      "protocol": "CLI",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:architect->see4spec.lsp": {
+      "id": "edge:architect->see4spec.lsp",
+      "from": "architect",
+      "to": "see4spec.lsp",
+      "label": "Gets live YAML diagnostics, hover & rename",
+      "protocol": "LSP / stdio",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:architect->see4spec.viewer": {
+      "id": "edge:architect->see4spec.viewer",
+      "from": "architect",
+      "to": "see4spec.viewer",
+      "label": "Explores interactive architecture & specs",
+      "protocol": "Browser",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:ci_pipeline->see4spec.trace": {
+      "id": "edge:ci_pipeline->see4spec.trace",
+      "from": "ci_pipeline",
+      "to": "see4spec.trace",
+      "label": "Feeds JUnit / CTRF results",
+      "protocol": "File / Artifact",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:coding_agent->see4spec.cli": {
+      "id": "edge:coding_agent->see4spec.cli",
+      "from": "coding_agent",
+      "to": "see4spec.cli",
+      "label": "Fetches local context & trace coverage",
+      "protocol": "CLI / JSON",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:coding_agent->see4spec.mcp": {
+      "id": "edge:coding_agent->see4spec.mcp",
+      "from": "coding_agent",
+      "to": "see4spec.mcp",
+      "label": "Queries live architecture & specs",
+      "protocol": "MCP / JSON-RPC",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.bundle->see4spec.viewer": {
+      "id": "edge:see4spec.bundle->see4spec.viewer",
+      "from": "see4spec.bundle",
+      "to": "see4spec.viewer",
+      "label": "Embeds pre-built static viewer.min.js & viewer.min.css",
+      "protocol": "Compiled JS/HTML",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.cli->see4spec.bundle": {
+      "id": "edge:see4spec.cli->see4spec.bundle",
+      "from": "see4spec.cli",
+      "to": "see4spec.bundle",
+      "label": "Emits standalone HTML & embed.js",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.cli->see4spec.core": {
+      "id": "edge:see4spec.cli->see4spec.core",
+      "from": "see4spec.cli",
+      "to": "see4spec.core",
+      "label": "Loads & validates YAML model",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.cli->see4spec.layout": {
+      "id": "edge:see4spec.cli->see4spec.layout",
+      "from": "see4spec.cli",
+      "to": "see4spec.layout",
+      "label": "Computes C4 scope coordinates",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.cli->see4spec.lsp": {
+      "id": "edge:see4spec.cli->see4spec.lsp",
+      "from": "see4spec.cli",
+      "to": "see4spec.lsp",
+      "label": "Launches stdio Language Server",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.cli->see4spec.trace": {
+      "id": "edge:see4spec.cli->see4spec.trace",
+      "from": "see4spec.cli",
+      "to": "see4spec.trace",
+      "label": "Scans @spec annotations & CI results",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.core.context_slicer->see4spec.core.validator": {
+      "id": "edge:see4spec.core.context_slicer->see4spec.core.validator",
+      "from": "see4spec.core.context_slicer",
+      "to": "see4spec.core.validator",
+      "label": "Queries resolved CompiledGraph",
+      "protocol": "Graph IR",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.core.diff->see4spec.core.validator": {
+      "id": "edge:see4spec.core.diff->see4spec.core.validator",
+      "from": "see4spec.core.diff",
+      "to": "see4spec.core.validator",
+      "label": "Diffs canonical IR tables",
+      "protocol": "Graph IR",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.core.validator->see4spec.core.loader": {
+      "id": "edge:see4spec.core.validator->see4spec.core.loader",
+      "from": "see4spec.core.validator",
+      "to": "see4spec.core.loader",
+      "label": "Consumes span-annotated ASTs",
+      "protocol": "Rust AST",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.layout->see4spec.core": {
+      "id": "edge:see4spec.layout->see4spec.core",
+      "from": "see4spec.layout",
+      "to": "see4spec.core",
+      "label": "Populates ScopeLayout entries in CompiledGraph",
+      "protocol": "Graph IR",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.lsp->see4spec.core": {
+      "id": "edge:see4spec.lsp->see4spec.core",
+      "from": "see4spec.lsp",
+      "to": "see4spec.core",
+      "label": "Compiles unsaved overlays & SymbolIndex",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.lsp->see4spec.trace": {
+      "id": "edge:see4spec.lsp->see4spec.trace",
+      "from": "see4spec.lsp",
+      "to": "see4spec.trace",
+      "label": "Resolves @spec links for hover & rename",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.mcp->see4spec.core": {
+      "id": "edge:see4spec.mcp->see4spec.core",
+      "from": "see4spec.mcp",
+      "to": "see4spec.core",
+      "label": "Compiles & slices Graph IR",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.mcp->see4spec.trace": {
+      "id": "edge:see4spec.mcp->see4spec.trace",
+      "from": "see4spec.mcp",
+      "to": "see4spec.trace",
+      "label": "Scans live @spec coverage & L4 code",
+      "protocol": "Rust API",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.trace->see4spec.core": {
+      "id": "edge:see4spec.trace->see4spec.core",
+      "from": "see4spec.trace",
+      "to": "see4spec.core",
+      "label": "Attaches TestTrace & VerificationRollup onto CompiledGraph",
+      "protocol": "Graph IR",
+      "tags": [],
+      "docIds": [],
+      "specIds": [
+        "TRC-RES-01"
+      ],
+      "health": {
+        "total": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 1,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.viewer->see4spec.cli": {
+      "id": "edge:see4spec.viewer->see4spec.cli",
+      "from": "see4spec.viewer",
+      "to": "see4spec.cli",
+      "label": "Saves .arch-layout.json & polls live reload",
+      "protocol": "HTTP/JSON",
+      "tags": [],
+      "contract": {
+        "path": "../contracts/serve-api.yaml",
+        "format": "openapi",
+        "summary": "Live dev-server reload polling and layout sidecar persistence endpoints",
+        "previewHtml": "<div class=\"contract-meta\"><strong>See4Spec Dev Server API</strong> <span class=\"pill\">v0.1.0</span> <span class=\"pill\">OpenAPI 3.1.0</span></div><p class=\"contract-desc\">Live reload polling and optional .arch-layout.json persistence endpoints exposed by `see4spec serve`.</p><table class=\"contract-table\"><thead><tr><th>Method</th><th>Endpoint</th><th>Summary</th></tr></thead><tbody><tr><td><span class=\"http-method http-post\">POST</span></td><td><code>/__layout</code></td><td>Merge and save per-scope node positions into .arch-layout.json [200, 400]</td></tr><tr><td><span class=\"http-method http-delete\">DELETE</span></td><td><code>/__layout</code></td><td>Clear pinned layout overrides for one scope or all scopes [200]</td></tr><tr><td><span class=\"http-method http-get\">GET</span></td><td><code>/__reload</code></td><td>Poll monotonic rebuild version counter [200]</td></tr><tr><td><span class=\"http-method http-get\">GET</span></td><td><code>/embed.js</code></td><td>Serve hot-reloaded Shadow DOM ES module bundle [200]</td></tr></tbody></table><details class=\"contract-raw\"><summary>Raw contract source</summary><pre><code>openapi: \"3.1.0\"\ninfo:\n  title: See4Spec Dev Server API\n  version: \"0.1.0\"\n  description: Live reload polling and optional .arch-layout.json persistence endpoints exposed by `see4spec serve`.\npaths:\n  /__reload:\n    get:\n      summary: Poll monotonic rebuild version counter\n      responses:\n        \"200\":\n          description: Current bundle version integer\n  /__layout:\n    post:\n      summary: Merge and save per-scope node positions into .arch-layout.json\n      responses:\n        \"200\":\n          description: Updated layout version JSON\n        \"400\":\n          description: Invalid or oversized LayoutOverrides JSON payload\n    delete:\n      summary: Clear pinned layout overrides for one scope or all scopes\n      responses:\n        \"200\":\n          description: Cleared overrides and rebuilt ScopeLayout JSON\n  /embed.js:\n    get:\n      summary: Serve hot-reloaded Shadow DOM ES module bundle\n      responses:\n        \"200\":\n          description: ES module defining &lt;arch-viewer&gt;</code></pre></details>"
+      },
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    },
+    "edge:see4spec.viewer.canvas->see4spec.viewer.store": {
+      "id": "edge:see4spec.viewer.canvas->see4spec.viewer.store",
+      "from": "see4spec.viewer.canvas",
+      "to": "see4spec.viewer.store",
+      "label": "Subscribes to scope, filter & flow state",
+      "protocol": "Reactive Store",
+      "tags": [],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      }
+    }
+  },
+  "specs": {
+    "BND-CTR-01": {
+      "id": "BND-CTR-01",
+      "title": "Compile and sanitize OpenAPI and AsyncAPI edge contract previews",
+      "kind": "security",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.bundle"
+      },
+      "text": "OpenAPI, AsyncAPI, Markdown, and IDL `contract:` files compile into HTML endpoint tables and strip unsafe `<script>` tags via ammonia.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/bundle/src/lib.rs",
+          "line": 90,
+          "symbol": "renders_sanitized_openapi_and_asyncapi_contract_previews",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "BND-DOC-01": {
+      "id": "BND-DOC-01",
+      "title": "Compile and sanitize external Markdown docs at build time",
+      "kind": "security",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.bundle"
+      },
+      "text": "Markdown `docs:` files are rendered to HTML via pulldown-cmark and sanitized with ammonia so raw `<script>` tags are stripped.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/bundle/src/lib.rs",
+          "line": 53,
+          "symbol": "compiles_markdown_docs_and_strips_unsafe_scripts",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "BND-EMB-01": {
+      "id": "BND-EMB-01",
+      "title": "Emit standalone index.html and embeddable Shadow DOM embed.js",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.bundle"
+      },
+      "criteria": [
+        "Emits self-contained `index.html` usable offline via `file://`",
+        "Emits `embed.js` ES module registering `<arch-viewer>`"
+      ],
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/bundle/src/lib.rs",
+          "line": 75,
+          "symbol": "emits_self_contained_index_html_and_embed_js_bundle",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "BND-HTML-01": {
+      "id": "BND-HTML-01",
+      "title": "Escape inline script hazards in standalone HTML",
+      "kind": "security",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.bundle"
+      },
+      "text": "Compiled graph payloads embedded in `<script>` escape `</` sequences so documentation cannot break out of inline script tags.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/bundle/src/lib.rs",
+          "line": 64,
+          "symbol": "escapes_inline_script_closing_tags_in_standalone_html",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "CLI-CHECK-01": {
+      "id": "CLI-CHECK-01",
+      "title": "Strict check fails on semantic errors or dangling @spec tags",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.cli"
+      },
+      "scenarios": [
+        {
+          "name": "Dangling test annotation fails --check-traces",
+          "given": [
+            "A test file contains `@spec UNKNOWN-99`"
+          ],
+          "when": "`see4spec check --strict --check-traces` runs",
+          "then": [
+            "Reports the file, line, and symbol of the dangling annotation",
+            "Exits with non-zero status"
+          ]
+        }
+      ],
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/cli/tests/e2e.rs",
+          "line": 10,
+          "symbol": "strict_check_fails_on_dangling_spec_tags",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "CORE-CTX-01": {
+      "id": "CORE-CTX-01",
+      "title": "Slice minimal local architectural context for nodes or specs",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.core.context_slicer"
+      },
+      "text": "Given a node ID or spec ID, extracts the target node(s), N-hop neighbors, edge contracts, structured specs, and traced test paths as Markdown or JSON.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/core/src/lib.rs",
+          "line": 138,
+          "symbol": "extracts_architectural_context_slice_for_node_and_spec",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "CORE-DIFF-01": {
+      "id": "CORE-DIFF-01",
+      "title": "Compute deterministic graph diff across base and head snapshots",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.core.diff"
+      },
+      "text": "Compares a base and head `CompiledGraph` snapshot by canonical ID, preserving removed nodes/edges as ghosted diff entries and recording field-level deltas for PR review.",
+      "scenarios": [
+        {
+          "name": "Added, modified, and removed architecture elements",
+          "given": [
+            "a base snapshot with nodes and deterministic edges and a head snapshot that adds, modifies, and removes elements"
+          ],
+          "when": "`compute_graph_diff` compares the two snapshots",
+          "then": [
+            "marks added, modified, and removed entities with exact field-level change descriptions",
+            "keeps existing edge IDs stable even when unrelated edges are inserted before them"
+          ]
+        }
+      ],
+      "docIds": [],
+      "sourceRef": {
+        "path": "../specs/diff-contract.md",
+        "section": "visual-pr-diff"
+      },
+      "traces": [
+        {
+          "file": "crates/core/src/lib.rs",
+          "line": 181,
+          "symbol": "computes_deterministic_graph_diff_for_added_modified_and_removed_entities",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "CORE-IMP-01": {
+      "id": "CORE-IMP-01",
+      "title": "Reject circular file imports deterministically",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.core.loader"
+      },
+      "scenarios": [
+        {
+          "name": "Direct or transitive import cycle",
+          "given": [
+            "File A imports B and B imports A"
+          ],
+          "when": "The explicit loader resolves `arch/index.yaml`",
+          "then": [
+            "Fails with diagnostic code E002",
+            "Includes the cycle path in the error message"
+          ]
+        }
+      ],
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/core/src/lib.rs",
+          "line": 16,
+          "symbol": "explicit_imports_reject_cycles_with_chain",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "CORE-SYM-01": {
+      "id": "CORE-SYM-01",
+      "title": "Index YAML symbol spans and plan safe multi-file renames",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.core.validator"
+      },
+      "text": "Builds a canonical SymbolIndex from unsaved overlay buffers or disk files and resolves go-to-definition and parent/prefix-aware rename edits cleanly.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/core/src/lib.rs",
+          "line": 271,
+          "symbol": "symbol_index_resolves_overlays_spans_and_multi_file_renames",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "CORE-VAL-01": {
+      "id": "CORE-VAL-01",
+      "title": "Reject unresolved relationship targets",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.core.validator"
+      },
+      "scenarios": [
+        {
+          "name": "Undefined target in uses or relations",
+          "given": [
+            "A node declares a `uses` edge targeting an undefined node ID"
+          ],
+          "when": "The semantic validator runs",
+          "then": [
+            "Emits diagnostic E004 naming the missing target with exact file/line/col"
+          ]
+        }
+      ],
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/core/src/lib.rs",
+          "line": 33,
+          "symbol": "rejects_unresolved_relationship_target",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "CORE-VAL-02": {
+      "id": "CORE-VAL-02",
+      "title": "Enforce strict C4 containment hierarchy",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.core.validator"
+      },
+      "text": "Systems may only contain containers, containers only components, components only code, and actors may have no children.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/core/src/lib.rs",
+          "line": 64,
+          "symbol": "rejects_invalid_c4_nesting",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "CORE-VAL-03": {
+      "id": "CORE-VAL-03",
+      "title": "Reject duplicate IDs and strict flow topology mismatches",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.core.validator"
+      },
+      "criteria": [
+        "Duplicate node, edge, flow, or spec IDs emit diagnostic E003",
+        "Flow steps without a matching topology edge escalate to an error in `--strict` mode"
+      ],
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/core/src/lib.rs",
+          "line": 93,
+          "symbol": "validates_duplicate_ids_and_flow_topology_mismatch",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "FLOW-BUILD-01": {
+      "id": "FLOW-BUILD-01",
+      "title": "End-to-end build produces a valid self-contained HTML explorer",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "flow",
+      "target": {
+        "type": "flow",
+        "id": "build-pipeline"
+      },
+      "scenarios": [
+        {
+          "name": "Compiling the dogfooded repository",
+          "given": [
+            "Valid `arch/index.yaml` with explicit imports and `@spec` tests"
+          ],
+          "when": "`see4spec build` executes",
+          "then": [
+            "Emits `dist/index.html` and `dist/embed.js` containing the compiled graph",
+            "Preserves all node, edge, flow, and trace bindings"
+          ]
+        }
+      ],
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/cli/tests/e2e.rs",
+          "line": 53,
+          "symbol": "end_to_end_build_emits_standalone_html_and_embed_js",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LAY-LIFT-01": {
+      "id": "LAY-LIFT-01",
+      "title": "Lift deep C4 edges across scopes and place external boundary ghosts",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.layout"
+      },
+      "text": "Edges between deep containers/components automatically lift to parent scopes with `underlyingEdgeIds` preserved, while external neighbors render as inbound/outbound boundary ghosts.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/layout/src/lib.rs",
+          "line": 109,
+          "symbol": "lifts_deep_edges_across_c4_scopes_and_places_boundary_ghosts",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LAY-OVLP-01": {
+      "id": "LAY-OVLP-01",
+      "title": "Guarantee zero overlapping node cards in every scope",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.layout"
+      },
+      "text": "No two node bounding boxes in any computed ScopeLayout may intersect.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/layout/src/lib.rs",
+          "line": 141,
+          "symbol": "guarantees_zero_overlapping_cards_in_every_scope",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LAY-OVR-01": {
+      "id": "LAY-OVR-01",
+      "title": "Apply optional .arch-layout.json overrides and re-route wires cleanly",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.layout"
+      },
+      "text": "Pinned per-scope node positions override Sugiyama coordinates while re-routing orthogonal edges, updating frames, and ignoring stale node IDs.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/layout/src/lib.rs",
+          "line": 194,
+          "symbol": "applies_layout_overrides_reroutes_wires_orthogonally_and_ignores_stale_ids",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LAY-SUG-01": {
+      "id": "LAY-SUG-01",
+      "title": "Deterministic cycle-safe Sugiyama layout",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.layout"
+      },
+      "text": "Identical input graphs produce byte-identical scope coordinates even when the graph contains cycles.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/layout/src/lib.rs",
+          "line": 128,
+          "symbol": "sugiyama_layout_is_deterministic_even_with_cycles",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LSP-DIAG-01": {
+      "id": "LSP-DIAG-01",
+      "title": "Publish live diagnostics on unsaved YAML overlays and clear on fix",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.lsp"
+      },
+      "text": "Recompiles opened/changed editor buffers in memory and emits `textDocument/publishDiagnostics` errors/warnings, clearing stale files when resolved.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/lsp/src/lib.rs",
+          "line": 937,
+          "symbol": "publishes_live_diagnostics_for_unsaved_yaml_overlays_and_clears_on_fix",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LSP-NAV-01": {
+      "id": "LSP-NAV-01",
+      "title": "Provide definition, references, Markdown hover, completion & multi-file rename",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.lsp"
+      },
+      "text": "Resolves node/file definitions, YAML references, rich Markdown hovers for nodes/specs/flows, field completions, and cross-file YAML + @spec code renames.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/lsp/src/lib.rs",
+          "line": 1044,
+          "symbol": "provides_definition_references_hover_completion_and_multi_file_rename",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "MCP-PROTO-01": {
+      "id": "MCP-PROTO-01",
+      "title": "Implement MCP JSON-RPC 2.0 stdio handshake and resource listing",
+      "kind": "contract",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.mcp"
+      },
+      "text": "Handles initialize, notifications/initialized, ping, tools/list, resources/list, resources/read, and unknown-method errors cleanly over stdio.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/mcp/src/lib.rs",
+          "line": 622,
+          "symbol": "handles_json_rpc_stdio_handshake_resources_and_errors",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "MCP-TOOLS-01": {
+      "id": "MCP-TOOLS-01",
+      "title": "Provide 5 live architecture & spec query tools to AI agents",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.mcp"
+      },
+      "criteria": [
+        "`list_nodes`, `get_context`, `search_specs`, `get_trace_coverage`, and `validate_arch` recompile fresh on every invocation"
+      ],
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/mcp/src/lib.rs",
+          "line": 665,
+          "symbol": "executes_all_five_mcp_tools_with_accurate_compiled_data",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "TRC-IMP-01": {
+      "id": "TRC-IMP-01",
+      "title": "Hydrate OpenSpec Markdown refs and import @spec-def code blocks",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.trace.spec_importer"
+      },
+      "text": "Hydrates empty scenario/criteria fields from `spec_ref` Markdown sections and imports `@spec-def` comment blocks from source files.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/trace/src/lib.rs",
+          "line": 307,
+          "symbol": "hydrates_openspec_markdown_and_imports_code_spec_defs",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "TRC-L4-01": {
+      "id": "TRC-L4-01",
+      "title": "Auto-extract Level 4 code nodes from component source roots",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.trace.l4_extractor"
+      },
+      "scenarios": [
+        {
+          "name": "Auto-extract Level 4 code nodes from component source roots",
+          "when": "L3 components have `l4: auto` (the default) and `source:` paths",
+          "then": [
+            "Tree-sitter extracts exported/public types and functions as L4 Code nodes",
+            "Test functions (`#[test]`, `test_*`, `Test*`) and manual L4 overrides are preserved cleanly"
+          ]
+        }
+      ],
+      "docIds": [],
+      "sourceRef": {
+        "path": "crates/trace/src/l4.rs",
+        "line": 22
+      },
+      "traces": [
+        {
+          "file": "crates/trace/src/lib.rs",
+          "line": 219,
+          "symbol": "extracts_l4_code_nodes_from_component_sources_and_preserves_manual",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "TRC-PYGO-01": {
+      "id": "TRC-PYGO-01",
+      "title": "Support Tree-sitter Python and Go test traceability",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.trace.ts_scanner"
+      },
+      "text": "Extracts `@spec` tags from Python and Go comments/docstrings and resolves enclosing `def` / `func` test names while ignoring strings.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/trace/src/lib.rs",
+          "line": 180,
+          "symbol": "tree_sitter_scans_python_and_go_comments_while_ignoring_strings",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "TRC-RES-01": {
+      "id": "TRC-RES-01",
+      "title": "Ingest JUnit XML and CTRF JSON reports and roll up health",
+      "kind": "contract",
+      "status": "accepted",
+      "level": "contract",
+      "target": {
+        "type": "edge",
+        "id": "edge:see4spec.trace->see4spec.core"
+      },
+      "scenarios": [
+        {
+          "name": "Match executed test results back to traced specs",
+          "given": [
+            "Static @spec annotations link test symbols to specs"
+          ],
+          "when": "JUnit XML or CTRF JSON results are ingested",
+          "then": [
+            "Sets per-spec verifyState (passed, failed, skipped)",
+            "Rolls up aggregate pass/fail counts onto parent C4 nodes"
+          ]
+        }
+      ],
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/trace/src/lib.rs",
+          "line": 146,
+          "symbol": "ingests_junit_xml_and_ctrf_json_and_rolls_up_status",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "TRC-SCAN-01": {
+      "id": "TRC-SCAN-01",
+      "title": "Extract @spec annotations from comments while ignoring string literals",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.trace.ts_scanner"
+      },
+      "text": "Rust, TypeScript, Python, and Go scanners must parse AST comment nodes so `@spec` inside string literals is never falsely linked.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/trace/src/lib.rs",
+          "line": 94,
+          "symbol": "tree_sitter_scans_rust_and_ts_comments_while_ignoring_string_literals",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "TRC-SCAN-02": {
+      "id": "TRC-SCAN-02",
+      "title": "Flag dangling @spec references in code",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.trace.ts_scanner"
+      },
+      "text": "Any `@spec <ID>` in source/test comments not present in the compiled spec table is recorded as a dangling reference.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/trace/src/lib.rs",
+          "line": 131,
+          "symbol": "detects_dangling_spec_annotations_in_source",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "VWR-EDIT-01": {
+      "id": "VWR-EDIT-01",
+      "title": "Support drag-to-adjust layout mode and .arch-layout.json export",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.viewer.canvas"
+      },
+      "text": "Opt-in layout edit mode lets architects drag cards on an 8px grid, orthogonally re-route wires, and persist pinned positions via .arch-layout.json.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "viewer/src/state/store.test.ts",
+          "line": 237,
+          "symbol": "applies layout draft overrides cleanly and serializes .arch-layout.json payloads",
+          "language": "typescript"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "VWR-FILT-01": {
+      "id": "VWR-FILT-01",
+      "title": "Support visualization-layer filtering and N-hop blast-radius slicing",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.viewer.store"
+      },
+      "text": "Users can filter by C4 kind, tags, verification status, or 1-hop/2-hop blast-radius neighborhood without editing YAML definitions.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "viewer/src/state/store.test.ts",
+          "line": 185,
+          "symbol": "filters nodes by tag/verification and slices 1-hop blast radius",
+          "language": "typescript"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "VWR-LAY-01": {
+      "id": "VWR-LAY-01",
+      "title": "Dynamically re-pack filtered subgraphs without overlapping cards",
+      "kind": "invariant",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.viewer.canvas"
+      },
+      "text": "Client-side filter re-layout handles cyclic filtered subgraphs with zero overlapping bounding boxes.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "viewer/src/canvas/filter_layout.test.ts",
+          "line": 16,
+          "symbol": "packs filtered cyclic subgraphs without overlapping node bounding boxes",
+          "language": "typescript"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "VWR-NAV-01": {
+      "id": "VWR-NAV-01",
+      "title": "Compute C4 breadcrumbs and navigate directly to spec targets",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "component",
+      "target": {
+        "type": "node",
+        "id": "see4spec.viewer.store"
+      },
+      "text": "Breadcrumbs resolve parent chains from root, and picking a spec in Cmd+K jumps to its owning scope and selects the target.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "viewer/src/state/store.test.ts",
+          "line": 167,
+          "symbol": "computes C4 breadcrumb hierarchy and resolves spec target scopes",
+          "language": "typescript"
+        }
+      ],
+      "verifyState": "linked"
+    }
+  },
+  "flows": {
+    "build-pipeline": {
+      "id": "build-pipeline",
+      "name": "End-to-End Compile & Explore Flow",
+      "summary": "How YAML architecture, code traces, and CI results compile into an interactive HTML/JS artifact",
+      "tags": [
+        "pipeline",
+        "e2e"
+      ],
+      "steps": [
+        {
+          "index": 0,
+          "from": "architect",
+          "to": "see4spec.cli",
+          "edgeId": "edge:architect->see4spec.cli",
+          "label": "Invoke `see4spec build`",
+          "note": "Entrypoint defaults to `arch/index.yaml`"
+        },
+        {
+          "index": 1,
+          "from": "see4spec.cli",
+          "to": "see4spec.core",
+          "edgeId": "edge:see4spec.cli->see4spec.core",
+          "label": "Parse & validate YAML graph",
+          "note": "Resolves explicit imports and checks C4 + referential integrity"
+        },
+        {
+          "index": 2,
+          "from": "see4spec.cli",
+          "to": "see4spec.trace",
+          "edgeId": "edge:see4spec.cli->see4spec.trace",
+          "label": "Scan @spec tests & CI results",
+          "note": "Tree-sitter attaches test file/line/symbol and JUnit/CTRF status"
+        },
+        {
+          "index": 3,
+          "from": "see4spec.cli",
+          "to": "see4spec.layout",
+          "edgeId": "edge:see4spec.cli->see4spec.layout",
+          "label": "Compute C4 scope layouts",
+          "note": "Lifts edges across scopes and runs 3-zone Sugiyama layout"
+        },
+        {
+          "index": 4,
+          "from": "see4spec.cli",
+          "to": "see4spec.bundle",
+          "edgeId": "edge:see4spec.cli->see4spec.bundle",
+          "label": "Emit index.html & embed.js",
+          "note": "Compiles docs and fuses CompiledGraph with static viewer runtime"
+        },
+        {
+          "index": 5,
+          "from": "architect",
+          "to": "see4spec.viewer",
+          "edgeId": "edge:architect->see4spec.viewer",
+          "label": "Fly through scopes, filters & specs",
+          "note": "Drill down C4 levels, inspect specs/traces, and play flows"
+        }
+      ],
+      "specIds": [
+        "FLOW-BUILD-01"
+      ],
+      "health": {
+        "total": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 1,
+        "untraced": 0
+      }
+    }
+  },
+  "docs": {
+    "doc:1": {
+      "id": "doc:1",
+      "title": "ADR-001: CompiledGraph IR & Static Zero-Framework Viewer",
+      "path": "docs/adr-001-compiled-graph.md",
+      "html": "<h1>ADR-001: CompiledGraph IR &amp; Static Zero-Framework Viewer</h1>\n<h2>Context</h2>\n<p>Most architecture diagramming tools either force authors to maintain brittle manual views or ship raw YAML/Markdown parsers and heavy layout engines into the browser.</p>\n<h2>Decision</h2>\n<ol>\n<li><strong>Single Canonical Data Structure (<code>CompiledGraph</code>)</strong>:\nThe Rust compiler (<code>see4spec-core</code>, <code>see4spec-layout</code>, <code>see4spec-trace</code>, <code>see4spec-bundle</code>) resolves all explicit YAML imports, validates C4 semantics, scans <code>@spec</code> annotations via Tree-sitter, ingests CI test reports, pre-renders Markdown docs to sanitized HTML, and pre-computes Sugiyama layouts per C4 scope.</li>\n<li><strong>Static Zero-Framework Viewer (<code>&lt;arch-viewer&gt;</code>)</strong>:\nThe browser runtime is a framework-free TypeScript Shadow DOM Custom Element + SVG canvas. It consumes <code>CompiledGraph</code> directly, supporting O(1) C4 drill-down and dynamic visualization-layer filtering without shipping YAML parsers or heavy layout engines.</li>\n</ol>\n<h2>Consequences</h2>\n<ul>\n<li>Zero Node.js runtime requirement for end-users running the compiled Rust CLI.</li>\n<li>Compiled <code>dist/index.html</code> works offline via <code>file://</code> and <code>dist/embed.js</code> embeds safely inside any documentation site without CSS conflicts.</li>\n</ul>\n"
+    }
+  },
+  "scopes": {
+    "root": {
+      "scopeId": "root",
+      "bounds": {
+        "width": 832.0,
+        "height": 570.0
+      },
+      "nodes": [
+        {
+          "nodeId": "architect",
+          "role": "internal",
+          "x": 48.0,
+          "y": 48.0,
+          "width": 240.0,
+          "height": 122.0
+        },
+        {
+          "nodeId": "ci_pipeline",
+          "role": "internal",
+          "x": 48.0,
+          "y": 224.0,
+          "width": 240.0,
+          "height": 122.0
+        },
+        {
+          "nodeId": "coding_agent",
+          "role": "internal",
+          "x": 48.0,
+          "y": 400.0,
+          "width": 240.0,
+          "height": 122.0
+        },
+        {
+          "nodeId": "see4spec",
+          "role": "internal",
+          "x": 544.0,
+          "y": 215.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": [
+        {
+          "id": "scope:root:e0",
+          "from": "architect",
+          "to": "see4spec",
+          "underlyingEdgeIds": [
+            "edge:architect->see4spec.viewer"
+          ],
+          "label": "Explores interactive architecture & specs",
+          "protocol": "Browser",
+          "points": [
+            {
+              "x": 288.0,
+              "y": 68.0
+            },
+            {
+              "x": 518.0,
+              "y": 68.0
+            },
+            {
+              "x": 518.0,
+              "y": 235.0
+            },
+            {
+              "x": 544.0,
+              "y": 235.0
+            }
+          ],
+          "labelPos": {
+            "x": 403.0,
+            "y": 68.0
+          }
+        },
+        {
+          "id": "scope:root:e1",
+          "from": "architect",
+          "to": "see4spec",
+          "underlyingEdgeIds": [
+            "edge:architect->see4spec.cli"
+          ],
+          "label": "Runs check, build, serve, trace",
+          "protocol": "CLI",
+          "points": [
+            {
+              "x": 288.0,
+              "y": 109.0
+            },
+            {
+              "x": 506.0,
+              "y": 109.0
+            },
+            {
+              "x": 506.0,
+              "y": 255.0
+            },
+            {
+              "x": 544.0,
+              "y": 255.0
+            }
+          ],
+          "labelPos": {
+            "x": 397.0,
+            "y": 109.0
+          }
+        },
+        {
+          "id": "scope:root:e2",
+          "from": "architect",
+          "to": "see4spec",
+          "underlyingEdgeIds": [
+            "edge:architect->see4spec.lsp"
+          ],
+          "label": "Gets live YAML diagnostics, hover & rename",
+          "protocol": "LSP / stdio",
+          "points": [
+            {
+              "x": 288.0,
+              "y": 150.0
+            },
+            {
+              "x": 494.0,
+              "y": 150.0
+            },
+            {
+              "x": 494.0,
+              "y": 275.0
+            },
+            {
+              "x": 544.0,
+              "y": 275.0
+            }
+          ],
+          "labelPos": {
+            "x": 391.0,
+            "y": 150.0
+          }
+        },
+        {
+          "id": "scope:root:e3",
+          "from": "ci_pipeline",
+          "to": "see4spec",
+          "underlyingEdgeIds": [
+            "edge:ci_pipeline->see4spec.trace"
+          ],
+          "label": "Feeds JUnit / CTRF results",
+          "protocol": "File / Artifact",
+          "points": [
+            {
+              "x": 288.0,
+              "y": 285.0
+            },
+            {
+              "x": 482.0,
+              "y": 285.0
+            },
+            {
+              "x": 482.0,
+              "y": 295.0
+            },
+            {
+              "x": 544.0,
+              "y": 295.0
+            }
+          ],
+          "labelPos": {
+            "x": 385.0,
+            "y": 285.0
+          }
+        },
+        {
+          "id": "scope:root:e4",
+          "from": "coding_agent",
+          "to": "see4spec",
+          "underlyingEdgeIds": [
+            "edge:coding_agent->see4spec.cli"
+          ],
+          "label": "Fetches local context & trace coverage",
+          "protocol": "CLI / JSON",
+          "points": [
+            {
+              "x": 288.0,
+              "y": 420.0
+            },
+            {
+              "x": 480.0,
+              "y": 420.0
+            },
+            {
+              "x": 480.0,
+              "y": 315.0
+            },
+            {
+              "x": 544.0,
+              "y": 315.0
+            }
+          ],
+          "labelPos": {
+            "x": 384.0,
+            "y": 420.0
+          }
+        },
+        {
+          "id": "scope:root:e5",
+          "from": "coding_agent",
+          "to": "see4spec",
+          "underlyingEdgeIds": [
+            "edge:coding_agent->see4spec.mcp"
+          ],
+          "label": "Queries live architecture & specs",
+          "protocol": "MCP / JSON-RPC",
+          "points": [
+            {
+              "x": 288.0,
+              "y": 502.0
+            },
+            {
+              "x": 480.0,
+              "y": 502.0
+            },
+            {
+              "x": 480.0,
+              "y": 335.0
+            },
+            {
+              "x": 544.0,
+              "y": 335.0
+            }
+          ],
+          "labelPos": {
+            "x": 384.0,
+            "y": 502.0
+          }
+        }
+      ]
+    },
+    "see4spec": {
+      "scopeId": "see4spec",
+      "bounds": {
+        "width": 3344.0,
+        "height": 606.0
+      },
+      "frame": {
+        "x": 496.0,
+        "y": 48.0,
+        "width": 2800.0,
+        "height": 446.0
+      },
+      "nodes": [
+        {
+          "nodeId": "architect",
+          "role": "ghost_in",
+          "x": 48.0,
+          "y": 113.5,
+          "width": 200.0,
+          "height": 78.0
+        },
+        {
+          "nodeId": "ci_pipeline",
+          "role": "ghost_in",
+          "x": 48.0,
+          "y": 232.0,
+          "width": 200.0,
+          "height": 78.0
+        },
+        {
+          "nodeId": "coding_agent",
+          "role": "ghost_in",
+          "x": 48.0,
+          "y": 350.5,
+          "width": 200.0,
+          "height": 78.0
+        },
+        {
+          "nodeId": "see4spec.bundle",
+          "role": "internal",
+          "x": 536.0,
+          "y": 111.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.mcp",
+          "role": "internal",
+          "x": 536.0,
+          "y": 305.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer",
+          "role": "internal",
+          "x": 1032.0,
+          "y": 199.0,
+          "width": 240.0,
+          "height": 158.0
+        },
+        {
+          "nodeId": "see4spec.cli",
+          "role": "internal",
+          "x": 1528.0,
+          "y": 208.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.lsp",
+          "role": "internal",
+          "x": 2024.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.layout",
+          "role": "internal",
+          "x": 2024.0,
+          "y": 296.0,
+          "width": 240.0,
+          "height": 158.0
+        },
+        {
+          "nodeId": "see4spec.trace",
+          "role": "internal",
+          "x": 2520.0,
+          "y": 208.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core",
+          "role": "internal",
+          "x": 3016.0,
+          "y": 208.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": [
+        {
+          "id": "scope:see4spec:e0",
+          "from": "architect",
+          "to": "see4spec.cli",
+          "underlyingEdgeIds": [
+            "edge:architect->see4spec.cli"
+          ],
+          "label": "Runs check, build, serve, trace",
+          "protocol": "CLI",
+          "points": [
+            {
+              "x": 248.0,
+              "y": 152.5
+            },
+            {
+              "x": 284.0,
+              "y": 152.5
+            },
+            {
+              "x": 284.0,
+              "y": 76.0
+            },
+            {
+              "x": 1502.0,
+              "y": 76.0
+            },
+            {
+              "x": 1502.0,
+              "y": 228.0
+            },
+            {
+              "x": 1528.0,
+              "y": 228.0
+            }
+          ],
+          "labelPos": {
+            "x": 893.0,
+            "y": 76.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e1",
+          "from": "architect",
+          "to": "see4spec.lsp",
+          "underlyingEdgeIds": [
+            "edge:architect->see4spec.lsp"
+          ],
+          "label": "Gets live YAML diagnostics, hover & rename",
+          "protocol": "LSP / stdio",
+          "points": [
+            {
+              "x": 248.0,
+              "y": 130.66
+            },
+            {
+              "x": 274.0,
+              "y": 130.66
+            },
+            {
+              "x": 274.0,
+              "y": 50.0
+            },
+            {
+              "x": 1998.0,
+              "y": 50.0
+            },
+            {
+              "x": 1998.0,
+              "y": 122.0
+            },
+            {
+              "x": 2024.0,
+              "y": 122.0
+            }
+          ],
+          "labelPos": {
+            "x": 1136.0,
+            "y": 50.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e2",
+          "from": "architect",
+          "to": "see4spec.viewer",
+          "underlyingEdgeIds": [
+            "edge:architect->see4spec.viewer"
+          ],
+          "label": "Explores interactive architecture & specs",
+          "protocol": "Browser",
+          "points": [
+            {
+              "x": 248.0,
+              "y": 174.34
+            },
+            {
+              "x": 294.0,
+              "y": 174.34
+            },
+            {
+              "x": 294.0,
+              "y": 24.0
+            },
+            {
+              "x": 1006.0,
+              "y": 24.0
+            },
+            {
+              "x": 1006.0,
+              "y": 219.0
+            },
+            {
+              "x": 1032.0,
+              "y": 219.0
+            }
+          ],
+          "labelPos": {
+            "x": 650.0,
+            "y": 24.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e3",
+          "from": "ci_pipeline",
+          "to": "see4spec.trace",
+          "underlyingEdgeIds": [
+            "edge:ci_pipeline->see4spec.trace"
+          ],
+          "label": "Feeds JUnit / CTRF results",
+          "protocol": "File / Artifact",
+          "points": [
+            {
+              "x": 248.0,
+              "y": 271.0
+            },
+            {
+              "x": 274.0,
+              "y": 271.0
+            },
+            {
+              "x": 274.0,
+              "y": -2.0
+            },
+            {
+              "x": 2484.0,
+              "y": -2.0
+            },
+            {
+              "x": 2484.0,
+              "y": 261.3333333333333
+            },
+            {
+              "x": 2520.0,
+              "y": 261.3333333333333
+            }
+          ],
+          "labelPos": {
+            "x": 1379.0,
+            "y": -2.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e4",
+          "from": "coding_agent",
+          "to": "see4spec.cli",
+          "underlyingEdgeIds": [
+            "edge:coding_agent->see4spec.cli"
+          ],
+          "label": "Fetches local context & trace coverage",
+          "protocol": "CLI / JSON",
+          "points": [
+            {
+              "x": 248.0,
+              "y": 367.66
+            },
+            {
+              "x": 274.0,
+              "y": 367.66
+            },
+            {
+              "x": 274.0,
+              "y": 480.0
+            },
+            {
+              "x": 1482.0,
+              "y": 480.0
+            },
+            {
+              "x": 1482.0,
+              "y": 328.0
+            },
+            {
+              "x": 1528.0,
+              "y": 328.0
+            }
+          ],
+          "labelPos": {
+            "x": 878.0,
+            "y": 480.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e5",
+          "from": "coding_agent",
+          "to": "see4spec.mcp",
+          "underlyingEdgeIds": [
+            "edge:coding_agent->see4spec.mcp"
+          ],
+          "label": "Queries live architecture & specs",
+          "protocol": "MCP / JSON-RPC",
+          "points": [
+            {
+              "x": 248.0,
+              "y": 411.34
+            },
+            {
+              "x": 286.0,
+              "y": 411.34
+            },
+            {
+              "x": 286.0,
+              "y": 375.0
+            },
+            {
+              "x": 536.0,
+              "y": 375.0
+            }
+          ],
+          "labelPos": {
+            "x": 411.0,
+            "y": 375.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e6",
+          "from": "see4spec.bundle",
+          "to": "see4spec.viewer",
+          "underlyingEdgeIds": [
+            "edge:see4spec.bundle->see4spec.viewer"
+          ],
+          "label": "Embeds pre-built static viewer.min.js & viewer.min.css",
+          "protocol": "Compiled JS/HTML",
+          "points": [
+            {
+              "x": 776.0,
+              "y": 181.0
+            },
+            {
+              "x": 994.0,
+              "y": 181.0
+            },
+            {
+              "x": 994.0,
+              "y": 337.0
+            },
+            {
+              "x": 1032.0,
+              "y": 337.0
+            }
+          ],
+          "labelPos": {
+            "x": 885.0,
+            "y": 181.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e7",
+          "from": "see4spec.cli",
+          "to": "see4spec.bundle",
+          "underlyingEdgeIds": [
+            "edge:see4spec.cli->see4spec.bundle"
+          ],
+          "label": "Emits standalone HTML & embed.js",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 1528.0,
+              "y": 308.8
+            },
+            {
+              "x": 1500.0,
+              "y": 308.8
+            },
+            {
+              "x": 1500.0,
+              "y": 484.0
+            },
+            {
+              "x": 804.0,
+              "y": 484.0
+            },
+            {
+              "x": 804.0,
+              "y": 211.8
+            },
+            {
+              "x": 776.0,
+              "y": 211.8
+            }
+          ],
+          "labelPos": {
+            "x": 1152.0,
+            "y": 484.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e8",
+          "from": "see4spec.cli",
+          "to": "see4spec.core",
+          "underlyingEdgeIds": [
+            "edge:see4spec.cli->see4spec.core"
+          ],
+          "label": "Loads & validates YAML model",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 1768.0,
+              "y": 294.6666666666667
+            },
+            {
+              "x": 1814.0,
+              "y": 294.6666666666667
+            },
+            {
+              "x": 1814.0,
+              "y": 506.0
+            },
+            {
+              "x": 2970.0,
+              "y": 506.0
+            },
+            {
+              "x": 2970.0,
+              "y": 278.0
+            },
+            {
+              "x": 3016.0,
+              "y": 278.0
+            }
+          ],
+          "labelPos": {
+            "x": 2392.0,
+            "y": 506.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e9",
+          "from": "see4spec.cli",
+          "to": "see4spec.layout",
+          "underlyingEdgeIds": [
+            "edge:see4spec.cli->see4spec.layout"
+          ],
+          "label": "Computes C4 scope coordinates",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 1768.0,
+              "y": 328.0
+            },
+            {
+              "x": 1830.0,
+              "y": 328.0
+            },
+            {
+              "x": 1830.0,
+              "y": 375.0
+            },
+            {
+              "x": 2024.0,
+              "y": 375.0
+            }
+          ],
+          "labelPos": {
+            "x": 1927.0,
+            "y": 375.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e10",
+          "from": "see4spec.cli",
+          "to": "see4spec.lsp",
+          "underlyingEdgeIds": [
+            "edge:see4spec.cli->see4spec.lsp"
+          ],
+          "label": "Launches stdio Language Server",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 1768.0,
+              "y": 228.0
+            },
+            {
+              "x": 1794.0,
+              "y": 228.0
+            },
+            {
+              "x": 1794.0,
+              "y": 222.0
+            },
+            {
+              "x": 2024.0,
+              "y": 222.0
+            }
+          ],
+          "labelPos": {
+            "x": 1909.0,
+            "y": 222.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e11",
+          "from": "see4spec.cli",
+          "to": "see4spec.trace",
+          "underlyingEdgeIds": [
+            "edge:see4spec.cli->see4spec.trace"
+          ],
+          "label": "Scans @spec annotations & CI results",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 1768.0,
+              "y": 261.3333333333333
+            },
+            {
+              "x": 1804.0,
+              "y": 261.3333333333333
+            },
+            {
+              "x": 1804.0,
+              "y": -28.0
+            },
+            {
+              "x": 2474.0,
+              "y": -28.0
+            },
+            {
+              "x": 2474.0,
+              "y": 294.6666666666667
+            },
+            {
+              "x": 2520.0,
+              "y": 294.6666666666667
+            }
+          ],
+          "labelPos": {
+            "x": 2139.0,
+            "y": -28.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e12",
+          "from": "see4spec.layout",
+          "to": "see4spec.core",
+          "underlyingEdgeIds": [
+            "edge:see4spec.layout->see4spec.core"
+          ],
+          "label": "Populates ScopeLayout entries in CompiledGraph",
+          "protocol": "Graph IR",
+          "points": [
+            {
+              "x": 2264.0,
+              "y": 375.0
+            },
+            {
+              "x": 2954.0,
+              "y": 375.0
+            },
+            {
+              "x": 2954.0,
+              "y": 303.0
+            },
+            {
+              "x": 3016.0,
+              "y": 303.0
+            }
+          ],
+          "labelPos": {
+            "x": 2609.0,
+            "y": 375.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e13",
+          "from": "see4spec.lsp",
+          "to": "see4spec.core",
+          "underlyingEdgeIds": [
+            "edge:see4spec.lsp->see4spec.core"
+          ],
+          "label": "Compiles unsaved overlays & SymbolIndex",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 2264.0,
+              "y": 122.0
+            },
+            {
+              "x": 2990.0,
+              "y": 122.0
+            },
+            {
+              "x": 2990.0,
+              "y": 228.0
+            },
+            {
+              "x": 3016.0,
+              "y": 228.0
+            }
+          ],
+          "labelPos": {
+            "x": 2627.0,
+            "y": 122.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e14",
+          "from": "see4spec.lsp",
+          "to": "see4spec.trace",
+          "underlyingEdgeIds": [
+            "edge:see4spec.lsp->see4spec.trace"
+          ],
+          "label": "Resolves @spec links for hover & rename",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 2264.0,
+              "y": 222.0
+            },
+            {
+              "x": 2494.0,
+              "y": 222.0
+            },
+            {
+              "x": 2494.0,
+              "y": 228.0
+            },
+            {
+              "x": 2520.0,
+              "y": 228.0
+            }
+          ],
+          "labelPos": {
+            "x": 2379.0,
+            "y": 222.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e15",
+          "from": "see4spec.mcp",
+          "to": "see4spec.core",
+          "underlyingEdgeIds": [
+            "edge:see4spec.mcp->see4spec.core"
+          ],
+          "label": "Compiles & slices Graph IR",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 776.0,
+              "y": 325.0
+            },
+            {
+              "x": 802.0,
+              "y": 325.0
+            },
+            {
+              "x": 802.0,
+              "y": 532.0
+            },
+            {
+              "x": 2950.0,
+              "y": 532.0
+            },
+            {
+              "x": 2950.0,
+              "y": 328.0
+            },
+            {
+              "x": 3016.0,
+              "y": 328.0
+            }
+          ],
+          "labelPos": {
+            "x": 1876.0,
+            "y": 532.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e16",
+          "from": "see4spec.mcp",
+          "to": "see4spec.trace",
+          "underlyingEdgeIds": [
+            "edge:see4spec.mcp->see4spec.trace"
+          ],
+          "label": "Scans live @spec coverage & L4 code",
+          "protocol": "Rust API",
+          "points": [
+            {
+              "x": 776.0,
+              "y": 425.0
+            },
+            {
+              "x": 812.0,
+              "y": 425.0
+            },
+            {
+              "x": 812.0,
+              "y": 558.0
+            },
+            {
+              "x": 2464.0,
+              "y": 558.0
+            },
+            {
+              "x": 2464.0,
+              "y": 328.0
+            },
+            {
+              "x": 2520.0,
+              "y": 328.0
+            }
+          ],
+          "labelPos": {
+            "x": 1638.0,
+            "y": 558.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e17",
+          "from": "see4spec.trace",
+          "to": "see4spec.core",
+          "underlyingEdgeIds": [
+            "edge:see4spec.trace->see4spec.core"
+          ],
+          "label": "Attaches TestTrace & VerificationRollup onto CompiledGraph",
+          "protocol": "Graph IR",
+          "points": [
+            {
+              "x": 2760.0,
+              "y": 278.0
+            },
+            {
+              "x": 2978.0,
+              "y": 278.0
+            },
+            {
+              "x": 2978.0,
+              "y": 253.0
+            },
+            {
+              "x": 3016.0,
+              "y": 253.0
+            }
+          ],
+          "labelPos": {
+            "x": 2869.0,
+            "y": 278.0
+          }
+        },
+        {
+          "id": "scope:see4spec:e18",
+          "from": "see4spec.viewer",
+          "to": "see4spec.cli",
+          "underlyingEdgeIds": [
+            "edge:see4spec.viewer->see4spec.cli"
+          ],
+          "label": "Saves .arch-layout.json & polls live reload",
+          "protocol": "HTTP/JSON",
+          "points": [
+            {
+              "x": 1272.0,
+              "y": 278.0
+            },
+            {
+              "x": 1528.0,
+              "y": 278.0
+            }
+          ],
+          "labelPos": {
+            "x": 1400.0,
+            "y": 278.0
+          }
+        }
+      ]
+    },
+    "see4spec.core": {
+      "scopeId": "see4spec.core",
+      "bounds": {
+        "width": 1408.0,
+        "height": 524.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 1312.0,
+        "height": 428.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.core.context_slicer",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.diff",
+          "role": "internal",
+          "x": 88.0,
+          "y": 296.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.validator",
+          "role": "internal",
+          "x": 584.0,
+          "y": 199.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.loader",
+          "role": "internal",
+          "x": 1080.0,
+          "y": 199.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": [
+        {
+          "id": "scope:see4spec.core:e0",
+          "from": "see4spec.core.context_slicer",
+          "to": "see4spec.core.validator",
+          "underlyingEdgeIds": [
+            "edge:see4spec.core.context_slicer->see4spec.core.validator"
+          ],
+          "label": "Queries resolved CompiledGraph",
+          "protocol": "Graph IR",
+          "points": [
+            {
+              "x": 328.0,
+              "y": 172.0
+            },
+            {
+              "x": 558.0,
+              "y": 172.0
+            },
+            {
+              "x": 558.0,
+              "y": 219.0
+            },
+            {
+              "x": 584.0,
+              "y": 219.0
+            }
+          ],
+          "labelPos": {
+            "x": 443.0,
+            "y": 172.0
+          }
+        },
+        {
+          "id": "scope:see4spec.core:e1",
+          "from": "see4spec.core.diff",
+          "to": "see4spec.core.validator",
+          "underlyingEdgeIds": [
+            "edge:see4spec.core.diff->see4spec.core.validator"
+          ],
+          "label": "Diffs canonical IR tables",
+          "protocol": "Graph IR",
+          "points": [
+            {
+              "x": 328.0,
+              "y": 366.0
+            },
+            {
+              "x": 546.0,
+              "y": 366.0
+            },
+            {
+              "x": 546.0,
+              "y": 319.0
+            },
+            {
+              "x": 584.0,
+              "y": 319.0
+            }
+          ],
+          "labelPos": {
+            "x": 437.0,
+            "y": 366.0
+          }
+        },
+        {
+          "id": "scope:see4spec.core:e2",
+          "from": "see4spec.core.validator",
+          "to": "see4spec.core.loader",
+          "underlyingEdgeIds": [
+            "edge:see4spec.core.validator->see4spec.core.loader"
+          ],
+          "label": "Consumes span-annotated ASTs",
+          "protocol": "Rust AST",
+          "points": [
+            {
+              "x": 824.0,
+              "y": 269.0
+            },
+            {
+              "x": 1080.0,
+              "y": 269.0
+            }
+          ],
+          "labelPos": {
+            "x": 952.0,
+            "y": 269.0
+          }
+        }
+      ]
+    },
+    "see4spec.core.context_slicer": {
+      "scopeId": "see4spec.core.context_slicer",
+      "bounds": {
+        "width": 420.0,
+        "height": 718.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 320.0,
+        "height": 622.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.core.context_slicer.contextslice",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.context_slicer.extract_context",
+          "role": "internal",
+          "x": 88.0,
+          "y": 296.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.context_slicer.render_context_markdown",
+          "role": "internal",
+          "x": 88.0,
+          "y": 490.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.core.diff": {
+      "scopeId": "see4spec.core.diff",
+      "bounds": {
+        "width": 420.0,
+        "height": 509.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 320.0,
+        "height": 413.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.core.diff.compute_graph_diff",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 125.0
+        },
+        {
+          "nodeId": "see4spec.core.diff.render_diff_markdown",
+          "role": "internal",
+          "x": 88.0,
+          "y": 281.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.core.loader": {
+      "scopeId": "see4spec.core.loader",
+      "bounds": {
+        "width": 420.0,
+        "height": 718.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 320.0,
+        "height": 622.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.core.loader.load_project",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.loader.load_project_with_overlays",
+          "role": "internal",
+          "x": 88.0,
+          "y": 296.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.loader.loaddiagnostic",
+          "role": "internal",
+          "x": 88.0,
+          "y": 490.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.core.validator": {
+      "scopeId": "see4spec.core.validator",
+      "bounds": {
+        "width": 696.0,
+        "height": 502.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 600.0,
+        "height": 406.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.core.validator.compile_project",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.validator.diagnostic",
+          "role": "internal",
+          "x": 88.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.validator.compileoutput",
+          "role": "internal",
+          "x": 368.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.validator.diagnosticseverity",
+          "role": "internal",
+          "x": 368.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.trace": {
+      "scopeId": "see4spec.trace",
+      "bounds": {
+        "width": 420.0,
+        "height": 718.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 320.0,
+        "height": 622.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.trace.l4_extractor",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.spec_importer",
+          "role": "internal",
+          "x": 88.0,
+          "y": 296.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner",
+          "role": "internal",
+          "x": 88.0,
+          "y": 490.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.trace.l4_extractor": {
+      "scopeId": "see4spec.trace.l4_extractor",
+      "bounds": {
+        "width": 420.0,
+        "height": 315.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 320.0,
+        "height": 219.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.trace.l4_extractor.extract_l4_nodes",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 125.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.trace.spec_importer": {
+      "scopeId": "see4spec.trace.spec_importer",
+      "bounds": {
+        "width": 420.0,
+        "height": 330.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 320.0,
+        "height": 234.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.trace.spec_importer.hydrate_and_import_specs",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.trace.ts_scanner": {
+      "scopeId": "see4spec.trace.ts_scanner",
+      "bounds": {
+        "width": 976.0,
+        "height": 674.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 880.0,
+        "height": 578.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.trace.ts_scanner.danglingspecref",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.languagescanner",
+          "role": "internal",
+          "x": 88.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.scan_traces",
+          "role": "internal",
+          "x": 88.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.fallbackcommentscanner",
+          "role": "internal",
+          "x": 368.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.pythonscanner",
+          "role": "internal",
+          "x": 368.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.tracescanreport",
+          "role": "internal",
+          "x": 368.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.goscanner",
+          "role": "internal",
+          "x": 648.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.rustscanner",
+          "role": "internal",
+          "x": 648.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.typescriptscanner",
+          "role": "internal",
+          "x": 648.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.viewer": {
+      "scopeId": "see4spec.viewer",
+      "bounds": {
+        "width": 912.0,
+        "height": 348.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 816.0,
+        "height": 252.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.viewer.canvas",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 158.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store",
+          "role": "internal",
+          "x": 584.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 158.0
+        }
+      ],
+      "edges": [
+        {
+          "id": "scope:see4spec.viewer:e0",
+          "from": "see4spec.viewer.canvas",
+          "to": "see4spec.viewer.store",
+          "underlyingEdgeIds": [
+            "edge:see4spec.viewer.canvas->see4spec.viewer.store"
+          ],
+          "label": "Subscribes to scope, filter & flow state",
+          "protocol": "Reactive Store",
+          "points": [
+            {
+              "x": 328.0,
+              "y": 181.0
+            },
+            {
+              "x": 584.0,
+              "y": 181.0
+            }
+          ],
+          "labelPos": {
+            "x": 456.0,
+            "y": 181.0
+          }
+        }
+      ]
+    },
+    "see4spec.viewer.canvas": {
+      "scopeId": "see4spec.viewer.canvas",
+      "bounds": {
+        "width": 976.0,
+        "height": 674.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 880.0,
+        "height": 578.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.viewer.canvas.computefilteredlayout",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.canvas.renderscopecanvas",
+          "role": "internal",
+          "x": 88.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.canvas.viewportcontroller",
+          "role": "internal",
+          "x": 88.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.canvas.edgerouteinput",
+          "role": "internal",
+          "x": 368.0,
+          "y": 188.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.canvas.routescopeedges",
+          "role": "internal",
+          "x": 368.0,
+          "y": 360.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.canvas.rendercallbacks",
+          "role": "internal",
+          "x": 648.0,
+          "y": 188.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.canvas.transform",
+          "role": "internal",
+          "x": 648.0,
+          "y": 360.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    },
+    "see4spec.viewer.store": {
+      "scopeId": "see4spec.viewer.store",
+      "bounds": {
+        "width": 1256.0,
+        "height": 674.0
+      },
+      "frame": {
+        "x": 48.0,
+        "y": 48.0,
+        "width": 1160.0,
+        "height": 578.0
+      },
+      "nodes": [
+        {
+          "nodeId": "see4spec.viewer.store.breadcrumbitem",
+          "role": "internal",
+          "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.nodepositionoverride",
+          "role": "internal",
+          "x": 88.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.storelistener",
+          "role": "internal",
+          "x": 88.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.filterstate",
+          "role": "internal",
+          "x": 368.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.searchhit",
+          "role": "internal",
+          "x": 368.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.verifyfilter",
+          "role": "internal",
+          "x": 368.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.flowplaybackstate",
+          "role": "internal",
+          "x": 648.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.selection",
+          "role": "internal",
+          "x": 648.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.viewerstate",
+          "role": "internal",
+          "x": 648.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.layoutoverridespayload",
+          "role": "internal",
+          "x": 928.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.store",
+          "role": "internal",
+          "x": 928.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer.store.visiblesubgraph",
+          "role": "internal",
+          "x": 928.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        }
+      ],
+      "edges": []
+    }
+  },
+  "facets": {
+    "tags": [
+      "ai",
+      "authoring",
+      "automation",
+      "bundle",
+      "ci",
+      "cli",
+      "compiler",
+      "core",
+      "e2e",
+      "frontend",
+      "human",
+      "layout",
+      "lsp",
+      "mcp",
+      "pipeline",
+      "rust",
+      "traceability",
+      "verification",
+      "viewer"
+    ],
+    "kinds": [
+      "actor",
+      "system",
+      "container",
+      "component",
+      "code"
+    ],
+    "tech": [
+      "JSON-RPC",
+      "LSP",
+      "MCP",
+      "Rust",
+      "SVG",
+      "TypeScript",
+      "Web Components",
+      "ammonia",
+      "clap",
+      "class",
+      "enum",
+      "fn",
+      "interface",
+      "marked-yaml",
+      "miette",
+      "pulldown-cmark",
+      "quick-xml",
+      "schemars",
+      "struct",
+      "tiny_http",
+      "trait",
+      "tree-sitter",
+      "type"
+    ]
+  }
+}

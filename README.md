@@ -147,8 +147,19 @@ language-servers = ["see4spec"]
 
 LSP features: live unsaved-buffer diagnostics, go-to-definition (nodes & external `imports:`/`docs:`/`contract:`/`spec_ref:` files), find-references, Markdown hover with live `@spec` trace links, field completion (`to:`, `from:`, `kind:`, `shape:`, `l4:`), and cross-file rename (updates both YAML definitions/references and `@spec <ID>` source comments).
 
-### AI Coding Agents (MCP & Drift Audit Skill)
-Register `see4spec mcp --entry arch/index.yaml` as a stdio MCP server, and install [`skills/spec-drift-audit/SKILL.md`](skills/spec-drift-audit/SKILL.md) to audit semantic drift between YAML specs and test assertions.
+### AI Coding Agents (MCP & Agent Skills)
+Register `see4spec mcp --entry arch/index.yaml` as a stdio MCP server.
+
+Install any of the 6 workflow skills under `skills/` (modeled cleanly across the full SDD lifecycle):
+
+| Skill | Lifecycle Role | Purpose |
+|---|---|---|
+| [`skills/see4spec-explore/SKILL.md`](skills/see4spec-explore/SKILL.md) | Explore (`/opsx:explore`) | Read-only 1–2 hop blast-radius, boundary, and placement trade-off analysis |
+| [`skills/see4spec-author/SKILL.md`](skills/see4spec-author/SKILL.md) | Author / Propose | Write validated C4 YAML, OpenAPI/AsyncAPI contracts, OpenSpec `spec_ref`, and `@spec-def` blocks |
+| [`skills/see4spec-implement/SKILL.md`](skills/see4spec-implement/SKILL.md) | Apply / Implement | Implement specs within C4 boundaries, add `@spec <ID>` tests, promote `draft -> accepted` |
+| [`skills/see4spec-drift-audit/SKILL.md`](skills/see4spec-drift-audit/SKILL.md) | Verify & Anti-Drift | Detect bidirectional `Spec Ahead of Test`, `Test Ahead of Spec`, `Boundary Drift`, and dangling tags |
+| [`skills/see4spec-review-pr/SKILL.md`](skills/see4spec-review-pr/SKILL.md) | PR Review / Finalize | Visual git diff (`see4spec diff`), merge readiness checks, and structured PR architecture summary |
+| [`skills/see4spec-onboard/SKILL.md`](skills/see4spec-onboard/SKILL.md) | Brownfield Init | Reverse-engineer an existing repo into `arch/` YAML, `source:` roots, L4 auto-extraction, and starter `@spec` tests |
 
 ---
 
@@ -160,3 +171,26 @@ Drop the self-contained ES module bundle (`dist/embed.js`) into any Confluence p
 <script type="module" src="./embed.js"></script>
 <arch-viewer theme="blueprint" style="height: 640px;"></arch-viewer>
 ```
+
+---
+
+## Static Site & GitHub Pages
+
+The promotional site lives in [`docs/`](docs/index.html) and embeds the live dogfooded `<arch-viewer>` alongside the full standalone compiled bundle in [`docs/demo/`](docs/demo/index.html) (`index.html`, `embed.js`, and `graph.json`).
+
+### Local Preview & Rebuild
+
+```bash
+# Recompile the dogfooded demo into docs/demo/
+./scripts/build-site.sh
+
+# Preview locally over HTTP (required for ES module embed.js)
+python3 -m http.server -d docs 8080
+```
+
+### Deploy on GitHub Pages
+
+Both GitHub Pages hosting modes are supported out of the box:
+
+1. **GitHub Actions (recommended):** In repository **Settings → Pages**, set **Source** to **GitHub Actions**. [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs on every push to `main`, executes the Rust + viewer tests to populate live pass/fail verification status, compiles the dogfooded demo into `_site/demo/`, and deploys automatically.
+2. **Deploy from a branch:** In repository **Settings → Pages**, set **Source** to **Deploy from a branch** (`main` → `/docs`). All static assets, `.nojekyll`, and compiled `docs/demo/` files are committed directly in `docs/`.
