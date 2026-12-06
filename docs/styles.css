@@ -222,6 +222,18 @@ p {
   color: var(--text-primary);
 }
 
+.nav-links a[aria-current="page"] {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+
+.nav-mobile-only {
+  display: none;
+}
+
 .nav-actions {
   display: flex;
   align-items: center;
@@ -1399,6 +1411,36 @@ html[data-theme="light"] .badge-sev.is-warn {
 @media (max-width: 640px) {
   .container {
     padding: 0 16px;
+  }
+
+  .nav-inner {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 0.94rem;
+  }
+
+  .brand-ver {
+    display: none;
+  }
+
+  .nav-actions {
+    gap: 6px;
+  }
+
+  .nav-actions .btn-sm {
+    display: none;
+  }
+
+  .theme-btn {
+    padding: 5px 6px;
+    font-size: 0.72rem;
+  }
+
+  .nav-mobile-only {
+    display: inline;
   }
 
   .spec-row,
