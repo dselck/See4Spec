@@ -1671,6 +1671,8 @@ mod tests {
     }
 
     // @spec LSP-DIAG-01
+    // @spec FLOW-LSP-01
+    // @spec EDGE-LSP-01
     #[test]
     fn publishes_live_diagnostics_for_unsaved_yaml_overlays_and_clears_on_fix() {
         let dir = tempdir().unwrap();
@@ -3384,5 +3386,41 @@ flows:
 
         let st11 = &resp(11)["result"];
         assert!(st11["errors"].as_u64().unwrap() >= 1);
+    }
+
+    #[test]
+    fn diagnostics_token_range_and_schema_meta_invariants_hold() {
+        let yaml = "  - id: \"sys.api\"\n    path: ../specs/diff.md#visual-pr-diff\n    label: \"hi\\\"there\"\n";
+        // Quoted string spans opening to closing quote
+        assert_eq!(diagnostics::compute_token_range(yaml, 1, 9), (0, 8, 17));
+        // Path with `#anchor` includes fragment
+        assert_eq!(diagnostics::compute_token_range(yaml, 2, 11), (1, 10, 41));
+        // Escaped quote inside string
+        assert_eq!(diagnostics::compute_token_range(yaml, 3, 12), (2, 11, 22));
+        // Out-of-bounds line falls back safely
+        assert_eq!(diagnostics::compute_token_range(yaml, 99, 1), (98, 0, 1));
+
+        // Schema metadata key lists stay populated and free of duplicates
+        let sections: &[&[schema_meta::KeySpec]] = &[
+            schema_meta::ROOT_KEYS,
+            schema_meta::PROJECT_KEYS,
+            schema_meta::THEME_KEYS,
+            schema_meta::SOURCE_KEYS,
+            schema_meta::NODE_KEYS,
+            schema_meta::INLINE_USE_KEYS,
+            schema_meta::RELATION_KEYS,
+            schema_meta::CONTRACT_KEYS,
+            schema_meta::SPEC_KEYS,
+            schema_meta::SCENARIO_KEYS,
+            schema_meta::SPEC_REF_KEYS,
+            schema_meta::FLOW_KEYS,
+            schema_meta::FLOW_STEP_KEYS,
+        ];
+        for sec in sections {
+            let mut seen = std::collections::HashSet::new();
+            for k in *sec {
+                assert!(seen.insert(k.name), "duplicate schema_meta key {}", k.name);
+            }
+        }
     }
 }

@@ -66,6 +66,12 @@ pub fn extract_l4_nodes(graph: &mut CompiledGraph, workspace_root: &Path) -> usi
                 let fname = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
                 if fname.ends_with(".test.ts")
                     || fname.ends_with(".test.tsx")
+                    || fname.ends_with(".test.js")
+                    || fname.ends_with(".test.mjs")
+                    || fname.ends_with(".spec.ts")
+                    || fname.ends_with(".spec.tsx")
+                    || fname.ends_with(".spec.js")
+                    || fname.ends_with(".spec.mjs")
                     || fname.ends_with("_test.go")
                     || fname.starts_with("test_")
                 {

@@ -55,35 +55,50 @@ if [[ "$WITH_RESULTS" -eq 1 ]]; then
   TMP_DIR="$(mktemp -d)"
   RUST_LOG="$TMP_DIR/cargo-test.log"
   RUST_CTRF="$TMP_DIR/rust-ctrf.json"
+  PY_CTRF="$TMP_DIR/python-ctrf.json"
   VIEWER_JUNIT="$TMP_DIR/viewer-junit.xml"
+  NODE_JUNIT="$TMP_DIR/node-junit.xml"
 
   echo "Running Rust workspace tests..."
   cargo test --workspace | tee "$RUST_LOG"
   python3 "$ROOT_DIR/scripts/cargo_test_to_ctrf.py" "$RUST_LOG" > "$RUST_CTRF"
 
+  echo "Running Python script tests..."
+  python3 "$ROOT_DIR/scripts/run_python_tests_ctrf.py" --out "$PY_CTRF"
+
+  RESULTS_ARGS=(--results "$RUST_CTRF" --results "$PY_CTRF")
+
   VIEWER_RAN=0
+  NODE_RAN=0
   if command -v node >/dev/null 2>&1; then
-    if [[ ! -f "viewer/dist/test-out/state/store.test.mjs" || ! -f "viewer/dist/test-out/canvas/filter_layout.test.mjs" ]]; then
-      if command -v pnpm >/dev/null 2>&1; then
-        echo "Building viewer test bundle..."
-        pnpm --dir viewer run test >/dev/null
-      fi
+    if command -v pnpm >/dev/null 2>&1; then
+      echo "Building viewer test bundles..."
+      pnpm --dir viewer run test >/dev/null
     fi
-    if [[ -f "viewer/dist/test-out/state/store.test.mjs" && -f "viewer/dist/test-out/canvas/filter_layout.test.mjs" ]]; then
+    mapfile -t VIEWER_TEST_FILES < <(find viewer/dist/test-out -name '*.test.mjs' -type f 2>/dev/null | sort)
+    if [[ "${#VIEWER_TEST_FILES[@]}" -gt 0 ]]; then
       echo "Running viewer tests (JUnit XML)..."
       node --test \
         --test-reporter=junit \
         --test-reporter-destination="$VIEWER_JUNIT" \
-        viewer/dist/test-out/state/store.test.mjs \
-        viewer/dist/test-out/canvas/filter_layout.test.mjs
+        "${VIEWER_TEST_FILES[@]}"
       VIEWER_RAN=1
     fi
+
+    echo "Running npm wrapper and VS Code manifest tests (JUnit XML)..."
+    node --test \
+      --test-reporter=junit \
+      --test-reporter-destination="$NODE_JUNIT" \
+      npm/see4spec/bin/see4spec.test.js \
+      editors/vscode/test/manifest.test.mjs
+    NODE_RAN=1
   fi
 
-  if [[ "$VIEWER_RAN" -eq 1 ]]; then
-    RESULTS_ARGS=(--results "$RUST_CTRF" --results "$VIEWER_JUNIT")
+  if [[ "$VIEWER_RAN" -eq 1 && "$NODE_RAN" -eq 1 ]]; then
+    RESULTS_ARGS+=(--results "$VIEWER_JUNIT" --results "$NODE_JUNIT")
   else
-    echo "note: node viewer test suite not available; skipping --results to avoid partial verification badges" >&2
+    echo "note: node viewer/npm test suite not available; skipping --results to avoid partial verification badges" >&2
+    RESULTS_ARGS=()
   fi
 fi
 

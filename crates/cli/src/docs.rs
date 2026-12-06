@@ -219,6 +219,10 @@ fn map_enums(values: &[EnumSpec]) -> Vec<EnumValueDoc> {
         .collect()
 }
 
+/// @spec-def CLI-DOCS-01: Generate CLI, YAML schema, diagnostic, and MCP reference docs from Rust metadata
+/// KIND: functional
+/// WHEN `see4spec docs` inspects `clap`, `schema_meta`, `DIAGNOSTIC_DOCS`, and `see4spec_mcp`
+/// THEN Emits synchronized JSON and Markdown reference documentation for all commands, schema keys, diagnostics, and MCP tools
 pub fn build_reference_doc(root_cmd: &Command) -> ReferenceDoc {
     let mut commands = Vec::new();
     for sub in root_cmd.get_subcommands() {

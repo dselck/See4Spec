@@ -132,5 +132,45 @@ channels:
         assert!(async_html.contains("AsyncAPI 2.6.0"));
         assert!(async_html.contains("orders.created"));
         assert!(async_html.contains("pub"));
+
+        // Markdown contract & raw fallback with >16KB UTF-8 truncation
+        let md_html = render_contract_preview_safe(
+            "## Endpoints\n\n- `GET /health`<script>bad()</script>",
+            Some("markdown"),
+            "api.md",
+        );
+        assert!(md_html.contains("Endpoints"));
+        assert!(!md_html.contains("<script>"));
+
+        let big_proto = format!("syntax = \"proto3\";\n{}", "é".repeat(10_000));
+        let proto_html = render_contract_preview_safe(&big_proto, Some("proto"), "svc.proto");
+        assert!(proto_html.contains("... (truncated)"));
+
+        // JSON OpenAPI format
+        let json_openapi = r#"{"openapi":"3.1.0","info":{"title":"J","version":"1.0"},"paths":{"/ping":{"get":{"summary":"Ping"}}}}"#;
+        let json_html = render_contract_preview_safe(json_openapi, None, "api.json");
+        assert!(json_html.contains("/ping"));
+    }
+
+    // @spec BND-NFR-01
+    #[test]
+    fn emitted_bundle_is_offline_self_contained_and_escapes_unicode_separators() {
+        let dir = tempdir().unwrap();
+        let mut g = sample_graph_with_doc("Line sep:\u{2028}Para sep:\u{2029}Done.");
+        compile_all_docs(&mut g);
+
+        let html = render_standalone_html(&g, Some("<script>window.__TEST__=1;</script>")).unwrap();
+        assert!(html.contains("Demo &lt;App&gt;"));
+        assert!(html.contains("\\u2028"));
+        assert!(html.contains("\\u2029"));
+        assert!(html.contains("window.__TEST__=1;"));
+        assert!(!html.contains("https://cdn"));
+        assert!(!html.contains("<script src=\"http"));
+
+        let summary = write_bundle(&g, dir.path(), false).unwrap();
+        assert!(summary.graph_json_bytes.is_none());
+        assert!(!dir.path().join("graph.json").exists());
+        let embed = fs::read_to_string(dir.path().join("embed.js")).unwrap();
+        assert!(!embed.contains("<script src=\"http"));
     }
 }

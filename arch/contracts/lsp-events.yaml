@@ -1,0 +1,18 @@
+asyncapi: "2.6.0"
+info:
+  title: See4Spec LSP Diagnostics & Code-Spec Event Stream
+  version: "0.1.0"
+  description: Asynchronous JSON-RPC notifications and custom status requests exchanged between `see4spec lsp` and IDE clients.
+channels:
+  textDocument/publishDiagnostics:
+    publish:
+      summary: Pushes precision token diagnostics (E000-E006, W001-W005, T001, I001) on open or unsaved YAML/code changes
+  workspace/didChangeConfiguration:
+    subscribe:
+      summary: Receives live VS Code settings updates (strict, checkTraces, codeAnnotations, warnUnimportedFiles)
+  textDocument/didChange:
+    subscribe:
+      summary: Streams in-memory YAML and source overlays for zero-save re-compilation
+  see4spec/status:
+    publish:
+      summary: Reports live node/edge/flow counts, verification rollups, and diagnostic totals for the status bar

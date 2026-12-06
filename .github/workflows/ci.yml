@@ -37,16 +37,35 @@ jobs:
           pnpm --dir viewer run typecheck
           pnpm --dir viewer run build
           pnpm --dir viewer run test
+          mapfile -t VIEWER_TESTS < <(find viewer/dist/test-out -name '*.test.mjs' -type f | sort)
+          node --test --test-reporter=junit --test-reporter-destination=/tmp/viewer-junit.xml "${VIEWER_TESTS[@]}"
+
+      - name: Test npm wrapper, VS Code extension, and Python scripts
+        run: |
+          node --test --test-reporter=junit --test-reporter-destination=/tmp/node-junit.xml \
+            npm/see4spec/bin/see4spec.test.js \
+            editors/vscode/test/manifest.test.mjs
+          npm --prefix editors/vscode install --no-audit --no-fund
+          npm --prefix editors/vscode run compile
+          python3 scripts/run_python_tests_ctrf.py --out /tmp/python-ctrf.json
 
       - name: Clippy & Rust workspace tests
         run: |
           cargo clippy --workspace --all-targets -- -D warnings
-          cargo test --workspace
+          cargo test --workspace | tee /tmp/cargo-test.log
+          python3 scripts/cargo_test_to_ctrf.py /tmp/cargo-test.log > /tmp/rust-ctrf.json
 
       - name: Strict dogfood check & static bundle
         run: |
           cargo run --locked -p see4spec-cli -- check --strict --check-traces
-          cargo run --locked -p see4spec-cli -- build --out dist --emit-json
+          cargo run --locked -p see4spec-cli -- build \
+            --out dist \
+            --emit-json \
+            --strict \
+            --results /tmp/rust-ctrf.json \
+            --results /tmp/python-ctrf.json \
+            --results /tmp/viewer-junit.xml \
+            --results /tmp/node-junit.xml
 
       - uses: actions/upload-artifact@v6
         with:

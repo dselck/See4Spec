@@ -1,0 +1,35 @@
+flows:
+  - id: ci-pr-verification
+    name: CI Verification & PR Diff Flow
+    summary: How CI pipelines gate architecture, ingest JUnit/CTRF test results, and diff PR changes
+    tags: [ci, verification, pipeline]
+    steps:
+      - from: ci_pipeline
+        to: see4spec.cli
+        label: Run strict check & diff
+        note: Rejects broken edges, C4 errors, and dangling `@spec` tags
+      - from: ci_pipeline
+        to: see4spec.trace
+        label: Feed JUnit XML & CTRF JSON
+        note: Passes executed test results from Rust, TS, JS, and Python suites
+      - from: see4spec.trace
+        to: see4spec.core
+        label: Roll up verification health
+        note: Computes per-spec verifyState and parent C4 health badges
+      - from: see4spec.cli
+        to: see4spec.core.diff
+        label: Compute base..head PR diff
+        note: Produces `+added ~modified -removed` deltas for reviewers
+      - from: see4spec.cli
+        to: see4spec.bundle
+        label: Build verified explorer bundle
+        note: Embeds live CI pass/fail status into static artifacts
+      - from: see4spec.bundle
+        to: github_pages
+        label: Deploy verified static site
+        note: Publishes updated demo explorer and `reference.json`
+    specs:
+      - id: FLOW-CI-01
+        title: CI pipeline verifies strict architecture, ingests results, and computes PR diffs
+        kind: functional
+        text: Strict build with `--results` marks traced specs passed and `see4spec diff` summarizes added, modified, and removed graph elements.

@@ -14,6 +14,10 @@ STATUS_MAP = {
 }
 
 
+# @spec-def DIST-CTRF-01: Convert cargo test output into CTRF JSON test reports
+# KIND: functional
+# WHEN `parse_cargo_test_output` processes `cargo test` lines (`ok`, `FAILED`, `ignored`)
+# THEN Emits normalized CTRF test entries with `passed`, `failed`, and `skipped` statuses
 def parse_cargo_test_output(text: str) -> list[dict[str, str]]:
     tests: list[dict[str, str]] = []
     for line in text.splitlines():

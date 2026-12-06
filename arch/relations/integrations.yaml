@@ -1,0 +1,106 @@
+relations:
+  - id: rel-viewer-serve-api
+    from: see4spec.viewer
+    to: see4spec.cli
+    label: Saves .arch-layout.json & polls live reload
+    protocol: HTTP/JSON
+    tags: [http, layout, dev]
+    docs:
+      - ../docs/adr-003-sugiyama-and-layout-sidecar.md
+    contract:
+      path: ../contracts/serve-api.yaml
+      format: openapi
+      summary: Live dev-server reload polling and layout sidecar persistence endpoints
+
+  - id: rel-lsp-diagnostics
+    from: see4spec.lsp
+    to: see4spec.vscode
+    label: Streams live diagnostics & status updates
+    protocol: LSP / JSON-RPC
+    tags: [lsp, async, diagnostics]
+    async: true
+    docs:
+      - ../docs/adr-002-treesitter-traceability.md
+    contract:
+      path: ../contracts/lsp-events.yaml
+      format: asyncapi
+      summary: Asynchronous LSP diagnostic notifications and live status telemetry
+    specs:
+      - id: EDGE-LSP-01
+        title: Stream live diagnostics and clear resolved errors across YAML and code overlays
+        spec_ref:
+          path: ../specs/lsp-protocol.md#diagnostics-and-fixes
+
+  - id: rel-vscode-lsp
+    from: see4spec.vscode
+    to: see4spec.lsp
+    label: Sends document overlays & requests
+    protocol: LSP / stdio
+    tags: [lsp, authoring]
+
+  - id: rel-agent-mcp
+    from: coding_agent
+    to: see4spec.mcp
+    label: Queries live architecture & specs
+    protocol: MCP / JSON-RPC
+    tags: [mcp, ai, contract]
+    contract:
+      path: ../contracts/mcp-protocol.md
+      format: markdown
+      summary: Five live MCP tools and two compiled Graph IR resources
+    specs:
+      - id: EDGE-MCP-01
+        title: Respond cleanly to MCP ping, resources, and malformed JSON-RPC errors
+        criteria:
+          - Handles `ping`, `resources/read` for compiled docs, and returns JSON-RPC `-32700` / `-32601` / `-32602` errors on invalid requests
+
+  - id: rel-trace-core-results
+    from: see4spec.trace
+    to: see4spec.core
+    label: Attaches TestTrace & VerificationRollup onto CompiledGraph
+    protocol: Graph IR
+    tags: [traceability, ci]
+    docs:
+      - ../docs/adr-002-treesitter-traceability.md
+    specs:
+      - id: TRC-RES-01
+        title: Ingest JUnit XML and CTRF JSON reports and roll up health
+        kind: contract
+        scenarios:
+          - name: Match executed test results back to traced specs
+            given:
+              - Static @spec annotations link test symbols to specs
+            when: JUnit XML or CTRF JSON results are ingested
+            then:
+              - Sets per-spec verifyState (passed, failed, skipped)
+              - Rolls up aggregate pass/fail counts onto parent C4 nodes
+
+  - id: rel-fs-watch
+    from: workspace_fs
+    to: see4spec.cli.watcher
+    label: Emits filesystem change events
+    protocol: FS Notify
+    tags: [watch, async]
+    async: true
+
+  - id: rel-watcher-devserver
+    from: see4spec.cli.watcher
+    to: see4spec.cli.dev_server
+    label: Signals debounced rebuild trigger
+    protocol: mpsc channel
+    tags: [watch, async]
+    async: true
+
+  - id: rel-devserver-fs
+    from: see4spec.cli.dev_server
+    to: workspace_fs
+    label: Reads/writes .arch-layout.json
+    protocol: File I/O
+    tags: [layout, persistence]
+
+  - id: rel-bundle-pages
+    from: see4spec.bundle
+    to: github_pages
+    label: Emits demo bundle & reference assets
+    protocol: Static HTML/JS
+    tags: [distribution, site]

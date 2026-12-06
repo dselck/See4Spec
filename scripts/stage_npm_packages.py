@@ -77,6 +77,11 @@ def parse_platforms(raw: str) -> list[str]:
     return selected
 
 
+# @spec-def DIST-NPM-01: Stage version-pinned multi-platform npm packages with executable binaries
+# KIND: functional
+# GIVEN Compiled release binaries for target platforms and a release semver tag
+# WHEN `stage_platform_package` and `stage_main_package` write npm manifests and binaries
+# THEN Stages platform packages with executable permissions and pins `optionalDependencies` in `see4spec`
 def stage_platform_package(
     platform_key: str,
     version: str,

@@ -173,6 +173,8 @@ export interface GraphSpec {
   sourceRef?: {
     path: string;
     line?: number;
+    section?: string;
+    symbol?: string;
   };
   traces: TestTrace[];
   verifyState: VerifyState;

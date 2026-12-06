@@ -236,6 +236,10 @@ pub struct FlowStepSchema {
     pub note: Option<String>,
 }
 
+/// @spec-def CORE-SCH-01: Export strict JSON Schema for architecture YAML validation
+/// KIND: contract
+/// WHEN `see4spec schema` or `export_json_schema` executes
+/// THEN Emits valid JSON Schema covering root, project, source, node, relation, contract, spec, and flow objects
 pub fn export_json_schema() -> Result<String, serde_json::Error> {
     let schema = schema_for!(ArchSchemaDocument);
     serde_json::to_string_pretty(&schema)

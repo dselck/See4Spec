@@ -1459,3 +1459,28 @@ fn cmd_docs(format: DocsFormat, out: Option<&Path>) -> i32 {
     }
     0
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cli_helpers_decode_query_params_resolve_layout_and_compute_offsets() {
+        assert_eq!(percent_decode("hello%20world+ok%2F1"), "hello world ok/1");
+        assert_eq!(query_param("a=1&scope=see4spec.core&b=2", "scope").as_deref(), Some("see4spec.core"));
+        assert_eq!(query_param("a=1", "missing"), None);
+
+        assert_eq!(
+            resolve_layout_path(Path::new("arch/index.yaml"), None),
+            PathBuf::from("arch/.arch-layout.json")
+        );
+        assert_eq!(
+            resolve_layout_path(Path::new("arch/index.yaml"), Some(Path::new("custom.json"))),
+            PathBuf::from("custom.json")
+        );
+
+        let src = "line1\nline2_abc\nline3";
+        assert_eq!(line_col_to_offset(src, 1, 1), 0);
+        assert_eq!(line_col_to_offset(src, 2, 3), 8);
+    }
+}

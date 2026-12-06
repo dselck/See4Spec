@@ -235,6 +235,7 @@ fn cli_lsp_and_layout_override_build_work_end_to_end() {
     assert!(stdout.contains("renameProvider"));
 }
 
+// @spec CLI-DOCS-01
 #[test]
 fn cli_docs_exports_clap_docstrings_schema_and_mcp_reference() {
     let dir = tempdir().unwrap();
@@ -290,4 +291,636 @@ fn cli_docs_exports_clap_docstrings_schema_and_mcp_reference() {
     assert!(md_txt.contains("### `see4spec build`"));
     assert!(md_txt.contains("## YAML Authoring Schema"));
     assert!(md_txt.contains("## Diagnostics"));
+}
+
+// @spec CLI-INIT-01
+#[test]
+fn cli_init_is_idempotent_and_preserves_existing_files() {
+    let dir = tempdir().unwrap();
+    let first = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["init", "--dir", "arch"])
+        .output()
+        .unwrap();
+    assert!(first.status.success());
+
+    let idx = dir.path().join("arch").join("index.yaml");
+    let custom = format!("{}\n# custom marker\n", fs::read_to_string(&idx).unwrap());
+    fs::write(&idx, &custom).unwrap();
+
+    let second = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["init", "--dir", "arch"])
+        .output()
+        .unwrap();
+    assert!(second.status.success());
+    assert_eq!(fs::read_to_string(&idx).unwrap(), custom);
+}
+
+// @spec CLI-TRACE-01
+// @spec CLI-CTX-01
+#[test]
+fn cli_trace_context_and_check_modes_work_end_to_end() {
+    let dir = tempdir().unwrap();
+    let arch = dir.path().join("arch");
+    let src = dir.path().join("src");
+    fs::create_dir_all(&arch).unwrap();
+    fs::create_dir_all(&src).unwrap();
+
+    fs::write(
+        arch.join("index.yaml"),
+        r#"
+version: "1"
+project:
+  id: cli-e2e
+  name: CLI E2E
+source:
+  roots:
+    - src
+nodes:
+  - id: web
+    kind: container
+    name: Web
+    uses:
+      - to: api
+        label: Calls
+  - id: api
+    kind: container
+    name: API
+    specs:
+      - id: API-200
+        title: Responds 200
+        text: Always returns 200
+  - id: worker
+    kind: container
+    name: Worker
+flows:
+  - id: f1
+    name: Flow 1
+    steps:
+      - from: api
+        to: worker
+        label: Undeclared edge
+"#,
+    )
+    .unwrap();
+    fs::write(
+        src.join("lib.rs"),
+        "// @spec API-200\n#[test]\nfn test_ok() {}\n// @spec DANGLING-1\n#[test]\nfn test_bad() {}\n",
+    )
+    .unwrap();
+    let ctrf = dir.path().join("ctrf.json");
+    fs::write(
+        &ctrf,
+        r#"{"results":{"tests":[{"name":"test_ok","status":"passed"}]}}"#,
+    )
+    .unwrap();
+
+    // Non-strict check succeeds despite W001; --strict fails on W001
+    let non_strict = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["check"])
+        .output()
+        .unwrap();
+    assert!(non_strict.status.success());
+    let strict = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["check", "--strict"])
+        .output()
+        .unwrap();
+    assert!(!strict.status.success());
+
+    // Trace text & json
+    let tr_text = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["trace", "--results"])
+        .arg(&ctrf)
+        .output()
+        .unwrap();
+    assert!(tr_text.status.success());
+    let tr_stdout = String::from_utf8_lossy(&tr_text.stdout);
+    assert!(tr_stdout.contains("API-200"));
+    assert!(tr_stdout.contains("DANGLING-1"));
+
+    let tr_json = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["trace", "--format", "json", "--results"])
+        .arg(&ctrf)
+        .output()
+        .unwrap();
+    assert!(tr_json.status.success());
+    let parsed_tr: serde_json::Value = serde_json::from_slice(&tr_json.stdout).unwrap();
+    assert_eq!(parsed_tr["tracedSpecs"], 1);
+    assert_eq!(parsed_tr["danglingCount"], 1);
+    assert_eq!(parsed_tr["specs"][0]["verifyState"], "passed");
+
+    // Context md, json, and unknown ID failure
+    let ctx_md = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["context", "API-200", "--hops", "2", "--format", "md"])
+        .output()
+        .unwrap();
+    assert!(ctx_md.status.success());
+    assert!(String::from_utf8_lossy(&ctx_md.stdout).contains("API-200"));
+
+    let ctx_json = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["context", "web", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(ctx_json.status.success());
+    let parsed_ctx: serde_json::Value = serde_json::from_slice(&ctx_json.stdout).unwrap();
+    assert_eq!(parsed_ctx["centerNodes"][0]["id"], "web");
+
+    let ctx_missing = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["context", "NOPE-999"])
+        .output()
+        .unwrap();
+    assert!(!ctx_missing.status.success());
+}
+
+#[test]
+fn cli_diff_compares_real_git_commits_and_worktree() {
+    let dir = tempdir().unwrap();
+    let run_git = |args: &[&str]| {
+        let out = Command::new("git")
+            .current_dir(dir.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {:?} failed: {}", args, String::from_utf8_lossy(&out.stderr));
+    };
+
+    run_git(&["init", "-b", "main"]);
+    run_git(&["config", "user.email", "ci@example.com"]);
+    run_git(&["config", "user.name", "CI"]);
+
+    let arch = dir.path().join("arch");
+    fs::create_dir_all(&arch).unwrap();
+    fs::write(
+        arch.join("index.yaml"),
+        "version: '1'\nproject:\n  id: g\n  name: G\nnodes:\n  - id: a\n    kind: container\n    name: A\n",
+    )
+    .unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "initial"]);
+
+    fs::write(
+        arch.join("index.yaml"),
+        "version: '1'\nproject:\n  id: g\n  name: G\nnodes:\n  - id: a\n    kind: container\n    name: A\n  - id: b\n    kind: container\n    name: B\n",
+    )
+    .unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "add b"]);
+
+    let diff_json = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["diff", "HEAD~1", "HEAD", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(diff_json.status.success(), "{}", String::from_utf8_lossy(&diff_json.stderr));
+    let parsed: serde_json::Value = serde_json::from_slice(&diff_json.stdout).unwrap();
+    assert_eq!(parsed["counts"]["added"], 1);
+    assert_eq!(parsed["nodes"]["b"]["status"], "added");
+}
+
+struct ChildKillGuard(std::process::Child);
+impl Drop for ChildKillGuard {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn http_request(port: u16, method: &str, path: &str, body: Option<&str>) -> (u16, String) {
+    use std::io::Read;
+    use std::net::TcpStream;
+
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+        .unwrap();
+    let req = if let Some(b) = body {
+        format!(
+            "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}",
+            b.len()
+        )
+    } else {
+        format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n")
+    };
+    stream.write_all(req.as_bytes()).unwrap();
+    let mut raw = String::new();
+    stream.read_to_string(&mut raw).unwrap();
+    let (head, resp_body) = raw.split_once("\r\n\r\n").unwrap_or((&raw, ""));
+    let status = head
+        .lines()
+        .next()
+        .and_then(|l| l.split_whitespace().nth(1))
+        .and_then(|c| c.parse::<u16>().ok())
+        .unwrap_or(0);
+    (status, resp_body.to_string())
+}
+
+// @spec CLI-SERVE-01
+// @spec FLOW-SERVE-01
+#[test]
+fn cli_serve_handles_reload_and_layout_persistence_over_http() {
+    let dir = tempdir().unwrap();
+    let init_out = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["init", "--dir", "arch"])
+        .output()
+        .unwrap();
+    assert!(init_out.status.success());
+
+    let port = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.local_addr().unwrap().port()
+    };
+
+    let mut child = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["serve", "--entry", "arch/index.yaml", "--port"])
+        .arg(port.to_string())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    // Wait for server socket readiness
+    let mut ready = false;
+    for _ in 0..100 {
+        if let Some(status) = child.try_wait().unwrap() {
+            let out = child.wait_with_output().unwrap();
+            panic!(
+                "see4spec serve exited early ({status}): stdout={}, stderr={}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+        if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
+            ready = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let _guard = ChildKillGuard(child);
+    assert!(ready, "see4spec serve failed to listen on port {port}");
+
+    let (st_html, html_body) = http_request(port, "GET", "/", None);
+    assert_eq!(st_html, 200);
+    assert!(html_body.contains("<arch-viewer></arch-viewer>"));
+
+    let (st_embed, embed_body) = http_request(port, "GET", "/embed.js", None);
+    assert_eq!(st_embed, 200);
+    assert!(embed_body.contains("export const GRAPH_DATA"));
+
+    let (st_ver1, ver1) = http_request(port, "GET", "/__reload", None);
+    assert_eq!(st_ver1, 200);
+    assert_eq!(ver1.trim(), "1");
+
+    // Malformed JSON returns 400
+    let (st_bad, _) = http_request(port, "POST", "/__layout", Some("{bad"));
+    assert_eq!(st_bad, 400);
+
+    // Valid POST /__layout persists .arch-layout.json and bumps version
+    let payload = r#"{"v":1,"scopes":{"root":{"nodes":{"user":{"x":128,"y":256}}}}}"#;
+    let (st_save, save_body) = http_request(port, "POST", "/__layout", Some(payload));
+    assert_eq!(st_save, 200);
+    let save_json: serde_json::Value = serde_json::from_str(&save_body).unwrap();
+    assert_eq!(save_json["ok"], true);
+    assert_eq!(save_json["version"], 2);
+
+    let layout_file = dir.path().join("arch").join(".arch-layout.json");
+    assert!(layout_file.exists());
+    let saved_txt = fs::read_to_string(&layout_file).unwrap();
+    assert!(saved_txt.contains("128"));
+
+    let (st_html2, html_body2) = http_request(port, "GET", "/", None);
+    assert_eq!(st_html2, 200);
+    assert!(html_body2.contains("128"));
+
+    // DELETE /__layout?scope=root clears overrides and removes empty sidecar file
+    let (st_del, del_body) = http_request(port, "DELETE", "/__layout?scope=root", None);
+    assert_eq!(st_del, 200);
+    let del_json: serde_json::Value = serde_json::from_str(&del_body).unwrap();
+    assert_eq!(del_json["ok"], true);
+    assert_eq!(del_json["version"], 3);
+    assert!(del_json["scope"]["nodes"].is_array());
+    assert!(!layout_file.exists());
+}
+
+// @spec FLOW-AGENT-01
+#[test]
+fn end_to_end_agent_sdd_context_and_mcp_flow() {
+    let dir = tempdir().unwrap();
+    let init_out = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["init", "--dir", "arch"])
+        .output()
+        .unwrap();
+    assert!(init_out.status.success());
+
+    let ctx_out = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["context", "API-HEALTH-01", "--hops", "1", "--format", "md"])
+        .output()
+        .unwrap();
+    assert!(ctx_out.status.success());
+    assert!(String::from_utf8_lossy(&ctx_out.stdout).contains("platform.api"));
+
+    let mut child = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["mcp", "--entry", "arch/index.yaml"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        writeln!(stdin, r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{}}}}"#).unwrap();
+        writeln!(stdin, r#"{{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{{"name":"get_context","arguments":{{"target":"API-HEALTH-01","hops":1,"format":"md"}}}}}}"#).unwrap();
+        writeln!(stdin, r#"{{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{{"name":"validate_arch","arguments":{{"strict":true,"checkTraces":true}}}}}}"#).unwrap();
+    }
+    let mcp_out = child.wait_with_output().unwrap();
+    assert!(mcp_out.status.success());
+    let stdout = String::from_utf8_lossy(&mcp_out.stdout);
+    assert!(stdout.contains("API-HEALTH-01"));
+    assert!(stdout.contains("\\\"valid\\\": true"));
+}
+
+// @spec FLOW-CI-01
+#[test]
+fn end_to_end_ci_verification_build_and_diff_flow() {
+    let dir = tempdir().unwrap();
+    let arch = dir.path().join("arch");
+    let src = dir.path().join("src");
+    let out_dir = dir.path().join("dist");
+    fs::create_dir_all(&arch).unwrap();
+    fs::create_dir_all(&src).unwrap();
+
+    fs::write(
+        arch.join("index.yaml"),
+        r#"
+version: "1"
+project:
+  id: ci-flow
+  name: CI Flow
+source:
+  roots:
+    - src
+nodes:
+  - id: svc
+    kind: container
+    name: Service
+    specs:
+      - id: SVC-01
+        title: Passes CI
+        text: Verified by test
+"#,
+    )
+    .unwrap();
+    fs::write(src.join("lib.rs"), "// @spec SVC-01\n#[test]\nfn test_svc_01() {}\n").unwrap();
+    let ctrf = dir.path().join("ctrf.json");
+    fs::write(
+        &ctrf,
+        r#"{"results":{"tests":[{"name":"test_svc_01","status":"passed"}]}}"#,
+    )
+    .unwrap();
+
+    let build_out = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["build", "--strict", "--emit-json", "--results"])
+        .arg(&ctrf)
+        .args(["--out"])
+        .arg(&out_dir)
+        .output()
+        .unwrap();
+    assert!(build_out.status.success());
+    let graph: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(out_dir.join("graph.json")).unwrap()).unwrap();
+    assert_eq!(graph["specs"]["SVC-01"]["verifyState"], "passed");
+
+    let diff_out = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["diff", "arch/index.yaml", "arch/index.yaml", "--format", "md"])
+        .output()
+        .unwrap();
+    assert!(diff_out.status.success());
+    assert!(String::from_utf8_lossy(&diff_out.stdout).contains("No architectural or specification changes detected"));
+}
+
+// @spec SYS-PLAT-01
+#[test]
+fn dogfood_repository_compiles_cleanly_with_full_feature_coverage() {
+    use see4spec_core::ir::{NodeKind, VerifyState};
+    use see4spec_core::loader::load_project;
+    use see4spec_core::schema::export_json_schema;
+    use see4spec_core::validate::{compile_project, DiagnosticSeverity};
+    use see4spec_layout::{layout_graph_with_overrides, load_layout_overrides};
+    use see4spec_trace::{
+        extract_l4_nodes, hydrate_and_import_specs, list_markdown_headings, scan_traces,
+    };
+    use std::collections::HashSet;
+    use std::path::PathBuf;
+
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let entry = repo_root.join("arch").join("index.yaml");
+
+    let loaded = load_project(&entry).expect("dogfood arch/index.yaml failed to load");
+    let mut compiled = compile_project(&loaded, true);
+    assert!(
+        compiled.diagnostics.is_empty(),
+        "unexpected strict diagnostics: {:?}",
+        compiled.diagnostics
+    );
+
+    let roots = compiled.source_roots.clone();
+    hydrate_and_import_specs(&mut compiled.graph, &roots, &repo_root);
+    extract_l4_nodes(&mut compiled.graph, &repo_root);
+    let trace_report = scan_traces(&mut compiled.graph, &roots, &repo_root);
+    assert!(
+        trace_report.dangling.is_empty(),
+        "dangling @spec tags in dogfood repo: {:?}",
+        trace_report.dangling
+    );
+
+    // Every spec in the dogfood repo must be traced (0 untraced specs)
+    let untraced: Vec<&str> = compiled
+        .graph
+        .specs
+        .values()
+        .filter(|s| s.verify_state == VerifyState::Untraced)
+        .map(|s| s.id.as_str())
+        .collect();
+    assert!(untraced.is_empty(), "untraced specs in dogfood repo: {:?}", untraced);
+
+    // Schema file matches live schemars output
+    let schema_disk = fs::read_to_string(repo_root.join("arch").join("arch.schema.json")).unwrap();
+    let schema_gen = export_json_schema().unwrap();
+    assert_eq!(schema_disk, schema_gen, "arch/arch.schema.json is out of date");
+
+    // Layout sidecar loads cleanly with v=1 and no stale node IDs, and every scope has 0 overlaps
+    let layout_path = repo_root.join("arch").join(".arch-layout.json");
+    let overrides = load_layout_overrides(&layout_path)
+        .unwrap()
+        .expect("arch/.arch-layout.json should exist");
+    assert_eq!(overrides.v, 1);
+    for (scope_id, scope_ovr) in &overrides.scopes {
+        assert!(
+            scope_id == "root" || compiled.graph.nodes.contains_key(scope_id),
+            "stale scope ID in .arch-layout.json: {scope_id}"
+        );
+        for nid in scope_ovr.nodes.keys() {
+            assert!(
+                compiled.graph.nodes.contains_key(nid),
+                "stale node ID in .arch-layout.json: {nid}"
+            );
+        }
+    }
+    layout_graph_with_overrides(&mut compiled.graph, Some(&overrides));
+
+    for scope in compiled.graph.scopes.values() {
+        for i in 0..scope.nodes.len() {
+            for j in (i + 1)..scope.nodes.len() {
+                let a = &scope.nodes[i];
+                let b = &scope.nodes[j];
+                let overlaps = a.x < b.x + b.width
+                    && a.x + a.width > b.x
+                    && a.y < b.y + b.height
+                    && a.y + a.height > b.y;
+                assert!(
+                    !overlaps,
+                    "overlap in scope {} between {} and {}",
+                    scope.scope_id, a.node_id, b.node_id
+                );
+            }
+        }
+        for edge in &scope.edges {
+            for pair in edge.points.windows(2) {
+                let dx = (pair[0].x - pair[1].x).abs();
+                let dy = (pair[0].y - pair[1].y).abs();
+                assert!(dx < 1e-6 || dy < 1e-6, "non-orthogonal segment in {}", scope.scope_id);
+            }
+        }
+    }
+
+    // W003-clean: every Markdown spec_ref section exists
+    for sp in compiled.graph.specs.values() {
+        if let Some(sr) = &sp.source_ref {
+            if let (Some(fs_path), Some(sec)) = (&sr.fs_path, &sr.section) {
+                if fs_path.extension().and_then(|e| e.to_str()) == Some("md") {
+                    let md = fs::read_to_string(fs_path).unwrap();
+                    let headings = list_markdown_headings(&md);
+                    assert!(
+                        headings.iter().any(|h| h.slug == *sec || h.title.eq_ignore_ascii_case(sec)),
+                        "missing Markdown section #{sec} in {}",
+                        fs_path.display()
+                    );
+                }
+            }
+        }
+    }
+
+    // W004-clean: every non-contract YAML under arch/ is imported
+    let watched: HashSet<PathBuf> = loaded
+        .watched_paths
+        .iter()
+        .filter_map(|p| fs::canonicalize(p).ok())
+        .collect();
+    fn check_arch_yamls(dir: &std::path::Path, watched: &HashSet<PathBuf>) {
+        for entry in fs::read_dir(dir).unwrap().flatten() {
+            let p = entry.path();
+            if p.is_dir() {
+                if p.file_name().and_then(|n| n.to_str()) == Some("contracts") {
+                    continue;
+                }
+                check_arch_yamls(&p, watched);
+            } else if p.extension().and_then(|e| e.to_str()).is_some_and(|e| e == "yaml" || e == "yml") {
+                let canon = fs::canonicalize(&p).unwrap();
+                assert!(watched.contains(&canon), "unimported arch YAML: {}", p.display());
+            }
+        }
+    }
+    check_arch_yamls(&repo_root.join("arch"), &watched);
+
+    // W005-clean: no two components share an identical source path
+    let mut comp_sources = HashSet::new();
+    for node in compiled.graph.nodes.values() {
+        if node.kind == NodeKind::Component {
+            if let Some(srcs) = &node.source {
+                for s in srcs {
+                    assert!(comp_sources.insert(s.clone()), "duplicate component source path: {s}");
+                }
+            }
+        }
+    }
+
+    // Full feature coverage assertions
+    let levels: HashSet<String> = compiled
+        .graph
+        .specs
+        .values()
+        .map(|s| format!("{:?}", s.level))
+        .collect();
+    assert_eq!(levels.len(), 6, "expected all 6 SpecLevels, got {:?}", levels);
+
+    let kinds: HashSet<String> = compiled
+        .graph
+        .specs
+        .values()
+        .map(|s| format!("{:?}", s.kind))
+        .collect();
+    assert_eq!(kinds.len(), 5, "expected all 5 SpecKinds, got {:?}", kinds);
+
+    let shapes: HashSet<String> = compiled
+        .graph
+        .nodes
+        .values()
+        .map(|n| format!("{:?}", n.shape))
+        .collect();
+    assert_eq!(shapes.len(), 7, "expected all 7 NodeShapes, got {:?}", shapes);
+
+    assert!(compiled.graph.edges.values().any(|e| e.r#async == Some(true)));
+    let contract_formats: HashSet<&str> = compiled
+        .graph
+        .edges
+        .values()
+        .filter_map(|e| e.contract.as_ref()?.format.as_deref())
+        .collect();
+    for fmt in ["openapi", "asyncapi", "markdown"] {
+        assert!(contract_formats.contains(fmt), "missing contract format {fmt}");
+    }
+
+    assert!(compiled.graph.flows.len() >= 5);
+    assert!(compiled
+        .graph
+        .nodes
+        .values()
+        .any(|n| n.kind == NodeKind::Code && n.auto_extracted != Some(true)));
+    assert!(compiled
+        .graph
+        .nodes
+        .values()
+        .any(|n| n.kind == NodeKind::Code && n.auto_extracted == Some(true)));
+
+    // Multi-language traces exist across .rs, .ts, .js/.mjs, and .py
+    let traced_exts: HashSet<&str> = compiled
+        .graph
+        .specs
+        .values()
+        .flat_map(|s| s.traces.iter())
+        .filter_map(|t| t.file.rsplit('.').next())
+        .collect();
+    assert!(traced_exts.contains("rs"));
+    assert!(traced_exts.contains("ts"));
+    assert!(traced_exts.contains("py"));
+    assert!(traced_exts.contains("js") || traced_exts.contains("mjs"));
+    let _ = DiagnosticSeverity::Error; // keep import clean
 }

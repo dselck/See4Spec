@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "scopes": {
+    "root": {
+      "nodes": {
+        "architect": {
+          "x": 48,
+          "y": 48
+        },
+        "ci_pipeline": {
+          "x": 48,
+          "y": 224
+        },
+        "coding_agent": {
+          "x": 48,
+          "y": 400
+        },
+        "see4spec": {
+          "x": 520,
+          "y": 208
+        },
+        "github_pages": {
+          "x": 992,
+          "y": 120
+        },
+        "workspace_fs": {
+          "x": 992,
+          "y": 296
+        }
+      }
+    }
+  }
+}

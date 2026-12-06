@@ -6,10 +6,12 @@ import {
   applyLayoutDraftToScope,
   buildLayoutOverridesPayload,
   computeVisibleSubgraph,
+  countActiveFilters,
   createInitialState,
   findSpecTargetScope,
   getBreadcrumbs,
   searchGraph,
+  Store,
 } from "./store.ts";
 
 function sampleGraph(): CompiledGraph {
@@ -286,5 +288,101 @@ describe("viewer store navigation and filtering", () => {
       const b = rerouted.points[i];
       assert.ok(Math.abs(a.x - b.x) < 1e-6 || Math.abs(a.y - b.y) < 1e-6);
     }
+
+    // Filters non-finite coords and updates scope frame/bounds when nodes move far out
+    const sanitized = buildLayoutOverridesPayload({
+      root: {
+        ext: { x: 12.345, y: Number.NaN },
+        sys: { x: 48, y: 96 },
+      },
+    });
+    assert.deepEqual(sanitized.scopes.root.nodes, { sys: { x: 48, y: 96 } });
+
+    const framedScope = applyLayoutDraftToScope(
+      {
+        ...baseScope,
+        frame: { x: 0, y: 0, width: 500, height: 200 },
+      },
+      { sys: { x: 960, y: 520 } },
+      routeScopeEdges,
+    );
+    assert.ok(framedScope.bounds.width >= 960 + 240);
+    assert.ok((framedScope.frame?.width ?? 0) >= 960);
+  });
+
+  it("supports Store pub/sub, verify/kind filters, broadening, and edge/flow spec targeting", () => {
+    const graph = sampleGraph();
+    const store = new Store(createInitialState("blueprint"));
+    let notifications = 0;
+    const unsub = store.subscribe(() => {
+      notifications++;
+    });
+    store.setState({ theme: "dark" });
+    assert.equal(notifications, 1);
+    store.setState((prev) => prev);
+    assert.equal(notifications, 1);
+    unsub();
+    store.setState({ theme: "light" });
+    assert.equal(notifications, 1);
+
+    // Filter count and verify filters (passed vs failing vs untraced)
+    const baseFilters = createInitialState("dark").filters;
+    assert.equal(countActiveFilters(baseFilters), 0);
+
+    const passedSlice = computeVisibleSubgraph(graph, "sys", {
+      ...baseFilters,
+      verify: "passed",
+    });
+    assert.equal(passedSlice.nodeIds.has("sys.api"), true);
+    assert.equal(passedSlice.nodeIds.has("sys.db"), false);
+
+    // Scope broadening when local scope has 0 matches for kind: "actor"
+    const broadened = computeVisibleSubgraph(graph, "sys", {
+      ...baseFilters,
+      kinds: ["actor"],
+    });
+    assert.deepEqual(Array.from(broadened.nodeIds), ["ext"]);
+
+    // 2-hop blast radius from ext reaches sys.db as well
+    const hop2 = computeVisibleSubgraph(graph, "root", {
+      ...baseFilters,
+      focusNodeId: "ext",
+      focusHops: 2,
+    });
+    assert.equal(hop2.nodeIds.has("sys.db"), true);
+
+    // Edge and flow spec target scope resolution
+    graph.specs["EDGE-1"] = {
+      id: "EDGE-1",
+      title: "SQL query contract",
+      kind: "contract",
+      status: "accepted",
+      level: "contract",
+      target: { type: "edge", id: "e2" },
+      docIds: [],
+      traces: [],
+      verifyState: "linked",
+    };
+    graph.specs["FLOW-1"] = {
+      id: "FLOW-1",
+      title: "Request end to end",
+      kind: "functional",
+      status: "accepted",
+      level: "flow",
+      target: { type: "flow", id: "req-flow" },
+      docIds: [],
+      traces: [],
+      verifyState: "linked",
+    };
+    const edgeTarget = findSpecTargetScope(graph, graph.specs["EDGE-1"]);
+    assert.equal(edgeTarget.scopeId, "sys");
+    assert.equal(edgeTarget.selection?.type, "edge");
+
+    const flowTarget = findSpecTargetScope(graph, graph.specs["FLOW-1"]);
+    assert.equal(flowTarget.scopeId, "root");
+    assert.equal(flowTarget.selection?.type, "flow");
+
+    const flowHits = searchGraph(graph, "Request Flow");
+    assert.equal(flowHits[0]?.kind, "flow");
   });
 });

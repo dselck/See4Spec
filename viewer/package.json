@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "esbuild src/index.ts --bundle --minify --format=iife --outfile=dist/viewer.min.js && esbuild src/styles/tokens.css --bundle --minify --outfile=dist/viewer.min.css",
-    "test": "esbuild src/state/store.test.ts src/canvas/filter_layout.test.ts --bundle --platform=node --format=esm --outdir=dist/test-out --out-extension:.js=.mjs && node --test dist/test-out/state/store.test.mjs dist/test-out/canvas/filter_layout.test.mjs"
+    "test": "esbuild src/state/store.test.ts src/canvas/filter_layout.test.ts src/canvas/viewport.test.ts src/canvas/renderer.test.ts --bundle --platform=node --format=esm --outdir=dist/test-out --out-extension:.js=.mjs && node --test dist/test-out/state/store.test.mjs dist/test-out/canvas/filter_layout.test.mjs dist/test-out/canvas/viewport.test.mjs dist/test-out/canvas/renderer.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -4,6 +4,11 @@ export interface Transform {
   scale: number;
 }
 
+// @spec-def VWR-VIEW-01: Clamp zoom bounds and preserve cursor focal point during pan/zoom
+// KIND: functional
+// GIVEN A canvas viewport with bounds and an initial transform
+// WHEN `zoomAt`, `setTransform`, or `fitBounds` updates the SVG transform
+// THEN Clamps scale to `[0.2, 3.2]` and keeps the cursor focal point stationary in world coordinates
 export class ViewportController {
   private transform: Transform = { x: 40, y: 40, scale: 1 };
   private dragging = false;

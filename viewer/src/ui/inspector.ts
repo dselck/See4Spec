@@ -65,7 +65,10 @@ export function createInspector(cb: InspectorCallbacks) {
       subEl.textContent = `${node.kind.toUpperCase()} · ${node.id}`;
       titleEl.textContent = node.name;
       specs = collectNodeSpecs(graph, node);
-      docs = node.docIds.map((id) => graph.docs[id]).filter(Boolean);
+      const mergedDocIds = Array.from(
+        new Set([...node.docIds, ...specs.flatMap((s) => s.docIds)]),
+      );
+      docs = mergedDocIds.map((id) => graph.docs[id]).filter(Boolean);
       renderTabs(state.inspectorTab, specs.length, docs.length);
       renderNodeBody(graph, node, specs, docs, state, sel.highlightSpecId);
     } else if (sel.type === "edge") {
@@ -133,7 +136,7 @@ export function createInspector(cb: InspectorCallbacks) {
   ): void {
     body.replaceChildren();
     if (state.inspectorTab === "specs") {
-      renderSpecsList(specs, highlightSpecId);
+      renderSpecsList(graph, specs, highlightSpecId);
       return;
     }
     if (state.inspectorTab === "docs") {
@@ -200,7 +203,7 @@ export function createInspector(cb: InspectorCallbacks) {
     if (specs.length > 0) {
       const h = el("h3", undefined, `Specifications (${specs.length})`);
       body.appendChild(h);
-      renderSpecsList(specs.slice(0, 4), highlightSpecId, true);
+      renderSpecsList(graph, specs.slice(0, 4), highlightSpecId, true);
     }
   }
 
@@ -214,7 +217,7 @@ export function createInspector(cb: InspectorCallbacks) {
   ): void {
     body.replaceChildren();
     if (state.inspectorTab === "specs") {
-      renderSpecsList(specs, highlightSpecId);
+      renderSpecsList(graph, specs, highlightSpecId);
       return;
     }
     if (state.inspectorTab === "docs") {
@@ -232,6 +235,7 @@ export function createInspector(cb: InspectorCallbacks) {
       const meta = el("div", "meta-row");
       if (e.protocol) meta.appendChild(el("span", "pill", e.protocol));
       if (e.async) meta.appendChild(el("span", "pill", "async"));
+      for (const tag of e.tags) meta.appendChild(el("span", "pill", `#${tag}`));
       if (e.contract) meta.appendChild(el("span", "pill", `contract: ${e.contract.path}`));
       if (meta.childElementCount > 0) block.appendChild(meta);
       if (e.contract) {
@@ -265,7 +269,7 @@ export function createInspector(cb: InspectorCallbacks) {
   ): void {
     body.replaceChildren();
     if (state.inspectorTab === "specs") {
-      renderSpecsList(specs, highlightSpecId);
+      renderSpecsList(graph, specs, highlightSpecId);
       return;
     }
     if (state.inspectorTab === "docs") {
@@ -279,16 +283,22 @@ export function createInspector(cb: InspectorCallbacks) {
       body.appendChild(el("p", undefined, flow.summary));
     }
     flow.steps.forEach((s, i) => {
-      const row = el(
-        "div",
-        "scenario-block",
-        `${i + 1}. ${s.from} → ${s.to}: ${s.label}${s.note ? ` — ${s.note}` : ""}`,
+      const row = el("div", "scenario-block");
+      row.appendChild(
+        document.createTextNode(
+          `${i + 1}. ${s.from} → ${s.to}: ${s.label}${s.note ? ` — ${s.note}` : ""}`,
+        ),
       );
+      if (s.async) {
+        row.appendChild(document.createTextNode(" "));
+        row.appendChild(el("span", "pill", "async"));
+      }
       body.appendChild(row);
     });
   }
 
   function renderSpecsList(
+    graph: CompiledGraph,
     specs: GraphSpec[],
     highlightSpecId?: string,
     append = false,
@@ -314,7 +324,23 @@ export function createInspector(cb: InspectorCallbacks) {
       meta.appendChild(el("span", "pill", spec.kind));
       meta.appendChild(el("span", "pill", spec.level));
       meta.appendChild(el("span", "pill", spec.status));
+      for (const did of spec.docIds) {
+        const doc = graph.docs[did];
+        if (doc) {
+          meta.appendChild(el("span", "pill", `doc: ${doc.title}`));
+        }
+      }
       card.appendChild(meta);
+
+      if (spec.sourceRef) {
+        let srcLabel = `source: ${spec.sourceRef.path}`;
+        if (spec.sourceRef.section) {
+          srcLabel += `#${spec.sourceRef.section}`;
+        } else if (spec.sourceRef.line !== undefined) {
+          srcLabel += `:${spec.sourceRef.line}`;
+        }
+        card.appendChild(el("div", "inspector-sub", srcLabel));
+      }
 
       if (spec.text) {
         card.appendChild(el("div", "scenario-block", spec.text));

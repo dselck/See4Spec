@@ -1,0 +1,65 @@
+nodes:
+  - id: architect
+    kind: actor
+    shape: person
+    name: Software Architect
+    summary: Authors C4 architecture, contracts, and specs in YAML
+    tags: [human, authoring]
+    uses:
+      - to: see4spec.cli
+        label: Runs check, build, serve, trace
+        protocol: CLI
+      - to: see4spec.cli.dev_server
+        label: Drags cards & saves layout pins
+        protocol: Browser / HTTP
+      - to: see4spec.lsp
+        label: Gets live YAML diagnostics, hover & rename
+        protocol: LSP / stdio
+      - to: see4spec.vscode
+        label: Edits arch YAML & @spec code in IDE
+        protocol: VS Code
+      - to: see4spec.viewer
+        label: Explores interactive architecture & specs
+        protocol: Browser
+
+  - id: coding_agent
+    kind: actor
+    shape: hex
+    name: Coding Agent
+    summary: Queries minimal architectural slices and audits spec drift
+    tags: [ai, automation]
+    uses:
+      - to: see4spec.cli
+        label: Fetches local context & trace coverage
+        protocol: CLI / JSON
+
+  - id: ci_pipeline
+    kind: system
+    external: true
+    shape: cli
+    name: CI Test Runner
+    summary: Executes tests and emits JUnit XML or CTRF JSON reports
+    tags: [ci, verification]
+    uses:
+      - to: see4spec.cli
+        label: Runs strict check, build & PR diff
+        protocol: CLI
+      - to: see4spec.trace
+        label: Feeds JUnit / CTRF results
+        protocol: File / Artifact
+
+  - id: workspace_fs
+    kind: system
+    external: true
+    shape: database
+    name: Git Repo & Arch Workspace
+    summary: Stores arch/ YAML, ADRs, contracts, source files, and .arch-layout.json
+    tags: [storage, authoring]
+
+  - id: github_pages
+    kind: system
+    external: true
+    shape: browser
+    name: Static Docs & Demo Site
+    summary: Hosts the compiled explorer bundle, embed.js, and generated reference docs
+    tags: [distribution, frontend]

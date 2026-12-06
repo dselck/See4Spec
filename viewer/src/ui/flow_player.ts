@@ -72,7 +72,8 @@ export function createFlowPlayer(cb: FlowPlayerCallbacks) {
     specsBtn.textContent = `Specs (${flow.specIds.length})`;
 
     if (step) {
-      title.textContent = `Step ${state.flow.stepIndex + 1}/${flow.steps.length}: ${step.from} → ${step.to} — ${step.label}`;
+      const asyncTag = step.async ? " [async]" : "";
+      title.textContent = `Step ${state.flow.stepIndex + 1}/${flow.steps.length}: ${step.from} → ${step.to} — ${step.label}${asyncTag}`;
       sub.textContent = step.note || flow.name;
     } else {
       title.textContent = flow.name;

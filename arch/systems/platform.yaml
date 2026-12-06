@@ -1,67 +1,46 @@
 nodes:
-  - id: architect
-    kind: actor
-    shape: person
-    name: Software Architect
-    summary: Authors C4 architecture, contracts, and specs in YAML
-    tags: [human, authoring]
-    uses:
-      - to: see4spec.cli
-        label: Runs check, build, serve, trace
-        protocol: CLI
-      - to: see4spec.lsp
-        label: Gets live YAML diagnostics, hover & rename
-        protocol: LSP / stdio
-      - to: see4spec.viewer
-        label: Explores interactive architecture & specs
-        protocol: Browser
-
-  - id: coding_agent
-    kind: actor
-    shape: hex
-    name: Coding Agent
-    summary: Queries minimal architectural slices and audits spec drift
-    tags: [ai, automation]
-    uses:
-      - to: see4spec.cli
-        label: Fetches local context & trace coverage
-        protocol: CLI / JSON
-      - to: see4spec.mcp
-        label: Queries live architecture & specs
-        protocol: MCP / JSON-RPC
-
-  - id: ci_pipeline
-    kind: system
-    external: true
-    shape: cli
-    name: CI Test Runner
-    summary: Executes tests and emits JUnit XML or CTRF JSON reports
-    tags: [ci, verification]
-    uses:
-      - to: see4spec.trace
-        label: Feeds JUnit / CTRF results
-        protocol: File / Artifact
-
   - id: see4spec
     kind: system
     name: See4Spec Platform
     summary: Compiles YAML architecture + executable specs + code traces into interactive HTML/JS
+    description: |
+      **See4Spec** compiles explicit multi-file C4 models, executable specifications,
+      sanitized Markdown/OpenAPI/AsyncAPI contracts, and Tree-sitter `@spec` code
+      traces into a zero-framework `<arch-viewer>` explorer, while exposing the exact
+      same `CompiledGraph` IR over `see4spec lsp` and `see4spec mcp`.
     tags: [core, compiler]
     docs:
       - ../docs/adr-001-compiled-graph.md
+    specs:
+      - id: SYS-PLAT-01
+        title: Self-hosted dogfood architecture compiles cleanly with full feature coverage
+        kind: nfr
+        status: accepted
+        docs:
+          - ../docs/adr-001-compiled-graph.md
+        criteria:
+          - Strict compilation of `arch/index.yaml` yields zero errors, zero warnings, and zero dangling `@spec` tags
+          - All 5 C4 kinds, 7 shapes, 5 spec kinds, 6 spec levels, edge contracts, flows, and multi-language traces are exercised
     children:
       - id: cli
         kind: container
         shape: cli
         name: Compiler CLI
-        summary: Single-binary Rust entrypoint orchestrating check, build, serve, trace, and context
+        summary: Single-binary Rust entrypoint orchestrating check, build, serve, trace, diff, and docs
+        description: |
+          Orchestrates the full compilation pipeline (`init`, `check`, `build`, `serve`,
+          `trace`, `context`, `diff`, `schema`, `mcp`, `lsp`, `docs`) with zero runtime
+          Node.js dependencies.
         tech: [Rust, clap, miette, tiny_http]
         tags: [rust, cli]
-        source:
-          - crates/cli/src
+        docs:
+          - ../docs/adr-004-static-distribution.md
         uses:
           - to: see4spec.core
             label: Loads & validates YAML model
+            protocol: Rust API
+          - to: see4spec.core.diff
+            label: Compares base & head snapshots
             protocol: Rust API
           - to: see4spec.trace
             label: Scans @spec annotations & CI results
@@ -75,29 +54,82 @@ nodes:
           - to: see4spec.lsp
             label: Launches stdio Language Server
             protocol: Rust API
-        specs:
-          - id: CLI-CHECK-01
-            title: Strict check fails on semantic errors or dangling @spec tags
-            kind: functional
-            status: accepted
-            scenarios:
-              - name: Dangling test annotation fails --check-traces
-                given:
-                  - A test file contains `@spec UNKNOWN-99`
-                when: "`see4spec check --strict --check-traces` runs"
-                then:
-                  - Reports the file, line, and symbol of the dangling annotation
-                  - Exits with non-zero status
+        children:
+          - id: commands
+            kind: component
+            name: CLI Command Dispatcher
+            summary: Executes init, check, build, trace, context, schema, and diff subcommands
+            source:
+              - crates/cli/src/main.rs
+            l4: off
+            specs:
+              - id: CLI-CHECK-01
+                title: Strict check fails on semantic errors or dangling @spec tags
+                kind: functional
+                status: accepted
+                scenarios:
+                  - name: Dangling test annotation fails --check-traces
+                    given:
+                      - A test file contains `@spec UNKNOWN-99`
+                    when: "`see4spec check --strict --check-traces` runs"
+                    then:
+                      - Reports the file, line, and symbol of the dangling annotation
+                      - Exits with non-zero status
+              - id: CLI-INIT-01
+                title: Init scaffolds starter arch workspace idempotently
+                kind: functional
+                text: "`see4spec init` creates `index.yaml`, sample system/flow YAML, and `arch.schema.json` without overwriting existing files."
+              - id: CLI-TRACE-01
+                title: Trace outputs spec coverage matrix and CI results as text or JSON
+                kind: functional
+                text: "`see4spec trace` reports traced/untraced counts, linked test symbols, ingested pass/fail statuses, and dangling `@spec` tags."
+              - id: CLI-CTX-01
+                title: Context extracts N-hop slices for nodes or specs via CLI
+                kind: functional
+                text: "`see4spec context` outputs Markdown or JSON neighborhood slices and exits non-zero on unknown IDs."
+          - id: dev_server
+            kind: component
+            shape: box
+            name: Live Dev HTTP Server
+            summary: Serves hot-reloaded explorer and persists .arch-layout.json via /__layout
+            l4: off
+            docs:
+              - ../docs/adr-003-sugiyama-and-layout-sidecar.md
+            specs:
+              - id: CLI-SERVE-01
+                title: Serve explorer with live reload and .arch-layout.json persistence endpoints
+                kind: contract
+                docs:
+                  - ../docs/adr-003-sugiyama-and-layout-sidecar.md
+                criteria:
+                  - "`GET /` and `GET /embed.js` serve live compiled artifacts and `GET /__reload` returns monotonic version counters"
+                  - "`POST /__layout` merges valid overrides into `.arch-layout.json` while rejecting malformed JSON with HTTP 400"
+                  - "`DELETE /__layout?scope=<id>` clears pinned scope positions and returns the refreshed auto-layout"
+          - id: watcher
+            kind: component
+            shape: queue
+            name: Debounced FS Watcher
+            summary: Watches arch/, docs, contracts, and source roots via notify/mpsc to trigger rebuilds
+            l4: off
+            tags: [watch, async]
+          - id: doc_exporter
+            kind: component
+            name: Docstring Reference Exporter
+            summary: Introspects clap, schema_meta, diagnostics, and MCP schemas into reference JSON/MD
+            source:
+              - crates/cli/src/docs.rs
 
       - id: core
         kind: container
         shape: box
         name: Core Compiler & IR
         summary: Span-preserving YAML loader, explicit importer, semantic validator, and Graph IR
+        description: |
+          Transforms explicit `arch/` YAML files into the canonical `CompiledGraph`
+          IR while preserving exact file/line/column spans (`SymbolIndex`) for miette
+          diagnostics, LSP navigation, context slicing, and deterministic PR diffs.
         tech: [Rust, marked-yaml, schemars]
         tags: [rust, compiler]
-        source:
-          - crates/core/src
         docs:
           - ../docs/adr-001-compiled-graph.md
         children:
@@ -150,6 +182,31 @@ nodes:
                 criteria:
                   - Duplicate node, edge, flow, or spec IDs emit diagnostic E003
                   - Flow steps without a matching topology edge escalate to an error in `--strict` mode
+            children:
+              - id: compile_project
+                kind: code
+                shape: hex
+                name: compile_project()
+                summary: Manual L4 entrypoint validating nodes, edges, specs, and bottom-up rollups
+                tech: [Rust, fn]
+                source:
+                  - crates/core/src/validate.rs
+                specs:
+                  - id: CORE-COMP-01
+                    title: Deterministic compilation preserves manual L4 code nodes and code-level specs
+                    kind: invariant
+                    text: "Manual `kind: code` children retain their authored metadata and specs alongside auto-extracted sibling L4 symbols."
+          - id: symbols
+            kind: component
+            name: Symbol Index & Rename Planner
+            summary: Indexes YAML spans across overlays and plans collision-safe multi-file renames
+            source:
+              - crates/core/src/symbols.rs
+            uses:
+              - to: see4spec.core.validator
+                label: Populated during semantic pass
+                protocol: Rust API
+            specs:
               - id: CORE-SYM-01
                 title: Index YAML symbol spans and plan safe multi-file renames
                 kind: functional
@@ -185,32 +242,27 @@ nodes:
                 kind: functional
                 spec_ref:
                   path: ../specs/diff-contract.md#visual-pr-diff
+          - id: schema_gen
+            kind: component
+            name: JSON Schema Generator
+            summary: Emits arch.schema.json from schemars types for generic YAML editors
+            source:
+              - crates/core/src/schema.rs
 
       - id: trace
         kind: container
         shape: hex
         name: Traceability Scanner
-        summary: Tree-sitter @spec extractor and JUnit/CTRF CI result ingestor
+        summary: Tree-sitter @spec extractor, L4 symbol miner, and JUnit/CTRF CI result ingestor
+        description: |
+          Scans source trees using Tree-sitter AST comment queries across Rust,
+          TypeScript/TSX/JS, Python, and Go (plus comment fallback for other
+          languages), hydrates OpenSpec Markdown and `@spec-def` code blocks, and
+          ingests JUnit XML / CTRF JSON test reports.
         tech: [Rust, tree-sitter, quick-xml]
         tags: [rust, traceability]
-        source:
-          - crates/trace/src
-        uses:
-          - to: see4spec.core
-            label: Attaches TestTrace & VerificationRollup onto CompiledGraph
-            protocol: Graph IR
-            specs:
-              - id: TRC-RES-01
-                title: Ingest JUnit XML and CTRF JSON reports and roll up health
-                kind: contract
-                scenarios:
-                  - name: Match executed test results back to traced specs
-                    given:
-                      - Static @spec annotations link test symbols to specs
-                    when: JUnit XML or CTRF JSON results are ingested
-                    then:
-                      - Sets per-spec verifyState (passed, failed, skipped)
-                      - Rolls up aggregate pass/fail counts onto parent C4 nodes
+        docs:
+          - ../docs/adr-002-treesitter-traceability.md
         children:
           - id: ts_scanner
             kind: component
@@ -248,12 +300,22 @@ nodes:
                 title: Hydrate OpenSpec Markdown refs and import @spec-def code blocks
                 kind: functional
                 text: Hydrates empty scenario/criteria fields from `spec_ref` Markdown sections and imports `@spec-def` comment blocks from source files.
+          - id: result_ingestor
+            kind: component
+            name: CI Result Ingestor
+            summary: Parses JUnit XML and CTRF JSON reports and rolls up pass/fail health
+            source:
+              - crates/trace/src/results.rs
 
       - id: mcp
         kind: container
         shape: hex
         name: Stdio MCP Server
         summary: Exposes live architecture nodes, context slices, specs, and validation over JSON-RPC stdio
+        description: |
+          Provides an on-demand stdio Model Context Protocol server that recompiles
+          `arch/index.yaml` fresh per tool call so AI agents always query accurate
+          boundaries, specs, and trace coverage.
         tech: [Rust, MCP, JSON-RPC]
         tags: [rust, ai, mcp]
         source:
@@ -279,12 +341,16 @@ nodes:
       - id: lsp
         kind: container
         shape: hex
-        name: YAML Language Server
+        name: YAML & Code Language Server
         summary: Pure-Rust stdio LSP providing live diagnostics, navigation, hover, completion & rename
+        description: |
+          Reuses the compiler AST, `SymbolIndex`, and Tree-sitter `@spec` scanner
+          with in-memory unsaved editor overlays across both `arch/` YAML and
+          supported source languages.
         tech: [Rust, LSP, JSON-RPC]
         tags: [rust, lsp, authoring]
-        source:
-          - crates/lsp/src
+        docs:
+          - ../docs/adr-002-treesitter-traceability.md
         uses:
           - to: see4spec.core
             label: Compiles unsaved overlays & SymbolIndex
@@ -292,120 +358,218 @@ nodes:
           - to: see4spec.trace
             label: Resolves @spec links for hover & rename
             protocol: Rust API
-        specs:
-          - id: LSP-DIAG-01
-            title: Publish live diagnostics on unsaved YAML overlays and clear on fix
-            kind: functional
-            text: Recompiles opened/changed editor buffers in memory and emits `textDocument/publishDiagnostics` errors/warnings, clearing stale files when resolved.
-          - id: LSP-NAV-01
-            title: Provide definition, references, Markdown hover, completion & multi-file rename
-            kind: functional
-            text: Resolves node/file definitions, YAML references, rich Markdown hovers for nodes/specs/flows, field completions, and cross-file YAML + @spec code renames.
-          - id: LSP-COMP-01
-            title: Context-aware YAML IntelliSense with schema keys, C4 hierarchy & path anchors
-            kind: functional
-            text: Suggests schema keys (excluding duplicates), parent-aware C4 node kinds, spec kinds/statuses, relative files, Markdown `#section-slug` headings, and connected-edge flow targets inside `arch/` YAML only.
-          - id: LSP-FIX-01
-            title: Fault-tolerant full-token diagnostics, See4Spec lints & quick-fix code actions
-            kind: functional
-            text: Emits full-token diagnostic ranges with partial load recovery, `T001`/`W003`/`W004`/`W005`/`I001` lints, config sync, and `textDocument/codeAction` quick fixes.
-          - id: LSP-ERG-01
-            title: Provide symbols, schema hover, document links, CodeLens, inlay hints & semantic tokens
-            kind: functional
-            text: Exposes document/workspace symbols, schema-key/enum hover, clickable file and #anchor document links, verification CodeLens, canonical ID inlay hints, and semantic tokens for arch YAML.
-          - id: LSP-CODE-01
-            title: Bidirectional @spec and @spec-def LSP support in source files
-            kind: functional
-            text: Extracts comments via tree-sitter to provide Go to Definition, rich spec hovers, cross-file references, completions, CodeLens, inlay hints, rename, and T001 quick fixes across Rust, TypeScript, Python, and Go files using live editor overlays.
-          - id: LSP-ADV-01
-            title: Provide document highlights, YAML folding ranges, C4 call hierarchy & live status
-            kind: functional
-            text: Supports same-file symbol highlights across YAML and source code, collapsible YAML folding ranges, recursive incoming/outgoing C4 node Call Hierarchy, and live see4spec/status metrics.
+        children:
+          - id: yaml_intel
+            kind: component
+            name: YAML Context & Completion
+            summary: Context-aware schema keys, parent C4 kinds, file paths, and Markdown #slug completion
+            source:
+              - crates/lsp/src/yaml_ctx.rs
+              - crates/lsp/src/completion.rs
+              - crates/lsp/src/schema_meta.rs
+            specs:
+              - id: LSP-COMP-01
+                title: Context-aware YAML IntelliSense with schema keys, C4 hierarchy & path anchors
+                kind: functional
+                text: Suggests schema keys (excluding duplicates), parent-aware C4 node kinds, spec kinds/statuses, relative files, Markdown `#section-slug` headings, and connected-edge flow targets inside `arch/` YAML only.
+          - id: diag_actions
+            kind: component
+            name: Diagnostics & Quick Fixes
+            summary: Fault-tolerant full-token diagnostics, lints, and code actions
+            source:
+              - crates/lsp/src/diagnostics.rs
+              - crates/lsp/src/actions.rs
+            specs:
+              - id: LSP-DIAG-01
+                title: Publish live diagnostics on unsaved YAML overlays and clear on fix
+                kind: functional
+                text: Recompiles opened/changed editor buffers in memory and emits `textDocument/publishDiagnostics` errors/warnings, clearing stale files when resolved.
+              - id: LSP-FIX-01
+                title: Fault-tolerant full-token diagnostics, See4Spec lints & quick-fix code actions
+                kind: functional
+                text: Emits full-token diagnostic ranges with partial load recovery, `T001`/`W003`/`W004`/`W005`/`I001` lints, config sync, and `textDocument/codeAction` quick fixes.
+          - id: navigation
+            kind: component
+            name: Symbols, Navigation & Ergonomics
+            summary: Definition, references, hover, CodeLens, inlay hints, folding, and C4 Call Hierarchy
+            source:
+              - crates/lsp/src/symbols_nav.rs
+              - crates/lsp/src/links.rs
+              - crates/lsp/src/lenses.rs
+              - crates/lsp/src/inlay.rs
+              - crates/lsp/src/semantic_tokens.rs
+              - crates/lsp/src/ergonomics.rs
+            specs:
+              - id: LSP-NAV-01
+                title: Provide definition, references, Markdown hover, completion & multi-file rename
+                kind: functional
+                text: Resolves node/file definitions, YAML references, rich Markdown hovers for nodes/specs/flows, field completions, and cross-file YAML + @spec code renames.
+              - id: LSP-ERG-01
+                title: Provide symbols, schema hover, document links, CodeLens, inlay hints & semantic tokens
+                kind: functional
+                text: Exposes document/workspace symbols, schema-key/enum hover, clickable file and #anchor document links, verification CodeLens, canonical ID inlay hints, and semantic tokens for arch YAML.
+              - id: LSP-ADV-01
+                title: Provide document highlights, YAML folding ranges, C4 call hierarchy & live status
+                kind: functional
+                text: Supports same-file symbol highlights across YAML and source code, collapsible YAML folding ranges, recursive incoming/outgoing C4 node Call Hierarchy, and live see4spec/status metrics.
+          - id: code_bridge
+            kind: component
+            name: Bidirectional @spec Code Bridge
+            summary: Tree-sitter @spec and @spec-def navigation, completion, lenses, and rename in source files
+            source:
+              - crates/lsp/src/code_spec.rs
+            specs:
+              - id: LSP-CODE-01
+                title: Bidirectional @spec and @spec-def LSP support in source files
+                kind: functional
+                text: Extracts comments via tree-sitter to provide Go to Definition, rich spec hovers, cross-file references, completions, CodeLens, inlay hints, rename, and T001 quick fixes across Rust, TypeScript, Python, and Go files using live editor overlays.
 
       - id: layout
         kind: container
         shape: box
         name: Compile-Time Layout Engine
-        summary: Pure-Rust 3-zone Sugiyama layout and multi-level C4 edge lifting
+        summary: Pure-Rust 3-zone Sugiyama layout, multi-level C4 edge lifting, and .arch-layout.json pins
+        description: |
+          Pre-computes deterministic orthogonal coordinates for every C4 scope so
+          `<arch-viewer>` renders instantaneously without shipping heavy graph layout
+          engines to the browser.
         tech: [Rust]
         tags: [rust, layout]
-        source:
-          - crates/layout/src
+        docs:
+          - ../docs/adr-003-sugiyama-and-layout-sidecar.md
         uses:
           - to: see4spec.core
             label: Populates ScopeLayout entries in CompiledGraph
             protocol: Graph IR
-        specs:
-          - id: LAY-LIFT-01
-            title: Lift deep C4 edges across scopes and place external boundary ghosts
-            kind: functional
-            text: Edges between deep containers/components automatically lift to parent scopes with `underlyingEdgeIds` preserved, while external neighbors render as inbound/outbound boundary ghosts.
-          - id: LAY-SUG-01
-            title: Deterministic cycle-safe Sugiyama layout
-            kind: invariant
-            text: Identical input graphs produce byte-identical scope coordinates even when the graph contains cycles.
-          - id: LAY-OVLP-01
-            title: Guarantee zero overlapping node cards in every scope
-            kind: invariant
-            text: No two node bounding boxes in any computed ScopeLayout may intersect.
-          - id: LAY-OVR-01
-            title: Apply optional .arch-layout.json overrides and re-route wires cleanly
-            kind: functional
-            text: Pinned per-scope node positions override Sugiyama coordinates while re-routing orthogonal edges, updating frames, and ignoring stale node IDs.
+        children:
+          - id: lifting
+            kind: component
+            name: C4 Scope Edge Lifter
+            summary: Lifts deep child edges to parent scopes and builds GhostIn/GhostOut nodes
+            source:
+              - crates/layout/src/lifting.rs
+            specs:
+              - id: LAY-LIFT-01
+                title: Lift deep C4 edges across scopes and place external boundary ghosts
+                kind: functional
+                text: Edges between deep containers/components automatically lift to parent scopes with `underlyingEdgeIds` preserved, while external neighbors render as inbound/outbound boundary ghosts.
+          - id: sugiyama
+            kind: component
+            name: 3-Zone Sugiyama Layouter
+            summary: Cycle-safe topological ranking, crossing minimization, and orthogonal port routing
+            source:
+              - crates/layout/src/sugiyama.rs
+            uses:
+              - to: see4spec.layout.lifting
+                label: Consumes LiftedScopeGraph per scope
+                protocol: Rust Struct
+            specs:
+              - id: LAY-SUG-01
+                title: Deterministic cycle-safe Sugiyama layout
+                kind: invariant
+                text: Identical input graphs produce byte-identical scope coordinates even when the graph contains cycles.
+              - id: LAY-OVLP-01
+                title: Guarantee zero overlapping node cards in every scope
+                kind: invariant
+                text: No two node bounding boxes in any computed ScopeLayout may intersect.
+          - id: overrides
+            kind: component
+            name: Layout Sidecar Overrides
+            summary: Loads, merges, and applies .arch-layout.json pinned positions cleanly
+            source:
+              - crates/layout/src/overrides.rs
+            uses:
+              - to: see4spec.layout.sugiyama
+                label: Pins nodes & triggers wire re-routing
+                protocol: Rust API
+            specs:
+              - id: LAY-OVR-01
+                title: Apply optional .arch-layout.json overrides and re-route wires cleanly
+                kind: functional
+                text: Pinned per-scope node positions override Sugiyama coordinates while re-routing orthogonal edges, updating frames, and ignoring stale node IDs.
+          - id: metrics
+            kind: component
+            name: Card Size Estimator
+            summary: Estimates wrapped title, summary, tech, and health-badge card dimensions
+            source:
+              - crates/layout/src/metrics.rs
 
       - id: bundle
         kind: container
         shape: box
         name: HTML/JS Bundle Compiler
         summary: Compiles Markdown docs and fuses CompiledGraph with embedded static viewer assets
+        description: |
+          Renders Markdown ADRs, OpenAPI/AsyncAPI contracts, and node descriptions
+          through `ammonia` HTML sanitization, then embeds `viewer/dist/viewer.min.{js,css}`
+          into standalone `index.html` and `<arch-viewer>` `embed.js`.
         tech: [Rust, pulldown-cmark, ammonia]
         tags: [rust, bundle]
-        source:
-          - crates/bundle/src
         docs:
           - ../docs/adr-001-compiled-graph.md
         uses:
           - to: see4spec.viewer
             label: Embeds pre-built static viewer.min.js & viewer.min.css
             protocol: Compiled JS/HTML
-        specs:
-          - id: BND-DOC-01
-            title: Compile and sanitize external Markdown docs at build time
-            kind: security
-            text: Markdown `docs:` files are rendered to HTML via pulldown-cmark and sanitized with ammonia so raw `<script>` tags are stripped.
-          - id: BND-HTML-01
-            title: Escape inline script hazards in standalone HTML
-            kind: security
-            text: Compiled graph payloads embedded in `<script>` escape `</` sequences so documentation cannot break out of inline script tags.
-          - id: BND-EMB-01
-            title: Emit standalone index.html and embeddable Shadow DOM embed.js
-            kind: functional
-            criteria:
-              - Emits self-contained `index.html` usable offline via `file://`
-              - Emits `embed.js` ES module registering `<arch-viewer>`
-          - id: BND-CTR-01
-            title: Compile and sanitize OpenAPI and AsyncAPI edge contract previews
-            kind: security
-            text: OpenAPI, AsyncAPI, Markdown, and IDL `contract:` files compile into HTML endpoint tables and strip unsafe `<script>` tags via ammonia.
+        children:
+          - id: doc_compiler
+            kind: component
+            name: Doc & Contract Sanitizer
+            summary: Renders Markdown ADRs and OpenAPI/AsyncAPI/Markdown edge contracts safely
+            source:
+              - crates/bundle/src/docs.rs
+            specs:
+              - id: BND-DOC-01
+                title: Compile and sanitize external Markdown docs at build time
+                kind: security
+                text: Markdown `docs:` files are rendered to HTML via pulldown-cmark and sanitized with ammonia so raw `<script>` tags are stripped.
+              - id: BND-CTR-01
+                title: Compile and sanitize OpenAPI and AsyncAPI edge contract previews
+                kind: security
+                text: OpenAPI, AsyncAPI, Markdown, and IDL `contract:` files compile into HTML endpoint tables and strip unsafe `<script>` tags via ammonia.
+          - id: emitter
+            kind: component
+            name: Static Artifact Emitter
+            summary: Escapes inline script hazards and emits index.html, embed.js, and graph.json
+            source:
+              - crates/bundle/src/emit.rs
+            specs:
+              - id: BND-HTML-01
+                title: Escape inline script hazards in standalone HTML
+                kind: security
+                text: Compiled graph payloads embedded in `<script>` escape `</` sequences so documentation cannot break out of inline script tags.
+              - id: BND-EMB-01
+                title: Emit standalone index.html and embeddable Shadow DOM embed.js
+                kind: functional
+                criteria:
+                  - Emits self-contained `index.html` usable offline via `file://`
+                  - Emits `embed.js` ES module registering `<arch-viewer>`
+              - id: BND-NFR-01
+                title: Emit fully offline bundles with zero external network dependencies
+                kind: nfr
+                text: Generated `index.html` and `embed.js` contain zero external CDN `<script>` or `<link>` requests and run offline.
 
       - id: viewer
         kind: container
         shape: browser
         name: Static Zero-Framework Viewer
         summary: Shadow DOM Web Component + SVG pan/zoom explorer consuming CompiledGraph
+        description: |
+          Zero-dependency TypeScript Shadow DOM Custom Element (`<arch-viewer>`)
+          supporting dark/light/blueprint themes, C4 drill-down, dynamic filters,
+          flow playback, inspector drawers, and drag-to-adjust Layout Edit mode.
         tech: [TypeScript, Web Components, SVG]
         tags: [frontend, viewer]
-        source:
-          - viewer/src
-        uses:
-          - to: see4spec.cli
-            label: Saves .arch-layout.json & polls live reload
-            protocol: HTTP/JSON
-            contract:
-              path: ../contracts/serve-api.yaml
-              format: openapi
-              summary: Live dev-server reload polling and layout sidecar persistence endpoints
+        docs:
+          - ../docs/adr-001-compiled-graph.md
+          - ../docs/adr-003-sugiyama-and-layout-sidecar.md
         children:
+          - id: element
+            kind: component
+            name: Web Component Shell
+            summary: Registers <arch-viewer>, manages Shadow DOM, theme tokens, and serve endpoints
+            source:
+              - viewer/src/index.ts
           - id: store
             kind: component
             name: Reactive Store & Filter Engine
@@ -423,8 +587,8 @@ nodes:
                 text: Users can filter by C4 kind, tags, verification status, or 1-hop/2-hop blast-radius neighborhood without editing YAML definitions.
           - id: canvas
             kind: component
-            name: SVG Canvas & Filter Layout
-            summary: Renders pan/zoom C4 scopes, animated flows, and dynamic filter re-layout
+            name: SVG Canvas, Viewport & Filter Layout
+            summary: Renders pan/zoom C4 scopes, animated flows, drag-mode pins, and filtered re-layout
             source:
               - viewer/src/canvas
             uses:
@@ -440,3 +604,76 @@ nodes:
                 title: Support drag-to-adjust layout mode and .arch-layout.json export
                 kind: functional
                 text: Opt-in layout edit mode lets architects drag cards on an 8px grid, orthogonally re-route wires, and persist pinned positions via .arch-layout.json.
+          - id: ui
+            kind: component
+            name: Inspector, Flow Player & Palette UI
+            summary: Renders specs/docs/contract inspector tabs, filter popover, flow player, and Cmd+K palette
+            source:
+              - viewer/src/ui
+            uses:
+              - to: see4spec.viewer.store
+                label: Dispatches selection & filter actions
+                protocol: Reactive Store
+            specs:
+              - id: VWR-UI-01
+                title: Render inspector tabs, text wrapping, orthogonal curves, and health badges
+                kind: functional
+                spec_ref:
+                  path: ../specs/viewer-ux.md
+                  section: inspector-and-navigation
+
+      - id: vscode
+        kind: container
+        shape: browser
+        name: VS Code Extension
+        summary: Thin LanguageClient wrapper providing live diagnostics, snippets, commands, and status bar
+        tech: [TypeScript, VS Code API, LanguageClient]
+        tags: [frontend, lsp, authoring]
+        source:
+          - editors/vscode/src
+        specs:
+          - id: VSC-EXT-01
+            title: Register VS Code LSP commands, settings, snippets, and status bar cleanly
+            kind: functional
+            criteria:
+              - Declares commands, configuration properties, activation events, and YAML/code snippet registrations in `package.json`
+              - Ships valid `@spec`, `@spec-def`, and `c4-*` snippet templates
+
+      - id: distribution
+        kind: container
+        shape: cli
+        name: Release & Site Tooling
+        summary: Multi-platform npm binary wrapper, release stager, and CTRF test adapter scripts
+        tech: [Python, Node.js, Bash]
+        tags: [distribution, ci, automation]
+        docs:
+          - ../docs/adr-004-static-distribution.md
+        children:
+          - id: npm_wrapper
+            kind: component
+            name: npm Binary Launcher
+            summary: Resolves platform optionalDependencies binary or SEE4SPEC_BINARY_PATH with zero postinstall
+            source:
+              - npm/see4spec/bin/see4spec.js
+            l4: off
+            specs:
+              - id: DIST-WRAP-01
+                title: Resolve native platform binary or SEE4SPEC_BINARY_PATH and forward exit codes
+                kind: functional
+                docs:
+                  - ../docs/adr-004-static-distribution.md
+                criteria:
+                  - Honors `SEE4SPEC_BINARY_PATH` override, forwards CLI arguments, and propagates process exit codes
+                  - Emits clear diagnostic errors when the target binary is missing
+          - id: npm_stager
+            kind: component
+            name: npm Release Stager
+            summary: Stages version-pinned platform packages and main wrapper for npm stage publish
+            source:
+              - scripts/stage_npm_packages.py
+          - id: ctrf_converter
+            kind: component
+            name: Cargo Test CTRF Adapter
+            summary: Normalizes cargo test stdout lines into CTRF JSON reports for CI ingestion
+            source:
+              - scripts/cargo_test_to_ctrf.py

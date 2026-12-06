@@ -722,4 +722,179 @@ nodes:
         let val_txt = lines[4]["result"]["content"][0]["text"].as_str().unwrap();
         assert!(val_txt.contains("\"valid\": true"));
     }
+
+    // @spec EDGE-MCP-01
+    #[test]
+    fn handles_ping_doc_resources_parse_errors_and_invalid_tool_requests() {
+        let (dir, mut cfg) = sample_cfg();
+        let adr = dir.path().join("arch").join("adr.md");
+        fs::write(&adr, "# Architecture Decision\nKeep things simple.\n").unwrap();
+        fs::write(
+            &cfg.entry,
+            r#"
+version: "1"
+project:
+  id: mcp-demo
+  name: MCP Demo
+source:
+  roots:
+    - src
+nodes:
+  - id: sys
+    kind: system
+    name: Core System
+    docs:
+      - ./adr.md
+    children:
+      - id: api
+        kind: container
+        name: API
+        specs:
+          - id: API-1
+            title: Return 200 OK
+            text: Responds quickly
+"#,
+        )
+        .unwrap();
+        let ctrf = dir.path().join("ctrf.json");
+        fs::write(
+            &ctrf,
+            r#"{"results":{"tests":[{"name":"test_api_1","status":"passed"}]}}"#,
+        )
+        .unwrap();
+        cfg.results = vec![ctrf];
+
+        let input = concat!(
+            r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#,
+            "\n",
+            "{broken json\n",
+            r#"{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"see4spec://docs/doc:1"}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"see4spec://missing"}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"unknown_tool","arguments":{}}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"get_context","arguments":{"target":"API-1","format":"json","hops":2}}}"#,
+            "\n",
+        );
+
+        let mut output = Vec::new();
+        serve_stdio(&cfg, Cursor::new(input), &mut output).unwrap();
+        let lines: Vec<Value> = String::from_utf8(output)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+
+        assert_eq!(lines.len(), 6);
+        assert_eq!(lines[0]["id"], 1);
+        assert!(lines[0]["result"].is_object());
+        assert_eq!(lines[1]["error"]["code"], -32700);
+        assert!(lines[2]["result"]["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Keep things simple."));
+        assert_eq!(lines[3]["error"]["code"], -32002);
+        assert_eq!(lines[4]["result"]["isError"], true);
+        let ctx_json = lines[5]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(ctx_json.contains("\"verifyState\": \"passed\""));
+    }
+
+    #[test]
+    fn mcp_tools_filter_and_report_validation_failures_accurately() {
+        let (dir, cfg) = sample_cfg();
+        // Add a second spec (untraced) and a dangling tag in source to test coverage & validate_arch failure
+        fs::write(
+            &cfg.entry,
+            r#"
+version: "1"
+project:
+  id: mcp-demo
+  name: MCP Demo
+source:
+  roots:
+    - src
+nodes:
+  - id: sys
+    kind: system
+    name: Core System
+    children:
+      - id: api
+        kind: container
+        name: API
+        tech: [Rust]
+        tags: [backend]
+        uses:
+          - to: sys.db
+            label: Reads
+        specs:
+          - id: API-1
+            title: Return 200 OK
+            kind: functional
+            status: accepted
+            text: Responds quickly
+          - id: API-2
+            title: Untraced draft spec
+            kind: security
+            status: draft
+            text: Enforces auth
+      - id: db
+        kind: container
+        shape: database
+        name: Database
+"#,
+        )
+        .unwrap();
+        fs::write(
+            dir.path().join("src").join("lib.rs"),
+            "// @spec API-1\n#[test]\nfn test_api_1() {}\n// @spec BOGUS-99\n#[test]\nfn bad_test() {}\n",
+        )
+        .unwrap();
+
+        let input = concat!(
+            r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_nodes","arguments":{"kind":"container","tag":"backend","parent":"sys"}}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_specs","arguments":{"kind":"security","level":"container","verifyState":"untraced"}}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_trace_coverage","arguments":{"untracedOnly":true}}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"validate_arch","arguments":{"strict":true,"checkTraces":true}}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"get_context","arguments":{"target":"NONEXISTENT"}}}"#,
+            "\n",
+        );
+
+        let mut output = Vec::new();
+        serve_stdio(&cfg, Cursor::new(input), &mut output).unwrap();
+        let lines: Vec<Value> = String::from_utf8(output)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+
+        assert_eq!(lines.len(), 5);
+        let list_txt = lines[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(list_txt.contains("sys.api"));
+        assert!(!list_txt.contains("sys.db"));
+
+        let search_txt = lines[1]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(search_txt.contains("API-2"));
+        assert!(!search_txt.contains("API-1"));
+
+        let cov_txt = lines[2]["result"]["content"][0]["text"].as_str().unwrap();
+        let cov_json: Value = serde_json::from_str(cov_txt).unwrap();
+        assert_eq!(cov_json["totalSpecs"], 2);
+        assert_eq!(cov_json["tracedSpecs"], 1);
+        assert_eq!(cov_json["danglingCount"], 1);
+        assert_eq!(cov_json["specs"].as_array().unwrap().len(), 1);
+        assert_eq!(cov_json["specs"][0]["id"], "API-2");
+        assert_eq!(cov_json["specs"][0]["verifyState"], "untraced");
+        assert_eq!(cov_json["dangling"][0]["specId"], "BOGUS-99");
+
+        let val_txt = lines[3]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(val_txt.contains("\"valid\": false"));
+        assert!(val_txt.contains("BOGUS-99"));
+
+        assert_eq!(lines[4]["result"]["isError"], true);
+    }
 }

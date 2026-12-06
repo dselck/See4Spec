@@ -451,4 +451,253 @@ fn check_live() {}
         assert_eq!(report.dangling[0].line, 7);
         assert_eq!(report.dangling[0].col, 10); // `MISSING-99` starts at 1-based col 10
     }
+
+    #[test]
+    fn fallback_scanner_and_extended_ts_py_go_patterns_work() {
+        let dir = tempdir().unwrap();
+        fs::write(
+            dir.path().join("ServiceTest.java"),
+            "// @spec MULTI-01:\npublic void testJava() {}\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.path().join("widget.test.tsx"),
+            "// @spec MULTI-01\ntest(\"renders widget\", () => {});\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.path().join("test_mod.py"),
+            r#"
+import pytest
+
+@pytest.mark.unit
+def test_decorated():
+    """@spec MULTI-01 docstring tag"""
+    assert True
+"#,
+        )
+        .unwrap();
+        fs::write(
+            dir.path().join("svc_test.go"),
+            r#"
+package svc
+
+type Runner struct{}
+
+// @spec MULTI-01
+func (r *Runner) TestMethod(t *testing.T) {}
+"#,
+        )
+        .unwrap();
+
+        assert!(is_supported_source_ext("java"));
+        assert!(is_supported_source_ext("mjs"));
+        assert!(!is_supported_source_ext("md"));
+
+        let mut g = graph_with_spec("MULTI-01");
+        let report = scan_traces(&mut g, &[dir.path().to_path_buf()], dir.path());
+        assert_eq!(report.files_scanned, 4);
+        assert_eq!(report.traces_linked, 4);
+        let traces = &g.specs["MULTI-01"].traces;
+        assert!(traces.iter().any(|t| t.language == "generic"));
+        assert!(traces.iter().any(|t| t.symbol == "renders widget" && t.language == "tsx"));
+        assert!(traces.iter().any(|t| t.symbol == "test_decorated" && t.language == "python"));
+        assert!(traces.iter().any(|t| t.symbol == "TestMethod" && t.language == "go"));
+    }
+
+    #[test]
+    fn results_ingestor_handles_junit_variants_ctrf_skip_and_errors() {
+        let dir = tempdir().unwrap();
+        let src = dir.path().join("tests.rs");
+        fs::write(
+            &src,
+            "// @spec S-PASS\n#[test]\nfn alpha() {}\n// @spec S-SKIP\n#[test]\nfn beta() {}\n// @spec S-ERR\n#[test]\nfn gamma() {}\n",
+        )
+        .unwrap();
+
+        let mut g = graph_with_spec("S-PASS");
+        for sid in ["S-SKIP", "S-ERR"] {
+            let mut sp = g.specs["S-PASS"].clone();
+            sp.id = sid.into();
+            g.specs.insert(sid.into(), sp);
+            g.nodes.get_mut("n1").unwrap().spec_ids.push(sid.into());
+        }
+        scan_traces(&mut g, &[dir.path().to_path_buf()], dir.path());
+
+        let junit = dir.path().join("junit.xml");
+        fs::write(
+            &junit,
+            r#"<testsuite>
+  <testcase name="alpha" time="0.005"/>
+  <testcase name="beta"><skipped/></testcase>
+  <testcase name="gamma"><error message="panic"/></testcase>
+</testsuite>"#,
+        )
+        .unwrap();
+        let matched = ingest_results(&mut g, &[&junit]).unwrap();
+        assert_eq!(matched, 3);
+        assert_eq!(g.specs["S-PASS"].verify_state, VerifyState::Passed);
+        assert_eq!(g.specs["S-SKIP"].verify_state, VerifyState::Skipped);
+        assert_eq!(g.specs["S-ERR"].verify_state, VerifyState::Failed);
+
+        // Error cases
+        let bad_xml = dir.path().join("bad.xml");
+        fs::write(&bad_xml, "not xml or json").unwrap();
+        assert!(ingest_results(&mut g, &[&bad_xml]).is_err());
+
+        let bad_json = dir.path().join("bad.json");
+        fs::write(&bad_json, "{invalid").unwrap();
+        assert!(ingest_results(&mut g, &[&bad_json]).is_err());
+
+        assert!(ingest_results(&mut g, &[&dir.path().join("missing.xml")]).is_err());
+    }
+
+    #[test]
+    fn l4_extractor_handles_ts_modes_cap_and_js_test_exclusions() {
+        let dir = tempdir().unwrap();
+        let src = dir.path().join("ui");
+        fs::create_dir_all(&src).unwrap();
+        fs::write(
+            src.join("widget.ts"),
+            r#"
+export interface Props { ok: boolean }
+export type Mode = "a" | "b";
+export class Widget {}
+export function renderWidget() {}
+export const VERSION = "1";
+"#,
+        )
+        .unwrap();
+        fs::write(src.join("widget.test.js"), "export function shouldSkipJs() {}\n").unwrap();
+        fs::write(src.join("widget.spec.ts"), "export function shouldSkipSpec() {}\n").unwrap();
+        fs::write(src.join("widget.test.mjs"), "export function shouldSkipMjs() {}\n").unwrap();
+
+        let mut g = graph_with_spec("L4-X");
+        g.nodes.insert(
+            "c_auto".into(),
+            GraphNode {
+                id: "c_auto".into(),
+                parent: None,
+                children: vec![],
+                kind: NodeKind::Component,
+                shape: NodeShape::Box,
+                external: None,
+                name: "Auto".into(),
+                summary: None,
+                description_html: None,
+                description_markdown: None,
+                tech: vec![],
+                tags: vec![],
+                source: Some(vec!["ui".into()]),
+                doc_ids: vec![],
+                spec_ids: vec![],
+                health: VerificationRollup::default(),
+                auto_extracted: None,
+                l4_mode: L4Mode::Auto,
+            },
+        );
+        g.nodes.insert(
+            "c_manual".into(),
+            GraphNode {
+                id: "c_manual".into(),
+                parent: None,
+                children: vec![],
+                kind: NodeKind::Component,
+                shape: NodeShape::Box,
+                external: None,
+                name: "Manual".into(),
+                summary: None,
+                description_html: None,
+                description_markdown: None,
+                tech: vec![],
+                tags: vec![],
+                source: Some(vec!["ui".into()]),
+                doc_ids: vec![],
+                spec_ids: vec![],
+                health: VerificationRollup::default(),
+                auto_extracted: None,
+                l4_mode: L4Mode::Manual,
+            },
+        );
+
+        let inserted = extract_l4_nodes(&mut g, dir.path());
+        assert_eq!(inserted, 5);
+        assert!(g.nodes.contains_key("c_auto.props"));
+        assert!(g.nodes.contains_key("c_auto.mode"));
+        assert!(g.nodes.contains_key("c_auto.widget"));
+        assert!(g.nodes.contains_key("c_auto.renderwidget"));
+        assert!(g.nodes.contains_key("c_auto.version"));
+        assert!(!g.nodes.contains_key("c_auto.shouldskipjs"));
+        assert!(!g.nodes.contains_key("c_auto.shouldskipspec"));
+        assert!(!g.nodes.contains_key("c_auto.shouldskipmjs"));
+        assert!(g.nodes["c_manual"].children.is_empty());
+    }
+
+    #[test]
+    fn spec_importer_skips_fenced_headings_handles_and_clauses_and_polyglot_spec_defs() {
+        let dir = tempdir().unwrap();
+        let src = dir.path().join("src");
+        fs::create_dir_all(&src).unwrap();
+
+        let md_txt = r#"
+```md
+## Fake Heading Inside Fence
+```
+
+## Real Section
+Line one.
+- Criterion A
+#### Scenario: Multi-AND
+- **GIVEN** g1
+- **AND** g2
+- **WHEN** w1
+- **AND** w2
+- **THEN** t1
+- **AND** t2
+"#;
+        let headings = list_markdown_headings(md_txt);
+        assert_eq!(headings.len(), 2);
+        assert_eq!(headings[0].slug, "real-section");
+
+        let md_path = dir.path().join("spec.md");
+        fs::write(&md_path, md_txt).unwrap();
+
+        fs::write(
+            src.join("mod.ts"),
+            "/**\n * @spec-def TS-DEF-1: TS spec\n * KIND: security\n * WHEN token expires\n * THEN rejects request\n */\nexport function check() {}\n",
+        )
+        .unwrap();
+        fs::write(
+            src.join("mod.py"),
+            "# @spec-def PY-DEF-1: Py spec\n# THEN returns json\ndef run():\n    pass\n",
+        )
+        .unwrap();
+
+        let mut g = graph_with_spec("MD-SEC");
+        g.nodes.get_mut("n1").unwrap().source = Some(vec!["src".into()]);
+        let sp = g.specs.get_mut("MD-SEC").unwrap();
+        sp.text = None;
+        sp.source_ref = Some(SpecSourceRef {
+            path: "spec.md".into(),
+            line: None,
+            section: Some("real-section".into()),
+            symbol: None,
+            fs_path: Some(md_path),
+        });
+
+        hydrate_and_import_specs(&mut g, &[src], dir.path());
+        let md_sp = &g.specs["MD-SEC"];
+        assert_eq!(md_sp.criteria.as_ref().unwrap(), &vec!["Criterion A"]);
+        let sc = &md_sp.scenarios.as_ref().unwrap()[0];
+        assert_eq!(sc.given.as_ref().unwrap(), &vec!["g1", "g2"]);
+        assert_eq!(sc.when.as_deref(), Some("w1; w2"));
+        assert_eq!(sc.then, vec!["t1", "t2"]);
+
+        assert_eq!(g.specs["TS-DEF-1"].kind, SpecKind::Security);
+        assert!(g.specs.contains_key("PY-DEF-1"));
+        assert_eq!(
+            find_owning_node_for_path(&g, "src/nested/file.py").as_deref(),
+            Some("n1")
+        );
+    }
 }

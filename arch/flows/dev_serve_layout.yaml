@@ -1,0 +1,33 @@
+flows:
+  - id: dev-serve-layout
+    name: Live Dev Server & Layout Pinning Flow
+    summary: How file changes trigger hot reloads and dragged cards persist to .arch-layout.json
+    tags: [dev, layout, async]
+    steps:
+      - from: workspace_fs
+        to: see4spec.cli.watcher
+        label: Emit YAML or source change event
+        async: true
+        note: Watches arch/, docs, contracts, and source roots
+      - from: see4spec.cli.watcher
+        to: see4spec.cli.dev_server
+        label: Trigger debounced rebuild
+        async: true
+        note: Increments monotonic `/__reload` version counter
+      - from: architect
+        to: see4spec.cli.dev_server
+        label: Drag card & click Save Layout
+        note: Snaps coordinates to 8px grid without editing YAML
+      - from: see4spec.viewer
+        to: see4spec.cli
+        label: POST /__layout & poll /__reload
+        note: Persists scope overrides and reloads updated graph
+      - from: see4spec.cli.dev_server
+        to: workspace_fs
+        label: Write .arch-layout.json
+        note: Keeps layout coordinates separated from architecture YAML
+    specs:
+      - id: FLOW-SERVE-01
+        title: Live dev server serves reload versions and persists layout overrides over HTTP
+        kind: functional
+        text: "`see4spec serve` exposes `/`, `/embed.js`, `/__reload`, and `POST`/`DELETE /__layout` backed by `.arch-layout.json`."

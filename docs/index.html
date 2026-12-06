@@ -93,7 +93,7 @@
           <div class="sheet-bar">
             <div class="sheet-bar-left">
               <span class="sheet-file">docs/demo/index.html</span>
-              <span class="verify-pill" data-verify-pill>35/35 specs traced</span>
+              <span class="verify-pill" data-verify-pill>57/57 specs passed</span>
             </div>
             <div class="sheet-bar-right">
               <button
@@ -121,27 +121,27 @@
 
           <div class="sheet-ledger" aria-label="Compiled dogfooded graph metrics">
             <div class="ledger-cell">
-              <div class="ledger-value" data-stat="nodes">73</div>
+              <div class="ledger-value" data-stat="nodes">218</div>
               <div class="ledger-label">Compiled C4 and L4 nodes</div>
             </div>
             <div class="ledger-cell">
-              <div class="ledger-value" data-stat="specs">35 / 35</div>
-              <div class="ledger-label" data-stat-label="specs">Traced specs (100%)</div>
+              <div class="ledger-value" data-stat="specs">57 / 57</div>
+              <div class="ledger-label" data-stat-label="specs">CI specs passed (100%)</div>
             </div>
             <div class="ledger-cell">
-              <div class="ledger-value" data-stat="scopes">14</div>
+              <div class="ledger-value" data-stat="scopes">37</div>
               <div class="ledger-label">Pre-laid-out C4 scopes</div>
             </div>
             <div class="ledger-cell">
-              <div class="ledger-value" data-stat="bundle">~161 KB</div>
+              <div class="ledger-value" data-stat="bundle">~299 KB</div>
               <div class="ledger-label">Self-contained HTML bundle</div>
             </div>
           </div>
 
           <div class="sheet-hint-row">
             Live output compiled from <code class="inline-code">arch/index.yaml</code> in this repository.
-            Double-click any card to drill from L1 through L4, choose Flows to animate build steps,
-            press <kbd>⌘K</kbd> or <kbd>Ctrl+K</kbd> to jump to a spec ID, or click an edge to inspect OpenAPI contracts.
+            Double-click any card to drill from L1 through L4, choose Flows to animate 5 end-to-end journeys,
+            press <kbd>⌘K</kbd> or <kbd>Ctrl+K</kbd> to jump to a spec ID, or click an edge to inspect OpenAPI, AsyncAPI, and Markdown contracts.
           </div>
         </div>
       </div>
@@ -354,33 +354,35 @@
   <span class="tok-key">theme</span>:
     <span class="tok-key">default</span>: <span class="tok-str">dark</span> <span class="tok-comment"># dark | light | blueprint</span>
 <span class="tok-key">source</span>:
+  <span class="tok-key">l4_default</span>: <span class="tok-str">auto</span>
   <span class="tok-key">roots</span>:
     - <span class="tok-str">crates</span>
     - <span class="tok-str">viewer/src</span>
+    - <span class="tok-str">npm/see4spec</span>
+    - <span class="tok-str">scripts</span>
 <span class="tok-key">imports</span>:
+  - <span class="tok-str">./systems/external.yaml</span>
   - <span class="tok-str">./systems/platform.yaml</span>
+  - <span class="tok-str">./relations/integrations.yaml</span>
   - <span class="tok-str">./flows/build_pipeline.yaml</span></code></pre>
             </div>
 
             <div class="tab-panel" id="pipe-nodes" role="tabpanel" hidden>
-<pre class="code-block"><code><span class="tok-key">nodes</span>:
-  - <span class="tok-key">id</span>: <span class="tok-str">viewer</span>
-    <span class="tok-key">kind</span>: <span class="tok-str">container</span>
-    <span class="tok-key">shape</span>: <span class="tok-str">browser</span>
-    <span class="tok-key">name</span>: <span class="tok-str">Static Zero-Framework Viewer</span>
-    <span class="tok-key">tech</span>: [<span class="tok-str">TypeScript</span>, <span class="tok-str">Web Components</span>, <span class="tok-str">SVG</span>]
-    <span class="tok-key">uses</span>:
-      - <span class="tok-key">to</span>: <span class="tok-str">see4spec.cli</span>
-        <span class="tok-key">label</span>: <span class="tok-str">Saves .arch-layout.json &amp; polls live reload</span>
-        <span class="tok-key">protocol</span>: <span class="tok-str">HTTP/JSON</span>
-        <span class="tok-key">contract</span>:
-          <span class="tok-key">path</span>: <span class="tok-str">../contracts/serve-api.yaml</span>
-          <span class="tok-key">format</span>: <span class="tok-str">openapi</span>
+<pre class="code-block"><code><span class="tok-key">relations</span>:
+  - <span class="tok-key">id</span>: <span class="tok-str">rel-lsp-diagnostics</span>
+    <span class="tok-key">from</span>: <span class="tok-str">see4spec.lsp</span>
+    <span class="tok-key">to</span>: <span class="tok-str">see4spec.vscode</span>
+    <span class="tok-key">label</span>: <span class="tok-str">Streams live diagnostics &amp; status updates</span>
+    <span class="tok-key">protocol</span>: <span class="tok-str">LSP / JSON-RPC</span>
+    <span class="tok-key">async</span>: <span class="tok-kw">true</span>
+    <span class="tok-key">contract</span>:
+      <span class="tok-key">path</span>: <span class="tok-str">../contracts/lsp-events.yaml</span>
+      <span class="tok-key">format</span>: <span class="tok-str">asyncapi</span>
     <span class="tok-key">specs</span>:
-      - <span class="tok-key">id</span>: <span class="tok-str">CORE-DIFF-01</span>
-        <span class="tok-key">title</span>: <span class="tok-str">Compute deterministic graph diff across base and head snapshots</span>
+      - <span class="tok-key">id</span>: <span class="tok-str">EDGE-LSP-01</span>
+        <span class="tok-key">title</span>: <span class="tok-str">Stream live diagnostics and clear resolved errors</span>
         <span class="tok-key">spec_ref</span>:
-          <span class="tok-key">path</span>: <span class="tok-str">../specs/diff-contract.md#visual-pr-diff</span></code></pre>
+          <span class="tok-key">path</span>: <span class="tok-str">../specs/lsp-protocol.md#diagnostics-and-fixes</span></code></pre>
             </div>
 
             <div class="tab-panel" id="pipe-traces" role="tabpanel" hidden>

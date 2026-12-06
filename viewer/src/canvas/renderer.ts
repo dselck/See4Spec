@@ -26,7 +26,7 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
   return el;
 }
 
-function wrapText(text: string, maxChars: number, maxLines: number): string[] {
+export function wrapText(text: string, maxChars: number, maxLines: number): string[] {
   const words = text.trim().split(/\s+/);
   const lines: string[] = [];
   let line = "";
@@ -51,7 +51,7 @@ function wrapText(text: string, maxChars: number, maxLines: number): string[] {
   return lines;
 }
 
-function healthStatusClass(h: VerificationRollup): string {
+export function healthStatusClass(h: VerificationRollup): string {
   if (h.total === 0) return "none";
   if (h.failed > 0) return "failed";
   if (h.passed === h.total) return "passed";
@@ -59,7 +59,7 @@ function healthStatusClass(h: VerificationRollup): string {
   return "partial";
 }
 
-function healthLabel(h: VerificationRollup): string {
+export function healthLabel(h: VerificationRollup): string {
   if (h.total === 0) return "";
   if (h.failed > 0) return `${h.failed} fail · ${h.total}`;
   if (h.passed > 0) return `${h.passed}/${h.total} pass`;
@@ -67,7 +67,7 @@ function healthLabel(h: VerificationRollup): string {
   return `${traced}/${h.total} traced`;
 }
 
-function shapeIconPath(shape: NodeShape): string {
+export function shapeIconPath(shape: NodeShape): string {
   switch (shape) {
     case "person":
       return "M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4 0-7 2-7 4.5V20h14v-1.5c0-2.5-3-4.5-7-4.5z";
@@ -482,7 +482,7 @@ export function renderScopeCanvas(
   stage.append(edgesGroup, nodesGroup, edgeLabelsGroup);
 }
 
-function findNodeDiffStatus(
+export function findNodeDiffStatus(
   graph: CompiledGraph,
   node: GraphNode,
 ): { status: "added" | "modified" | "removed"; direct: boolean } | null {
@@ -741,7 +741,7 @@ function renderNodeCard(
 /**
  * Renders an orthogonal polyline with smooth rounded corners using quadratic Bezier `Q`.
  */
-function pointsToRoundedOrthogonalPath(points: Point[], radius: number): string {
+export function pointsToRoundedOrthogonalPath(points: Point[], radius: number): string {
   if (points.length === 0) return "";
   if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
   if (points.length === 2) {
@@ -784,7 +784,7 @@ function pointsToRoundedOrthogonalPath(points: Point[], radius: number): string 
   return parts.join(" ");
 }
 
-function isEdgeSelected(selection: Selection, edge: ScopeEdgeLayout): boolean {
+export function isEdgeSelected(selection: Selection, edge: ScopeEdgeLayout): boolean {
   if (!selection || selection.type !== "edge") return false;
   if (selection.id === edge.id) return true;
   if (selection.underlyingEdgeIds) {

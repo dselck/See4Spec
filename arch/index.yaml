@@ -3,13 +3,26 @@ version: "1"
 project:
   id: see4spec
   name: See4Spec Visual SDD Platform
-  description: Architecture-first visual specification compiler and zero-framework interactive explorer
+  description: Architecture-first visual specification compiler, Tree-sitter tracer, LSP/MCP server, and zero-framework interactive explorer
   theme:
     default: dark
+    tokens:
+      font-mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
 source:
+  l4_default: auto
   roots:
     - crates
     - viewer/src
+    - npm/see4spec
+    - scripts
+    - editors/vscode/src
+    - editors/vscode/test
 imports:
+  - ./systems/external.yaml
   - ./systems/platform.yaml
+  - ./relations/integrations.yaml
   - ./flows/build_pipeline.yaml
+  - ./flows/lsp_authoring.yaml
+  - ./flows/agent_sdd.yaml
+  - ./flows/dev_serve_layout.yaml
+  - ./flows/ci_pr_verification.yaml

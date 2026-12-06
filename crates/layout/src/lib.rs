@@ -231,4 +231,129 @@ mod tests {
             assert!(dx < 1e-6 || dy < 1e-6);
         }
     }
+
+    #[test]
+    fn lifting_handles_ghost_out_dedup_and_edge_merging() {
+        let mut g = demo_graph();
+        g.nodes.insert(
+            "ext_db".into(),
+            make_node("ext_db", None, NodeKind::Container, vec![]),
+        );
+        // Outbound from sys.b -> ext_db, and bidirectional actor <-> sys.a
+        g.edges.insert("e_out".into(), make_edge("e_out", "sys.b", "ext_db"));
+        g.edges.insert("e_back_ext".into(), make_edge("e_back_ext", "sys.a", "actor"));
+        // Two edges between actor -> sys.a with same protocol and distinct labels merge, async edge stays separate
+        let mut e1_b = make_edge("e1_b", "actor", "sys.a");
+        e1_b.label = "Second call".to_string();
+        g.edges.insert("e1_b".into(), e1_b);
+        let mut async_edge = make_edge("e_async", "actor", "sys.a");
+        async_edge.r#async = Some(true);
+        g.edges.insert("e_async".into(), async_edge);
+
+        let lifted = lifting::build_lifted_scope_graph(&g, "sys");
+        // `actor` appeared in both in/out and must deduplicate to GhostIn only
+        assert!(lifted.ghost_in_nodes.contains("actor"));
+        assert!(!lifted.ghost_out_nodes.contains("actor"));
+        assert!(lifted.ghost_out_nodes.contains("ext_db"));
+
+        let root_lifted = lifting::build_lifted_scope_graph(&g, "root");
+        let merged = root_lifted
+            .edges
+            .iter()
+            .find(|e| e.from == "actor" && e.to == "sys" && !e.r#async)
+            .unwrap();
+        assert_eq!(merged.underlying_edge_ids.len(), 2);
+        assert!(merged.merged_label().contains("(+1)"));
+        assert!(root_lifted
+            .edges
+            .iter()
+            .any(|e| e.from == "actor" && e.to == "sys" && e.r#async));
+    }
+
+    #[test]
+    fn sugiyama_handles_empty_scope_edgeless_grid_self_loop_and_same_col() {
+        let mut g = demo_graph();
+        // Empty children scope returns fallback bounds
+        let empty_scope = layout_scope(&g, "actor");
+        assert!(empty_scope.nodes.is_empty());
+        assert_eq!(empty_scope.bounds.width, 420.0);
+
+        // Edgeless grid (>3 nodes with zero internal edges)
+        let mut grid_nodes = BTreeMap::new();
+        grid_nodes.insert(
+            "bag".into(),
+            make_node("bag", None, NodeKind::Container, vec!["bag.1", "bag.2", "bag.3", "bag.4", "bag.5"]),
+        );
+        for i in 1..=5 {
+            let id = format!("bag.{i}");
+            grid_nodes.insert(id.clone(), make_node(&id, Some("bag"), NodeKind::Component, vec![]));
+        }
+        g.nodes.extend(grid_nodes);
+        let grid_layout = layout_scope(&g, "bag");
+        assert_eq!(grid_layout.nodes.len(), 5);
+        // Should pack into multiple columns rather than 1 tall stack
+        let distinct_xs: std::collections::BTreeSet<i64> =
+            grid_layout.nodes.iter().map(|n| n.x.round() as i64).collect();
+        assert!(distinct_xs.len() >= 2);
+
+        // Same-column edge and back-edge remain strictly orthogonal
+        g.nodes.insert("sys.d".into(), make_node("sys.d", Some("sys"), NodeKind::Container, vec![]));
+        if let Some(sys) = g.nodes.get_mut("sys") {
+            sys.children.push("sys.d".into());
+        }
+        g.edges.insert("e_bd".into(), make_edge("e_bd", "sys.b", "sys.d"));
+        g.edges.insert("e_cd".into(), make_edge("e_cd", "sys.c", "sys.d"));
+        let sys_layout = layout_scope(&g, "sys");
+        assert!(sys_layout.edges.iter().any(|e| e.from == "sys.c" && e.to == "sys.a"));
+        assert!(sys_layout.edges.iter().any(|e| e.from == "sys.c" && e.to == "sys.d"));
+        for edge in &sys_layout.edges {
+            for pair in edge.points.windows(2) {
+                let dx = (pair[0].x - pair[1].x).abs();
+                let dy = (pair[0].y - pair[1].y).abs();
+                assert!(dx < 1e-6 || dy < 1e-6);
+            }
+        }
+    }
+
+    #[test]
+    fn overrides_and_metrics_handle_errors_empty_save_and_wrapping() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("missing.json");
+        assert!(load_layout_overrides(&missing).unwrap().is_none());
+
+        let bad_ver = dir.path().join("bad_ver.json");
+        std::fs::write(&bad_ver, r#"{"v":2,"scopes":{}}"#).unwrap();
+        assert!(load_layout_overrides(&bad_ver).is_err());
+
+        let bad_json = dir.path().join("bad.json");
+        std::fs::write(&bad_json, "{").unwrap();
+        assert!(load_layout_overrides(&bad_json).is_err());
+
+        // Saving empty overrides removes existing file
+        let ovr_path = dir.path().join(".arch-layout.json");
+        let mut base = LayoutOverrides::default();
+        let mut incoming = LayoutOverrides::default();
+        let mut sc = ScopeLayoutOverride::default();
+        sc.nodes.insert("a".into(), NodePositionOverride { x: 16.0, y: 32.0 });
+        incoming.scopes.insert("root".into(), sc);
+        merge_scope_overrides(&mut base, incoming);
+        save_layout_overrides(&ovr_path, &base).unwrap();
+        assert!(ovr_path.exists());
+
+        let mut clear = LayoutOverrides::default();
+        clear.scopes.insert("root".into(), ScopeLayoutOverride::default());
+        merge_scope_overrides(&mut base, clear);
+        save_layout_overrides(&ovr_path, &base).unwrap();
+        assert!(!ovr_path.exists());
+
+        // Metrics sizing
+        let ghost = make_node("g", None, NodeKind::Actor, vec![]);
+        assert_eq!(metrics::measure_node(&ghost, ScopeNodeRole::GhostIn), (200.0, 78.0));
+        let mut long_node = make_node("long", None, NodeKind::Container, vec![]);
+        long_node.name = "Very Long Service Name That Wraps Across Two Lines".into();
+        long_node.summary = Some("Detailed summary that also wraps across multiple lines inside the card".into());
+        let (w, h) = metrics::measure_node(&long_node, ScopeNodeRole::Internal);
+        assert_eq!(w, 240.0);
+        assert!(h > 120.0);
+    }
 }

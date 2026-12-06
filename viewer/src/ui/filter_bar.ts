@@ -44,7 +44,7 @@ export function createFilterOverlay(cb: FilterBarCallbacks) {
 
       if (graph.facets.tags.length > 0) {
         const sec = section("Tags");
-        for (const tag of graph.facets.tags.slice(0, 12)) {
+        for (const tag of graph.facets.tags) {
           const chip = mkChip(
             `#${tag}`,
             state.filters.tags.includes(tag),

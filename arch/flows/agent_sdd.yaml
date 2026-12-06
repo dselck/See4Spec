@@ -1,0 +1,27 @@
+flows:
+  - id: agent-sdd
+    name: AI Coding Agent SDD Context Flow
+    summary: How AI coding agents query minimal N-hop slices, validate boundaries, and audit spec coverage
+    tags: [ai, mcp, automation]
+    steps:
+      - from: coding_agent
+        to: see4spec.mcp
+        label: Call MCP tools over stdio
+        note: Requests `list_nodes`, `get_context`, `search_specs`, or `validate_arch`
+      - from: see4spec.mcp
+        to: see4spec.core
+        label: Compile graph & slice N-hop context
+        note: Recompiles fresh YAML and extracts neighbors, contracts, and specs
+      - from: see4spec.mcp
+        to: see4spec.trace
+        label: Attach live @spec coverage
+        note: Includes test file/line locations and dangling tag checks
+      - from: coding_agent
+        to: see4spec.cli
+        label: Run context or check --strict
+        note: Verifies boundaries and trace links after code edits
+    specs:
+      - id: FLOW-AGENT-01
+        title: AI agent retrieves minimal N-hop context and validates boundaries cleanly
+        kind: functional
+        text: Agents can slice node/spec context via `see4spec context` and query live MCP tools with consistent compiled output.

@@ -367,4 +367,488 @@ nodes:
         // Collision check rejects renaming to an existing node
         assert!(out.symbols.plan_rename(&sys_def_hit, "user").is_err());
     }
+
+    #[test]
+    fn loader_reports_key_hints_scalar_list_syntax_missing_files_and_diamond_dag() {
+        let dir = tempdir().unwrap();
+        let idx = dir.path().join("index.yaml");
+        let shared = dir.path().join("shared.yaml");
+        let branch_a = dir.path().join("branch_a.yaml");
+        let branch_b = dir.path().join("branch_b.yaml");
+
+        // Diamond DAG: index -> branch_a -> shared, index -> branch_b -> shared (must NOT trigger E002)
+        fs::write(
+            &shared,
+            "nodes:\n  - id: db\n    kind: container\n    shape: database\n    name: DB\n",
+        )
+        .unwrap();
+        fs::write(&branch_a, "imports:\n  - ./shared.yaml\n").unwrap();
+        fs::write(&branch_b, "imports:\n  - ./shared.yaml\n").unwrap();
+        fs::write(
+            &idx,
+            r##"
+version: "1"
+project:
+  id: diamond
+  name: Diamond
+  theme:
+    default: blueprint
+    tokens:
+      accent: "#38bdf8"
+imports:
+  - ./branch_a.yaml
+  - ./branch_b.yaml
+"##,
+        )
+        .unwrap();
+
+        let loaded = loader::load_project(&idx).unwrap();
+        let out = validate::compile_project(&loaded, false);
+        assert!(out.diagnostics.is_empty());
+        assert_eq!(out.graph.meta.theme.default, ir::ThemeName::Blueprint);
+        assert_eq!(
+            out.graph
+                .meta
+                .theme
+                .tokens
+                .as_ref()
+                .and_then(|t| t.get("accent"))
+                .map(String::as_str),
+            Some("#38bdf8")
+        );
+        assert!(out.graph.nodes.contains_key("db"));
+
+        // Unknown key hints (alias + edit distance), scalar-for-list, and missing import in tolerant mode
+        let bad = dir.path().join("bad.yaml");
+        fs::write(
+            &bad,
+            r#"
+version: "1"
+project:
+  id: bad
+  name: Bad
+imports:
+  - ./missing_import.yaml
+nodes:
+  - id: svc
+    kind: container
+    name: Service
+    tech: Rust
+    sumary: Typo
+    uses:
+      - to: svc
+        label: Calls
+        via: HTTP
+"#,
+        )
+        .unwrap();
+
+        let tol = loader::load_project_tolerant(&bad, &std::collections::HashMap::new());
+        assert!(tol.project.is_some());
+        assert!(tol.diagnostics.iter().any(|d| d.code == "E001"));
+        assert!(tol
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "E000" && d.help.as_deref().unwrap_or("").contains("[Rust]")));
+        assert!(tol
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "E000" && d.help.as_deref().unwrap_or("").contains("`protocol`")));
+        assert!(tol
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "E000" && d.help.as_deref().unwrap_or("").contains("`summary`")));
+
+        // Missing entrypoint and YAML syntax error
+        let missing_err = loader::load_project(&dir.path().join("nope.yaml")).unwrap_err();
+        assert_eq!(missing_err[0].code, "E001");
+
+        let syntax_bad = dir.path().join("syntax.yaml");
+        fs::write(&syntax_bad, "version: [\nunclosed").unwrap();
+        let syntax_err = loader::load_project(&syntax_bad).unwrap_err();
+        assert_eq!(syntax_err[0].code, "E000");
+    }
+
+    // @spec CORE-COMP-01
+    #[test]
+    fn validator_enforces_enums_nesting_relations_rollups_and_manual_l4_nodes() {
+        let dir = tempdir().unwrap();
+        let idx = dir.path().join("index.yaml");
+        let adr = dir.path().join("adr.md");
+        fs::write(&adr, "# Edge ADR\nDetails here.\n").unwrap();
+        fs::write(
+            &idx,
+            r#"
+version: "1"
+project:
+  id: val
+  name: Validation Suite
+  theme:
+    default: neon
+source:
+  l4_default: bogus
+nodes:
+  - id: actor_parent
+    kind: actor
+    name: Actor
+    children:
+      - id: child
+        kind: container
+        name: Invalid Actor Child
+  - id: sys
+    kind: system
+    name: Platform
+    children:
+      - id: skipped_level
+        kind: component
+        name: Skipped Container
+  - id: ok_sys
+    kind: system
+    name: Good System
+    children:
+      - id: api
+        kind: container
+        shape: pyramid
+        l4: nope
+        name: API
+        children:
+          - id: handler
+            kind: component
+            name: Handler
+            specs:
+              - id: COMP-EMPTY
+                title: Empty Spec
+                kind: bogus_kind
+                status: bogus_status
+            children:
+              - id: fn_handle
+                kind: code
+                shape: hex
+                name: handle()
+                specs:
+                  - id: CODE-INV-01
+                    title: Manual L4 invariant
+                    kind: invariant
+                    text: Preserved code-level spec
+relations:
+  - id: explicit-rel
+    from: ok_sys.api
+    to: ok_sys.api.handler
+    label: Invokes
+    async: true
+    tags: [internal]
+    docs:
+      - ./adr.md
+      - ./missing-doc.md
+    specs:
+      - id: REL-SPEC-01
+        title: Edge contract spec
+        text: Must uphold contract
+  - id: explicit-rel
+    from: ok_sys.api
+    to: ok_sys.api.handler
+    label: Duplicate ID
+    contract:
+      path: ./missing-contract.yaml
+"#,
+        )
+        .unwrap();
+
+        let loaded = loader::load_project(&idx).unwrap();
+        let mut out = validate::compile_project(&loaded, false);
+        let codes: Vec<&str> = out.diagnostics.iter().map(|d| d.code).collect();
+        assert!(codes.contains(&"E006"));
+        assert!(codes.contains(&"E005"));
+        assert!(codes.contains(&"E003"));
+        assert!(codes.contains(&"E001"));
+        assert!(codes.contains(&"W002"));
+
+        // Manual L4 node and code-level spec preserved cleanly
+        let code_node = &out.graph.nodes["ok_sys.api.handler.fn_handle"];
+        assert_eq!(code_node.kind, ir::NodeKind::Code);
+        assert_eq!(code_node.auto_extracted, None);
+        assert_eq!(
+            out.graph.specs["CODE-INV-01"].level,
+            ir::SpecLevel::Code
+        );
+
+        // Top-level relation defaults spec kind to Contract
+        assert_eq!(
+            out.graph.specs["REL-SPEC-01"].kind,
+            ir::SpecKind::Contract
+        );
+        assert_eq!(out.graph.edges["explicit-rel"].r#async, Some(true));
+        assert_eq!(out.graph.edges["explicit-rel"].tags, vec!["internal"]);
+
+        // Test VerificationRollup precedence: Failed > Passed > Skipped > Linked > Untraced
+        out.graph.specs.get_mut("CODE-INV-01").unwrap().traces.push(ir::TestTrace {
+            file: "a.rs".into(),
+            line: 1,
+            symbol: "t1".into(),
+            language: "rust".into(),
+            result: Some(ir::TestTraceResult {
+                status: ir::TestResultStatus::Passed,
+                duration_ms: Some(1),
+                message: None,
+            }),
+        });
+        out.graph.specs.get_mut("COMP-EMPTY").unwrap().traces.push(ir::TestTrace {
+            file: "b.rs".into(),
+            line: 2,
+            symbol: "t2".into(),
+            language: "rust".into(),
+            result: Some(ir::TestTraceResult {
+                status: ir::TestResultStatus::Failed,
+                duration_ms: Some(2),
+                message: Some("boom".into()),
+            }),
+        });
+        ir::recompute_verification_rollups(&mut out.graph);
+        assert_eq!(
+            out.graph.specs["CODE-INV-01"].verify_state,
+            ir::VerifyState::Passed
+        );
+        assert_eq!(
+            out.graph.specs["COMP-EMPTY"].verify_state,
+            ir::VerifyState::Failed
+        );
+        assert_eq!(out.graph.nodes["ok_sys"].health.passed, 1);
+        assert_eq!(out.graph.nodes["ok_sys"].health.failed, 1);
+    }
+
+    // @spec CORE-SCH-01
+    #[test]
+    fn schema_export_produces_valid_arch_json_schema() {
+        let json_str = schema::export_json_schema().unwrap();
+        let val: serde_json::Value = serde_json::from_str(&json_str).unwrap();
+        assert!(val.get("$schema").is_some());
+        let props = val["properties"].as_object().unwrap();
+        for key in ["version", "project", "source", "imports", "nodes", "relations", "flows"] {
+            assert!(props.contains_key(key), "missing schema root key {key}");
+        }
+    }
+
+    #[test]
+    fn context_slicer_handles_edge_flow_multi_hop_and_missing_targets() {
+        let dir = tempdir().unwrap();
+        let idx = dir.path().join("index.yaml");
+        fs::write(
+            &idx,
+            r#"
+version: "1"
+project:
+  id: ctx
+  name: Context
+nodes:
+  - id: client
+    kind: actor
+    name: Client
+    uses:
+      - to: gw
+        label: Sends HTTP
+        specs:
+          - id: EDGE-CTX-1
+            title: Auth header required
+            criteria:
+              - Rejects missing bearer token
+  - id: gw
+    kind: container
+    name: Gateway
+    uses:
+      - to: db
+        label: Queries
+  - id: db
+    kind: container
+    shape: database
+    name: Database
+flows:
+  - id: req
+    name: Request Flow
+    steps:
+      - from: client
+        to: gw
+        label: Ingress
+      - from: gw
+        to: db
+        label: Lookup
+    specs:
+      - id: FLOW-CTX-1
+        title: End-to-end latency under 100ms
+        scenarios:
+          - name: Normal flow
+            given: [Warm cache]
+            when: Request arrives
+            then: [Responds in time]
+"#,
+        )
+        .unwrap();
+
+        let loaded = loader::load_project(&idx).unwrap();
+        let out = validate::compile_project(&loaded, true);
+        assert!(out.diagnostics.is_empty());
+
+        assert!(context::extract_context(&out.graph, "NO-SUCH-ID", 1).is_none());
+
+        // Edge spec slice
+        let edge_slice = context::extract_context(&out.graph, "EDGE-CTX-1", 0).unwrap();
+        assert_eq!(edge_slice.center_nodes.len(), 2);
+        let edge_md = context::render_context_markdown(&edge_slice);
+        assert!(edge_md.contains("EDGE-CTX-1"));
+        assert!(edge_md.contains("Rejects missing bearer token"));
+        assert!(edge_md.contains("none traced"));
+
+        // 2-hop slice from client reaches db; 0-hop does not
+        let hop0 = context::extract_context(&out.graph, "client", 0).unwrap();
+        assert!(hop0.neighbors.is_empty());
+        let hop2 = context::extract_context(&out.graph, "client", 2).unwrap();
+        assert!(hop2.neighbors.iter().any(|n| n.id == "db"));
+
+        // Flow spec slice
+        let flow_slice = context::extract_context(&out.graph, "FLOW-CTX-1", 0).unwrap();
+        let flow_md = context::render_context_markdown(&flow_slice);
+        assert!(flow_md.contains("Normal flow"));
+        assert!(flow_md.contains("GIVEN Warm cache"));
+    }
+
+    #[test]
+    fn diff_engine_covers_flows_removed_parents_and_empty_diff_markdown() {
+        let dir = tempdir().unwrap();
+        let base_idx = dir.path().join("base.yaml");
+        let head_idx = dir.path().join("head.yaml");
+
+        fs::write(
+            &base_idx,
+            r#"
+version: "1"
+project:
+  id: d
+  name: D
+nodes:
+  - id: a
+    kind: system
+    name: Sys A
+    children:
+      - id: c1
+        kind: container
+        name: Old C1
+  - id: b
+    kind: actor
+    name: Actor B
+    uses:
+      - to: a.c1
+        label: Calls
+flows:
+  - id: f_old
+    name: Old Flow
+    steps:
+      - from: b
+        to: a.c1
+        label: Step 1
+"#,
+        )
+        .unwrap();
+        fs::write(
+            &head_idx,
+            r#"
+version: "1"
+project:
+  id: d
+  name: D
+nodes:
+  - id: b
+    kind: actor
+    name: Actor B
+flows:
+  - id: f_new
+    name: New Flow
+"#,
+        )
+        .unwrap();
+
+        let base = validate::compile_project(&loader::load_project(&base_idx).unwrap(), false).graph;
+        let head = validate::compile_project(&loader::load_project(&head_idx).unwrap(), false).graph;
+
+        let (_merged_same, empty_summary) = diff::compute_graph_diff(&head, &head, "a", "b");
+        let empty_md = diff::render_diff_markdown(&empty_summary);
+        assert!(empty_md.contains("No architectural or specification changes detected."));
+
+        let (merged, summary) = diff::compute_graph_diff(&base, &head, "v1", "v2");
+        assert_eq!(summary.nodes["a"].status, ir::DiffStatus::Removed);
+        assert_eq!(summary.nodes["a.c1"].status, ir::DiffStatus::Removed);
+        assert!(merged.nodes["a"].children.contains(&"a.c1".to_string()));
+        assert_eq!(summary.edges["edge:b->a.c1"].status, ir::DiffStatus::Removed);
+        assert_eq!(summary.flows["f_old"].status, ir::DiffStatus::Removed);
+        assert_eq!(summary.flows["f_new"].status, ir::DiffStatus::Added);
+
+        let md = diff::render_diff_markdown(&summary);
+        assert!(md.contains("## Flows"));
+        assert!(md.contains("- REMOVED"));
+        assert!(md.contains("+ ADDED"));
+    }
+
+    #[test]
+    fn symbol_index_renames_specs_flows_children_and_rejects_invalid_renames() {
+        let dir = tempdir().unwrap();
+        let idx = dir.path().join("index.yaml");
+        fs::write(
+            &idx,
+            r#"
+version: "1"
+project:
+  id: s
+  name: S
+nodes:
+  - id: sys
+    kind: system
+    name: Sys
+    children:
+      - id: api
+        kind: container
+        name: API
+        specs:
+          - id: S-1
+            title: Spec 1
+            text: ok
+          - id: S-2
+            title: Spec 2
+            text: ok
+flows:
+  - id: f1
+    name: Flow 1
+    steps:
+      - from: sys
+        to: sys.api
+        label: Calls
+"#,
+        )
+        .unwrap();
+
+        let loaded = loader::load_project(&idx).unwrap();
+        let out = validate::compile_project(&loaded, false);
+
+        // Child rename accepts local suffix or matching parent prefix, rejects different parent
+        let child_hit = symbols::SymbolHit::NodeDef("sys.api".into());
+        let ok_local = out.symbols.plan_rename(&child_hit, "gateway").unwrap();
+        assert_eq!(ok_local.len(), 2); // def `api` -> `gateway` + flow ref `sys.api` -> `sys.gateway`
+        assert!(out.symbols.plan_rename(&child_hit, "other.gateway").is_err());
+        assert!(out.symbols.plan_rename(&child_hit, ".bad").is_err());
+
+        // Spec & Flow rename + collision checks
+        let spec_hit = symbols::SymbolHit::SpecDef("S-1".into());
+        assert_eq!(out.symbols.plan_rename(&spec_hit, "S-1-NEW").unwrap()[0].new_text, "S-1-NEW");
+        assert!(out.symbols.plan_rename(&spec_hit, "S-2").is_err());
+
+        let flow_hit = symbols::SymbolHit::FlowDef("f1".into());
+        assert_eq!(out.symbols.plan_rename(&flow_hit, "f2").unwrap()[0].new_text, "f2");
+
+        // FileRef rename unsupported
+        assert!(out
+            .symbols
+            .plan_rename(&symbols::SymbolHit::FileRef(idx.clone()), "x")
+            .is_err());
+
+        // references_for_node include_decl toggle
+        assert_eq!(out.symbols.references_for_node("sys.api", true).len(), 2);
+        assert_eq!(out.symbols.references_for_node("sys.api", false).len(), 1);
+    }
 }

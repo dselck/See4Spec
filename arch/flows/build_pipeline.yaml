@@ -24,6 +24,10 @@ flows:
         to: see4spec.bundle
         label: Emit index.html & embed.js
         note: Compiles docs and fuses CompiledGraph with static viewer runtime
+      - from: see4spec.bundle
+        to: github_pages
+        label: Publish demo & docs site
+        note: Stage static bundle, graph.json, and reference.json
       - from: architect
         to: see4spec.viewer
         label: Fly through scopes, filters & specs

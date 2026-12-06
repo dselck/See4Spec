@@ -1,0 +1,32 @@
+flows:
+  - id: lsp-authoring
+    name: Live IDE Authoring & @spec Bridge Flow
+    summary: How unsaved YAML and code edits flow through see4spec lsp to power diagnostics, completions, and renames
+    tags: [lsp, authoring, async]
+    steps:
+      - from: architect
+        to: see4spec.vscode
+        label: Edit arch YAML or @spec comments
+        note: Unsaved buffer changes stream immediately to the LanguageClient
+      - from: see4spec.vscode
+        to: see4spec.lsp
+        label: Send didChange & LSP requests
+        note: Passes in-memory overlays over stdio JSON-RPC
+      - from: see4spec.lsp
+        to: see4spec.core
+        label: Recompile overlays & SymbolIndex
+        note: Runs fault-tolerant YAML parsing and semantic validation
+      - from: see4spec.lsp
+        to: see4spec.trace
+        label: Scan code @spec & @spec-def tags
+        note: Tree-sitter resolves live code annotations without disk saves
+      - from: see4spec.lsp
+        to: see4spec.vscode
+        label: Stream diagnostics & status updates
+        async: true
+        note: Publishes token-accurate errors/warnings and updates status bar
+    specs:
+      - id: FLOW-LSP-01
+        title: Live LSP authoring loop recompiles overlays and clears diagnostics on fix
+        kind: functional
+        text: Unsaved YAML and source overlays trigger live `publishDiagnostics` notifications and recover cleanly once edits resolve the errors.
