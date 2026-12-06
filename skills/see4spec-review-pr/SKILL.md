@@ -1,6 +1,11 @@
 ---
 name: see4spec-review-pr
 description: Perform an architecture-first PR and branch diff review using See4Spec instead of manual Markdown change archiving. Make sure to use this skill whenever the user asks to review an architecture diff, compare two branches/directories with `see4spec diff`, finalize or prepare a feature branch for PR/merge, verify new components have accepted specs and `@spec` tests before merging, or generate a visual PR architecture & spec summary—even if they ask "can we merge this?" or "summarize what changed in the architecture between A and B".
+license: MIT
+compatibility: "Requires the see4spec CLI (npm install -g see4spec) or see4spec mcp."
+metadata:
+  author: dselck
+  homepage: https://dselck.github.io/See4Spec/
 ---
 
 # See4Spec PR & Architecture Diff Review

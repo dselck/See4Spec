@@ -1,6 +1,11 @@
 ---
 name: see4spec-onboard
 description: Reverse-engineer an existing brownfield codebase into a clean, validated See4Spec C4 architecture model (`arch/index.yaml`, systems, containers, components, flows, `source:` roots, and initial `@spec` test traces). Make sure to use this skill whenever the user wants to adopt See4Spec in an existing repository, run initial `see4spec init` modeling on existing code, generate initial C4 diagrams from source directories, or wire existing tests into See4Spec specifications—even if they just say "add See4Spec to this project" or "document this repo's architecture". Do not use for incrementally editing an already-modeled `arch/` repository (use `see4spec-author`).
+license: MIT
+compatibility: "Requires the see4spec CLI (npm install -g see4spec) or see4spec mcp."
+metadata:
+  author: dselck
+  homepage: https://dselck.github.io/See4Spec/
 ---
 
 # See4Spec Brownfield Onboarding

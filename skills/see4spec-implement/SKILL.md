@@ -1,6 +1,11 @@
 ---
 name: see4spec-implement
 description: Implement See4Spec specifications step-by-step in application code, wire verifiable `@spec <ID>` unit/integration tests, enforce C4 `uses:` and contract boundaries, and promote completed `draft` specs to `accepted`. Make sure to use this skill whenever the user asks to implement a spec ID, build a documented component, satisfy untraced specs, add `@spec` test annotations, or turn `draft` architecture specs into working tested code—even if they just say "build `CALC-DIV-01`" or "apply the spec for X". Do not use for writing new YAML specs from scratch (use `see4spec-author`) or pure PR review without editing code (use `see4spec-review-pr`).
+license: MIT
+compatibility: "Requires the see4spec CLI (npm install -g see4spec) or see4spec mcp."
+metadata:
+  author: dselck
+  homepage: https://dselck.github.io/See4Spec/
 ---
 
 # See4Spec Specification Implementation

@@ -272,11 +272,11 @@ jobs:
 
           mkdir -p release
           VSIX_OUT="$(pwd)/release/see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix"
-          ARGS=(--out "$VSIX_OUT")
+          ARGS=(--no-dependencies --out "$VSIX_OUT")
           if [[ "${{ needs.prepare.outputs.is_prerelease }}" == "true" ]]; then
             ARGS+=(--pre-release)
           fi
-          (cd editors/vscode && npx --yes @vscode/vsce package "${ARGS[@]}")
+          (cd editors/vscode && npx --yes @vscode/vsce ls --no-dependencies && npx --yes @vscode/vsce package "${ARGS[@]}")
 
       - uses: actions/upload-artifact@v6
         with:
@@ -334,7 +334,9 @@ jobs:
             - **Docker (`ghcr.io`, multi-arch `amd64`/`arm64`)**:
               - Scratch binary: `docker run --rm -v "$PWD:/workspace" ghcr.io/${{ needs.prepare.outputs.repo_lc }}:${{ needs.prepare.outputs.version }} check --strict --check-traces`
               - With `git` for `diff`: `docker run --rm -v "$PWD:/workspace" ghcr.io/${{ needs.prepare.outputs.repo_lc }}:${{ needs.prepare.outputs.version }}-git diff main HEAD --format html`
-            - **Standalone Binaries & VS Code VSIX**: Download your OS archive below (`.tar.gz`, `.zip`, or `.vsix`) and verify with `SHA256SUMS.txt`.
+            - **VS Code / Open VSX Extension**: `code --install-extension see4spec.see4spec-vscode` (or install `see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix` below)
+            - **AI Agent Skills (`skills.sh`)**: `npx skills add dselck/See4Spec`
+            - **Standalone Binaries**: Download your OS archive below (`.tar.gz` or `.zip`) and verify with `SHA256SUMS.txt`.
           files: release/*
 
   package-npm:
@@ -667,3 +669,80 @@ jobs:
 
           > Note: On the very first GHCR publish for this repo, set package visibility to **Public** once in GitHub **Packages -> Package settings -> Change visibility**.
           EOF
+
+  publish-vscode:
+    name: Publish VS Code Extension (Marketplace & Open VSX)
+    needs: [prepare, build-vscode]
+    if: needs.prepare.outputs.is_tag == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: release-vscode-vsix
+          path: release
+
+      - name: Initialize publish summary
+        run: |
+          {
+            echo "### VS Code Extension Publishing (\`see4spec.see4spec-vscode\`, \`${{ needs.prepare.outputs.tag }}\`)"
+            echo ""
+            echo "| Registry | Status |"
+            echo "|---|---|"
+          } > /tmp/vscode-publish-summary.md
+
+      - name: Publish to Visual Studio Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          VSIX="release/see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix"
+          ARGS=(--packagePath "$VSIX" --skip-duplicate)
+          if [[ "${{ needs.prepare.outputs.is_prerelease }}" == "true" ]]; then
+            ARGS+=(--pre-release)
+          fi
+          if [[ -n "${VSCE_PAT:-}" ]]; then
+            npx --yes @vscode/vsce publish "${ARGS[@]}"
+            echo "| Visual Studio Marketplace | Published via \`VSCE_PAT\` (\`see4spec.see4spec-vscode\`) |" >> /tmp/vscode-publish-summary.md
+          else
+            npx --yes @vscode/vsce publish --oidc "${ARGS[@]}"
+            echo "| Visual Studio Marketplace | Published via OIDC Trusted Publishing (\`see4spec.see4spec-vscode\`) |" >> /tmp/vscode-publish-summary.md
+          fi
+
+      - name: Publish to Open VSX Registry
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          OVSX_TRUSTED_PUBLISHING: ${{ vars.OVSX_TRUSTED_PUBLISHING }}
+        run: |
+          VSIX="release/see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix"
+          ARGS=("$VSIX" --skip-duplicate)
+          if [[ "${{ needs.prepare.outputs.is_prerelease }}" == "true" ]]; then
+            ARGS+=(--pre-release)
+          fi
+          if [[ -n "${OVSX_PAT:-}" ]]; then
+            npx --yes ovsx list see4spec >/dev/null 2>&1 || npx --yes ovsx create-namespace see4spec -p "$OVSX_PAT" || true
+            npx --yes ovsx publish "${ARGS[@]}" -p "$OVSX_PAT"
+            echo "| Open VSX Registry | Published via \`OVSX_PAT\` (\`see4spec.see4spec-vscode\`) |" >> /tmp/vscode-publish-summary.md
+          elif [[ "${OVSX_TRUSTED_PUBLISHING:-}" == "true" ]]; then
+            npx --yes ovsx publish --trusted-publishing "${ARGS[@]}"
+            echo "| Open VSX Registry | Published via OIDC Trusted Publishing (\`see4spec.see4spec-vscode\`) |" >> /tmp/vscode-publish-summary.md
+          else
+            echo "::notice::Neither OVSX_PAT secret nor OVSX_TRUSTED_PUBLISHING=true variable is configured; skipping Open VSX publish."
+            echo "| Open VSX Registry | Skipped (set \`OVSX_PAT\` secret or \`OVSX_TRUSTED_PUBLISHING=true\` variable) |" >> /tmp/vscode-publish-summary.md
+            exit 0
+          fi
+
+      - name: Summarize VS Code publishing
+        run: |
+          cat <<'EOF' >> /tmp/vscode-publish-summary.md
+
+          Trusted Publishing & Token configuration:
+          - **Visual Studio Marketplace**: Configure Trusted Publishing for `dselck/See4Spec`, workflow `release.yml` (no environment required, zero secret needed), or optionally set `VSCE_PAT`.
+          - **Open VSX**: Set secret `OVSX_PAT` (required for initial publish) or set repository variable `OVSX_TRUSTED_PUBLISHING=true` after configuring Trusted Publishers for `release.yml`.
+          EOF
+          cat /tmp/vscode-publish-summary.md >> "$GITHUB_STEP_SUMMARY"

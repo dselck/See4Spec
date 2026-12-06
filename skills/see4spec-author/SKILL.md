@@ -1,6 +1,11 @@
 ---
 name: see4spec-author
 description: Design and author See4Spec C4 architecture YAML files (`arch/index.yaml`, systems, containers, components, flows), edge contracts (OpenAPI/AsyncAPI), OpenSpec `spec_ref` links, `@spec-def` code blocks, and executable specifications. Make sure to use this skill whenever the user wants to write a spec, document a new service/component/feature in `arch/`, add relationships or flows, import OpenSpec Markdown specs, or fix `E000`-`E006` / `W001`-`W002` validation errors—even if they just say "let's spec out X" or "update the architecture diagram for Y". Do not use for reverse-engineering an unmodeled repo from scratch (use `see4spec-onboard`) or writing feature implementation code (use `see4spec-implement`).
+license: MIT
+compatibility: "Requires the see4spec CLI (npm install -g see4spec) or see4spec mcp."
+metadata:
+  author: dselck
+  homepage: https://dselck.github.io/See4Spec/
 ---
 
 # See4Spec Architecture & Spec Authoring

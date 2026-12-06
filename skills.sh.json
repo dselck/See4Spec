@@ -1,0 +1,24 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Architecture & Spec Design",
+      "description": "Onboard brownfield repos, analyze 1-2 hop blast radius, and author validated C4 YAML models, edge contracts, and specs.",
+      "skills": [
+        "see4spec-onboard",
+        "see4spec-explore",
+        "see4spec-author"
+      ]
+    },
+    {
+      "title": "Implementation & Verification",
+      "description": "Implement specs inside C4 boundaries with @spec test traces, audit semantic drift, and review PR architecture diffs.",
+      "skills": [
+        "see4spec-implement",
+        "see4spec-drift-audit",
+        "see4spec-review-pr"
+      ]
+    }
+  ]
+}

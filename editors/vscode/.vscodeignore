@@ -1,8 +1,9 @@
 .vscode/**
 src/**
 test/**
+node_modules/**
 tsconfig.json
+package-lock.json
+.vscodeignore
 **/*.map
 **/*.ts
-.gitignore
-node_modules/.cache/**

@@ -440,7 +440,10 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
               <li><strong>Code lenses, inlay hints, and quick fixes</strong> for untraced specs and schema completions.</li>
               <li><strong>Cross-file rename</strong> updating YAML definitions, references, and <code class="inline-code">@spec</code> source comments together.</li>
             </ul>
-<pre class="code-block"><code><span class="tok-comment"># Helix (.helix/languages.toml) or editors/vscode</span>
+<pre class="code-block"><code><span class="tok-comment"># VS Code Marketplace &amp; Open VSX (Cursor, Windsurf, Antigravity)</span>
+<span class="tok-cmd">code</span> --install-extension see4spec.see4spec-vscode
+
+<span class="tok-comment"># Or point Helix (.helix/languages.toml) / Neovim to stdio LSP</span>
 [language-server.see4spec]
 <span class="tok-key">command</span> = <span class="tok-str">"see4spec"</span>
 <span class="tok-key">args</span> = [<span class="tok-str">"lsp"</span>, <span class="tok-str">"--entry"</span>, <span class="tok-str">"arch/index.yaml"</span>]</code></pre>
@@ -456,8 +459,11 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
               <code class="inline-code">see4spec context</code> or the five live MCP tools
               (<code class="inline-code">list_nodes</code>, <code class="inline-code">get_context</code>,
               <code class="inline-code">search_specs</code>, <code class="inline-code">get_trace_coverage</code>,
-              <code class="inline-code">validate_arch</code>), paired with six SDD workflow skills:
+              <code class="inline-code">validate_arch</code>), paired with six SDD workflow skills on
+              <a href="https://skills.sh/dselck/See4Spec" target="_blank" rel="noopener noreferrer">skills.sh</a>:
             </p>
+<pre class="code-block"><code><span class="tok-comment"># Install all 6 SDD workflow skills for Claude Code, Cursor, Codex &amp; Antigravity</span>
+<span class="tok-cmd">npx</span> skills add dselck/See4Spec</code></pre>
             <table class="skill-table" aria-label="Included See4Spec agent skills">
               <thead>
                 <tr>
@@ -509,9 +515,9 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
         <div class="cli-section-head">
           <h2 class="section-title">Install and CLI reference</h2>
           <p class="section-lead">
-            Install via npm, download standalone macOS/Linux/Windows binaries or the VS Code <code class="inline-code">.vsix</code>
-            from GitHub Releases, pull multi-arch images from <code class="inline-code">ghcr.io/dselck/see4spec</code>,
-            or build from source with Cargo.
+            Install via npm, download standalone macOS/Linux/Windows binaries, add the VS Code / Open VSX extension
+            or <code class="inline-code">skills.sh</code> agent pack, pull multi-arch images from
+            <code class="inline-code">ghcr.io/dselck/see4spec</code>, or build from source with Cargo.
           </p>
         </div>
 
@@ -521,6 +527,7 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
               <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab-target="qs-npm">Install via npm</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="qs-binaries">Prebuilt binaries</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="qs-docker">Docker (GHCR)</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="qs-editor-skills">VS Code &amp; Skills</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="qs-source">Build from source</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="qs-pages">GitHub Pages</button>
             </div>
@@ -565,6 +572,21 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
 <span class="tok-comment"># Or build locally from Dockerfile</span>
 <span class="tok-cmd">docker</span> build -t see4spec .
 <span class="tok-cmd">docker</span> build --target runtime-git -t see4spec:git .</code></pre>
+          </div>
+
+          <div class="tab-panel" id="qs-editor-skills" role="tabpanel" hidden>
+<pre class="code-block"><code><span class="tok-comment"># 1. Install VS Code / Open VSX extension (VS Code, Cursor, Windsurf, Antigravity)</span>
+<span class="tok-cmd">code</span> --install-extension see4spec.see4spec-vscode
+
+<span class="tok-comment"># Or install the bundled .vsix directly from GitHub Releases</span>
+<span class="tok-cmd">code</span> --install-extension see4spec-vscode-v0.1.0.vsix
+
+<span class="tok-comment"># 2. Install the 6 AI agent workflow skills via skills.sh</span>
+<span class="tok-cmd">npx</span> skills add dselck/See4Spec --list
+<span class="tok-cmd">npx</span> skills add dselck/See4Spec
+
+<span class="tok-comment"># 3. Register MCP stdio server in your agent config</span>
+<span class="tok-cmd">see4spec</span> mcp --entry arch/index.yaml</code></pre>
           </div>
 
           <div class="tab-panel" id="qs-source" role="tabpanel" hidden>

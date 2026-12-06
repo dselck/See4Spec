@@ -168,8 +168,14 @@ fn healthcheck_returns_200() {
 
 ## Editor LSP & AI Agent Tooling
 
-### VS Code Extension
-Install `see4spec-vscode-<tag>.vsix` directly from [GitHub Releases](https://github.com/dselck/See4Spec/releases) (`code --install-extension see4spec-vscode-v0.1.0.vsix`), or see [`editors/vscode/README.md`](editors/vscode/README.md) to build from source.
+### VS Code & Open VSX Extension
+Install **`see4spec.see4spec-vscode`** directly from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=see4spec.see4spec-vscode) or [Open VSX Registry](https://open-vsx.org/extension/see4spec/see4spec-vscode) (for Cursor, Windsurf, VSCodium, and Antigravity):
+
+```bash
+code --install-extension see4spec.see4spec-vscode
+```
+
+Or download `see4spec-vscode-<tag>.vsix` from [GitHub Releases](https://github.com/dselck/See4Spec/releases) (`code --install-extension see4spec-vscode-v0.1.0.vsix`), or see [`editors/vscode/README.md`](editors/vscode/README.md) to bundle from source.
 
 ### Neovim / Helix / Generic Stdio LSP
 Point your editor's YAML filetype to `see4spec lsp --entry arch/index.yaml`:
@@ -187,10 +193,21 @@ language-servers = ["see4spec"]
 
 LSP features: live unsaved-buffer diagnostics, go-to-definition (nodes & external `imports:`/`docs:`/`contract:`/`spec_ref:` files), find-references, Markdown hover with live `@spec` trace links, field completion (`to:`, `from:`, `kind:`, `shape:`, `l4:`), and cross-file rename (updates both YAML definitions/references and `@spec <ID>` source comments).
 
-### AI Coding Agents (MCP & Agent Skills)
+### AI Coding Agents (MCP & Agent Skills via `skills.sh`)
 Register `see4spec mcp --entry arch/index.yaml` as a stdio MCP server.
 
-Install any of the 6 workflow skills under `skills/` (modeled cleanly across the full SDD lifecycle):
+Install all 6 SDD workflow skills cleanly across Claude Code, Cursor, Codex, Antigravity, Gemini CLI, and OpenCode via [`skills.sh`](https://skills.sh/dselck/See4Spec) (`skills.sh.json` + `skills/*/SKILL.md`):
+
+```bash
+# Preview available skills
+npx skills add dselck/See4Spec --list
+
+# Install all 6 See4Spec workflow skills
+npx skills add dselck/See4Spec
+
+# Or install a single skill
+npx skills add dselck/See4Spec --skill see4spec-explore
+```
 
 | Skill | Lifecycle Role | Purpose |
 |---|---|---|
@@ -237,7 +254,7 @@ Both GitHub Pages hosting modes are supported out of the box:
 
 ---
 
-## Releasing (GitHub Releases, Workflow Artifacts, npm & GHCR)
+## Releasing (GitHub Releases, Workflow Artifacts, npm, GHCR, VS Code & `skills.sh`)
 
 [`.github/workflows/release.yml`](.github/workflows/release.yml) builds all distribution artifacts from a single tag or manual `workflow_dispatch` dry-run:
 
@@ -247,21 +264,27 @@ Both GitHub Pages hosting modes are supported out of the box:
 | **GitHub Releases** | `see4spec-<tag>-{x86_64,aarch64}-unknown-linux-musl.tar.gz`, `see4spec-<tag>-{aarch64,x86_64}-apple-darwin.tar.gz`, `see4spec-<tag>-x86_64-pc-windows-msvc.zip`, `see4spec-vscode-<tag>.vsix`, `SHA256SUMS.txt` | `v*` tags |
 | **npm Registry** | Stages `see4spec-{linux-x64,linux-arm64,darwin-arm64,darwin-x64,win32-x64}` + `see4spec` via `npm stage publish --provenance` | `v*` tags |
 | **GHCR (`ghcr.io/dselck/see4spec`)** | Multi-arch (`linux/amd64`, `linux/arm64`) `runtime` (`FROM scratch` -> `latest`, `X.Y.Z`, `X.Y`, `vX.Y.Z`) and `runtime-git` (`git`, `X.Y.Z-git`, `X.Y-git`, `vX.Y.Z-git`) with SBOM + SLSA provenance | `v*` tags |
+| **VS Code Marketplace & Open VSX** | Publishes `see4spec-vscode-<tag>.vsix` (`see4spec.see4spec-vscode`) via Marketplace OIDC (`vsce publish --oidc` / `VSCE_PAT`) & Open VSX (`OVSX_PAT` / `OVSX_TRUSTED_PUBLISHING`) | `v*` tags |
+| **`skills.sh` (`dselck/See4Spec`)** | GitHub-native indexing of `skills.sh.json` + all 6 `skills/*/SKILL.md` specs (zero secrets or workflow jobs required) | Push to `main` + `npx skills add` |
 
 ### Pre-Release Checklist (Before Tagging)
 
 1. **Ensure version parity:** Confirm `[workspace.package].version` in [`Cargo.toml`](Cargo.toml) matches the tag you plan to push (for example `0.1.0` for `v0.1.0`); the `prepare` job rejects mismatched tags.
-2. **Configure `NPM_TOKEN`:** Add a granular npm access token with **Read and write (stage only)** permission in GitHub **Settings → Secrets and variables → Actions → `NPM_TOKEN`**.
+2. **Configure publishing credentials & Trusted Publishing:**
+   - `NPM_TOKEN` *(required secret)*: Granular npm access token with **Read and write (stage only)** permission in GitHub **Settings → Secrets and variables → Actions**.
+   - **Visual Studio Marketplace (OIDC Trusted Publishing — zero secret needed):** On [Visual Studio Marketplace Management](https://marketplace.visualstudio.com/manage), configure Trusted Publishing for publisher `see4spec` with repository owner `dselck`, repository `See4Spec`, workflow filename `release.yml`, and empty environment (runs `vsce publish --oidc`, with optional `VSCE_PAT` fallback if set).
+   - **Open VSX (`OVSX_PAT` / Trusted Publishing):** Claim namespace `see4spec` on [open-vsx.org](https://open-vsx.org/). Set secret `OVSX_PAT` for the initial publish, or set repository variable `OVSX_TRUSTED_PUBLISHING=true` after adding a Trusted Publisher for `release.yml` (skips gracefully if neither is configured).
 3. **Optional dry-run without publishing:** Run **Actions → Release → Run workflow** (`workflow_dispatch`) to compile, smoke-test, and download `release-artifacts` and `npm-tarballs` before cutting a tag.
 4. **Tag and push:**
    ```bash
    git tag -a v0.1.0 -m "v0.1.0"
    git push origin v0.1.0
    ```
-   Prerelease tags (e.g. `v0.2.0-rc.1`) automatically mark the GitHub Release + `.vsix` as prerelease, stage npm packages under `next` instead of `latest`, and omit `:latest` / `:git` Docker tags.
-5. **Post-publish steps (first release only / 2FA):**
+   Prerelease tags (e.g. `v0.2.0-rc.1`) automatically mark the GitHub Release + Visual Studio Marketplace upload (`--pre-release`) as prerelease, stage npm packages under `next` instead of `latest`, and omit `:latest` / `:git` Docker tags.
+5. **Post-publish steps (first release only / 2FA & indexing):**
    - **npm 2FA approval:** Approve the 5 platform packages *before* `see4spec` via **npmjs.com → Staged Packages** (or `npm stage list` / `npm stage approve <stage-id>`). Once all 6 packages exist on npm, you can enable **Trusted Publishing (OIDC)** per package.
    - **Make GHCR package public:** The first push to `ghcr.io/dselck/see4spec` uses `GITHUB_TOKEN` automatically and defaults to **private** visibility. Flip it to **Public** once under GitHub **Profile/Packages → `see4spec` → Package settings → Change visibility → Public** (or via CLI):
      ```bash
      gh api --method PATCH /users/dselck/packages/container/see4spec/visibility -f visibility=public
      ```
+   - **Seed `skills.sh` indexing:** Run `npx skills add dselck/See4Spec` once with default telemetry enabled so `skills.sh` indexes `https://skills.sh/dselck/See4Spec` immediately.

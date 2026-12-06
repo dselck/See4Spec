@@ -14,7 +14,21 @@ describe("VS Code extension manifest and snippets", () => {
     );
 
     assert.equal(pkg.name, "see4spec-vscode");
+    assert.equal(pkg.publisher, "see4spec");
+    assert.equal(pkg.main, "./out/extension.js");
+    assert.equal(pkg.icon, "icon.png");
     assert.ok(pkg.activationEvents.includes("workspaceContains:**/arch/index.yaml"));
+
+    const iconBuf = fs.readFileSync(path.join(EXT_DIR, "icon.png"));
+    assert.deepEqual(
+      [...iconBuf.subarray(0, 8)],
+      [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+      "editors/vscode/icon.png must be a valid PNG",
+    );
+    assert.ok(
+      fs.existsSync(path.join(EXT_DIR, "CHANGELOG.md")),
+      "editors/vscode/CHANGELOG.md must exist",
+    );
 
     const commandIds = new Set(pkg.contributes.commands.map((c) => c.command));
     for (const req of [

@@ -5,10 +5,16 @@
   "version": "0.1.0",
   "publisher": "see4spec",
   "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://dselck.github.io/See4Spec/",
   "repository": {
     "type": "git",
     "url": "https://github.com/dselck/See4Spec.git"
   },
+  "bugs": {
+    "url": "https://github.com/dselck/See4Spec/issues"
+  },
+  "qna": "https://github.com/dselck/See4Spec/issues",
   "keywords": [
     "see4spec",
     "c4",
@@ -156,9 +162,11 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
-    "package": "npx @vscode/vsce package"
+    "typecheck": "tsc --noEmit",
+    "bundle": "esbuild ./src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --minify",
+    "compile": "npm run typecheck && npm run bundle",
+    "watch": "esbuild ./src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --watch",
+    "package": "npx --yes @vscode/vsce package --no-dependencies"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
@@ -166,6 +174,7 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.2",
     "typescript": "^5.7.2"
   }
 }

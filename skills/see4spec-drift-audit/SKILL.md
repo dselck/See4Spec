@@ -1,6 +1,11 @@
 ---
 name: see4spec-drift-audit
 description: Audit bidirectional semantic drift between See4Spec architectural YAML specifications and linked code tests or implementations without lockfile hashes. Make sure to use this skill whenever the user asks whether specs and tests have drifted out of sync, checks spec coverage or untraced specs, asks if code matches the architecture diagram, edits `arch/**/*.yaml` specs and wants test alignment verified, investigates weakened test assertions or dangling `@spec` annotations, or audits a feature branch before merge. Do not use for authoring brand-new C4 architecture specs from scratch (use `see4spec-author`) or pure PR diff summaries without inspecting test code (use `see4spec-review-pr`).
+license: MIT
+compatibility: "Requires the see4spec CLI (npm install -g see4spec) or see4spec mcp."
+metadata:
+  author: dselck
+  homepage: https://dselck.github.io/See4Spec/
 ---
 
 # See4Spec Drift Audit

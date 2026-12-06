@@ -4,6 +4,7 @@
 import io
 import json
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -104,6 +105,53 @@ not a test summary line
                 stage_npm_packages.stage_platform_package("darwin-arm64", "1.2.3", bins_dir, out_dir)
             with self.assertRaises(FileNotFoundError):
                 stage_npm_packages.stage_platform_package("darwin-x64", "1.2.3", bins_dir, out_dir)
+
+    def test_skills_sh_manifest_and_skill_frontmatters_are_valid(self) -> None:
+        repo_root = SCRIPTS_DIR.parent
+        manifest = json.loads((repo_root / "skills.sh.json").read_text(encoding="utf-8"))
+        self.assertTrue(manifest.get("$schema", "").startswith("https://skills.sh/schemas/"))
+
+        grouped: list[str] = []
+        for group in manifest.get("groupings", []):
+            self.assertTrue(group.get("title"))
+            grouped.extend(group.get("skills", []))
+        self.assertEqual(len(grouped), len(set(grouped)), "Duplicate skill in skills.sh.json")
+
+        skill_dirs = sorted(p for p in (repo_root / "skills").iterdir() if p.is_dir())
+        self.assertEqual(set(grouped), {p.name for p in skill_dirs})
+
+        name_re = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+        ref_link_re = re.compile(r"\]\((references/[^)#]+)\)")
+        for skill_dir in skill_dirs:
+            skill_md = skill_dir / "SKILL.md"
+            self.assertTrue(skill_md.is_file(), f"Missing SKILL.md in {skill_dir}")
+            text = skill_md.read_text(encoding="utf-8")
+            m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+            self.assertIsNotNone(m, f"Missing YAML frontmatter in {skill_md}")
+            fm_lines = m.group(1).splitlines()
+            body = m.group(2)
+
+            fm: dict[str, str] = {}
+            for line in fm_lines:
+                if line.startswith(" ") or line.startswith("\t") or ":" not in line:
+                    continue
+                k, v = line.split(":", 1)
+                fm[k.strip()] = v.strip().strip('"')
+
+            self.assertEqual(fm.get("name"), skill_dir.name)
+            self.assertLessEqual(len(fm["name"]), 64)
+            self.assertRegex(fm["name"], name_re)
+            self.assertTrue(fm.get("description"))
+            self.assertLessEqual(len(fm["description"]), 1024)
+            self.assertEqual(fm.get("license"), "MIT")
+            self.assertTrue(fm.get("compatibility"))
+            self.assertLessEqual(len(fm["compatibility"]), 500)
+
+            for rel_ref in ref_link_re.findall(body):
+                self.assertTrue(
+                    (skill_dir / rel_ref).is_file(),
+                    f"Broken skill reference `{rel_ref}` in {skill_md}",
+                )
 
 
 if __name__ == "__main__":

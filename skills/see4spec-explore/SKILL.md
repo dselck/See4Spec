@@ -1,6 +1,11 @@
 ---
 name: see4spec-explore
 description: Act as an architectural thinking partner using See4Spec before writing code or YAML. Make sure to use this skill whenever the user wants to explore design options, understand how components connect, check 1-hop or 2-hop blast radius, locate existing specs or test coverage for a subsystem, or evaluate where a new feature or cache/queue/service fits cleanly without breaking C4 boundaries. Do not edit files in this mode—if the user already decided what to build and asks to write YAML/specs, use `see4spec-author`; if they ask to write code/tests, use `see4spec-implement`.
+license: MIT
+compatibility: "Requires the see4spec CLI (npm install -g see4spec) or see4spec mcp."
+metadata:
+  author: dselck
+  homepage: https://dselck.github.io/See4Spec/
 ---
 
 # See4Spec Architecture Exploration

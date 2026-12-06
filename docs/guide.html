@@ -92,7 +92,7 @@
       <div class="docs-nav-group">
         <div class="docs-nav-title">Usage guide</div>
         <ul class="docs-nav-list">
-          <li><a href="#install">Installation (npm, Binaries, Docker, Cargo)</a></li>
+          <li><a href="#install">Installation (npm, Binaries, Docker, VS Code, Skills)</a></li>
           <li><a href="#workflow">How See4Spec is used</a></li>
           <li><a href="#lsp-agents">LSP, MCP, and agent skills</a></li>
           <li><a href="#embedding">Embedding and GitHub Pages</a></li>
@@ -247,13 +247,32 @@
 <pre class="code-block"><code><span class="tok-cmd">pnpm</span> --dir viewer install &amp;&amp; pnpm --dir viewer run build
 <span class="tok-cmd">cargo</span> install --path crates/cli --locked</code></pre>
 
-        <h3>VS Code extension</h3>
+        <h3>VS Code &amp; Open VSX extension</h3>
         <p>
-          Install <code class="inline-code">see4spec-vscode-&lt;tag&gt;.vsix</code> from GitHub Releases
-          (<code class="inline-code">code --install-extension see4spec-vscode-v0.1.0.vsix</code>), or compile locally
-          from <code class="inline-code">editors/vscode/</code>. Ensure <code class="inline-code">see4spec</code>
-          is on <code class="inline-code">PATH</code> (or configure <code class="inline-code">see4spec.binaryPath</code>).
+          Install <code class="inline-code">see4spec.see4spec-vscode</code> from the
+          <a href="https://marketplace.visualstudio.com/items?itemName=see4spec.see4spec-vscode" target="_blank" rel="noopener noreferrer">Visual Studio Marketplace</a>
+          or <a href="https://open-vsx.org/extension/see4spec/see4spec-vscode" target="_blank" rel="noopener noreferrer">Open VSX Registry</a>
+          (for Cursor, Windsurf, VSCodium, and Antigravity), download <code class="inline-code">see4spec-vscode-&lt;tag&gt;.vsix</code>
+          from GitHub Releases, or compile locally from <code class="inline-code">editors/vscode/</code>.
+          Ensure <code class="inline-code">see4spec</code> is on <code class="inline-code">PATH</code>
+          (or configure <code class="inline-code">see4spec.binaryPath</code>).
         </p>
+<pre class="code-block"><code><span class="tok-comment"># Marketplace / Open VSX</span>
+<span class="tok-cmd">code</span> --install-extension see4spec.see4spec-vscode
+
+<span class="tok-comment"># Or offline .vsix bundle from GitHub Releases</span>
+<span class="tok-cmd">code</span> --install-extension see4spec-vscode-v0.1.0.vsix</code></pre>
+
+        <h3>AI agent skills (<code class="inline-code">skills.sh</code>)</h3>
+        <p>
+          All 6 SDD workflow skills live under <code class="inline-code">skills/*/SKILL.md</code>
+          and are grouped in <code class="inline-code">skills.sh.json</code> for discovery via
+          <a href="https://skills.sh/dselck/See4Spec" target="_blank" rel="noopener noreferrer">skills.sh</a>
+          across Claude Code, Cursor, Codex, Antigravity, Gemini CLI, and OpenCode:
+        </p>
+<pre class="code-block"><code><span class="tok-cmd">npx</span> skills add dselck/See4Spec --list
+<span class="tok-cmd">npx</span> skills add dselck/See4Spec
+<span class="tok-cmd">npx</span> skills add dselck/See4Spec --skill see4spec-explore</code></pre>
       </section>
 
       <section class="docs-section" id="workflow">
@@ -332,7 +351,8 @@
       <section class="docs-section" id="lsp-agents">
         <h2>LSP, MCP server, and AI coding agents</h2>
         <p>
-          Point your editor to <code class="inline-code">see4spec lsp --entry arch/index.yaml</code> for
+          Install the editor extension with <code class="inline-code">code --install-extension see4spec.see4spec-vscode</code>,
+          or point any editor to <code class="inline-code">see4spec lsp --entry arch/index.yaml</code> for
           live unsaved-buffer diagnostics, go-to-definition, references, Markdown hover with live
           <code class="inline-code">@spec</code> trace locations, inlay hints, code lenses, quick fixes, and
           cross-file rename across YAML and code comments.
@@ -340,7 +360,8 @@
         <p>
           For coding agents, register <code class="inline-code">see4spec mcp --entry arch/index.yaml</code>
           or run <code class="inline-code">see4spec context &lt;NODE_OR_SPEC_ID&gt;</code> in the terminal,
-          and pair with the six SDD skills under <code class="inline-code">skills/</code>
+          and install the six SDD skills from <code class="inline-code">skills/</code> via
+          <code class="inline-code">npx skills add dselck/See4Spec</code>
           (<code class="inline-code">see4spec-explore</code>, <code class="inline-code">see4spec-author</code>,
           <code class="inline-code">see4spec-implement</code>, <code class="inline-code">see4spec-drift-audit</code>,
           <code class="inline-code">see4spec-review-pr</code>, and <code class="inline-code">see4spec-onboard</code>).
