@@ -5,8 +5,15 @@ pub mod spec_import;
 
 pub use l4::extract_l4_nodes;
 pub use results::ingest_results;
-pub use scanner::{scan_traces, DanglingSpecRef, TraceScanReport};
-pub use spec_import::{hydrate_and_import_specs, list_markdown_headings, MarkdownHeading};
+pub use scanner::{
+    extract_code_spec_tags, extract_source_comments, is_supported_source_ext, scan_traces,
+    scan_traces_with_overlays, CodeSpecTag, CodeSpecTagKind, DanglingSpecRef, SourceCommentSpan,
+    TraceScanReport,
+};
+pub use spec_import::{
+    find_owning_node_for_path, hydrate_and_import_specs, hydrate_and_import_specs_with_overlays,
+    list_markdown_headings, MarkdownHeading,
+};
 
 #[cfg(test)]
 mod tests {
@@ -364,5 +371,84 @@ pub fn retry() {}
             code_spec.scenarios.as_ref().unwrap()[0].then,
             vec!["caps attempts at 3"]
         );
+    }
+
+    // @spec LSP-CODE-01
+    #[test]
+    fn extracts_code_comments_tags_columns_and_scans_live_overlays() {
+        use std::collections::HashMap;
+
+        let dir = tempdir().unwrap();
+        let src_dir = dir.path().join("src");
+        fs::create_dir_all(&src_dir).unwrap();
+
+        let rs_file = src_dir.join("app.rs");
+        let rs_disk = r#"
+fn dummy() {
+    let literal = "@spec SPEC-OK";
+    // foo@spec SPEC-OK should be ignored by boundary check
+    let not_tag = "email@spec SPEC-OK";
+}
+
+/* multi-line — non-ASCII prefix
+   // äö @spec SPEC-OK
+*/
+#[test]
+fn check_multi() {}
+"#;
+        fs::write(&rs_file, rs_disk).unwrap();
+
+        let comments = extract_source_comments(rs_disk, "rs");
+        assert_eq!(comments.len(), 2);
+
+        let tags = extract_code_spec_tags(rs_disk, "rs");
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].kind, CodeSpecTagKind::Trace);
+        assert_eq!(tags[0].spec_id, "SPEC-OK");
+        assert_eq!(tags[0].line0, 8);
+        // Line 8: trace tag starts at char 9, SPEC-OK starts at char 15
+        assert_eq!(tags[0].tag_start_col0, 9);
+        assert_eq!(tags[0].id_start_col0, 15);
+        assert_eq!(tags[0].id_end_col0, 22);
+        assert_eq!(tags[0].symbol.as_deref(), Some("check_multi"));
+
+        // Overlay overrides disk contents for live trace scanning & @spec-def hydration
+        let canon_rs = fs::canonicalize(&rs_file).unwrap();
+        let mut overlays = HashMap::new();
+        overlays.insert(
+            canon_rs.clone(),
+            r#"
+/// @spec-def LIVE-01: Live overlay spec
+/// GIVEN unsaved buffer
+pub fn live_fn() {}
+
+// @spec LIVE-01
+// @spec MISSING-99
+#[test]
+fn check_live() {}
+"#
+            .to_string(),
+        );
+
+        let mut g = graph_with_spec("SPEC-OK");
+        g.nodes.get_mut("n1").unwrap().source = Some(vec!["src".into()]);
+
+        let imported = hydrate_and_import_specs_with_overlays(
+            &mut g,
+            std::slice::from_ref(&src_dir),
+            dir.path(),
+            &overlays,
+        );
+        assert!(imported >= 1);
+        assert!(g.specs.contains_key("LIVE-01"));
+
+        let report =
+            scan_traces_with_overlays(&mut g, &[src_dir], dir.path(), &overlays);
+        assert_eq!(report.traces_linked, 1);
+        assert_eq!(g.specs["LIVE-01"].traces.len(), 1);
+        assert_eq!(report.dangling.len(), 1);
+        assert_eq!(report.dangling[0].spec_id, "MISSING-99");
+        assert_eq!(report.dangling[0].line, 7);
+        assert_eq!(report.dangling[0].col, 10); // `MISSING-99` starts at 1-based col 10
     }
 }

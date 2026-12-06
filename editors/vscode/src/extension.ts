@@ -17,6 +17,7 @@ interface See4SpecSettings {
   warnUntracedAccepted: boolean;
   codeLens: boolean;
   inlayHints: boolean;
+  codeAnnotations: boolean;
   results: string[];
 }
 
@@ -33,6 +34,7 @@ function readSettings(folder: vscode.WorkspaceFolder): See4SpecSettings {
     warnUntracedAccepted: cfg.get<boolean>("warnUntracedAccepted", true),
     codeLens: cfg.get<boolean>("codeLens", true),
     inlayHints: cfg.get<boolean>("inlayHints", true),
+    codeAnnotations: cfg.get<boolean>("codeAnnotations", true),
     results,
   };
 }
@@ -106,6 +108,7 @@ async function startLanguageServer(
       { scheme: "file", language: "typescript" },
       { scheme: "file", language: "typescriptreact" },
       { scheme: "file", language: "javascript" },
+      { scheme: "file", language: "javascriptreact" },
       { scheme: "file", language: "python" },
       { scheme: "file", language: "go" },
     ],
@@ -113,7 +116,7 @@ async function startLanguageServer(
     synchronize: {
       configurationSection: "see4spec",
       fileEvents: vscode.workspace.createFileSystemWatcher(
-        "**/*.{yaml,yml,md,rs,ts,tsx,js,py,go}",
+        "**/*.{yaml,yml,md,rs,ts,tsx,js,jsx,py,go}",
       ),
     },
   };
@@ -161,19 +164,31 @@ export async function activate(
   );
   context.subscriptions.push(restartCmd);
 
+  const openAtLocation = async (
+    uriStr: string,
+    line0: number,
+    char0 = 0,
+  ): Promise<void> => {
+    if (!uriStr) return;
+    const uri = vscode.Uri.parse(uriStr);
+    const doc = await vscode.workspace.openTextDocument(uri);
+    const pos = new vscode.Position(Math.max(0, line0), Math.max(0, char0));
+    await vscode.window.showTextDocument(doc, {
+      selection: new vscode.Range(pos, pos),
+    });
+  };
+
   const openTestCmd = vscode.commands.registerCommand(
     "see4spec.openTestLocation",
-    async (uriStr: string, line0: number, char0 = 0) => {
-      if (!uriStr) return;
-      const uri = vscode.Uri.parse(uriStr);
-      const doc = await vscode.workspace.openTextDocument(uri);
-      const pos = new vscode.Position(Math.max(0, line0), Math.max(0, char0));
-      await vscode.window.showTextDocument(doc, {
-        selection: new vscode.Range(pos, pos),
-      });
-    },
+    openAtLocation,
   );
   context.subscriptions.push(openTestCmd);
+
+  const openLocationCmd = vscode.commands.registerCommand(
+    "see4spec.openLocation",
+    openAtLocation,
+  );
+  context.subscriptions.push(openLocationCmd);
 
   const showRefsCmd = vscode.commands.registerCommand(
     "see4spec.showReferences",

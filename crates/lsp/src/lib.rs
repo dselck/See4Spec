@@ -1,4 +1,5 @@
 pub mod actions;
+pub mod code_spec;
 pub mod completion;
 pub mod diagnostics;
 pub mod inlay;
@@ -9,11 +10,14 @@ pub mod semantic_tokens;
 pub mod symbols_nav;
 pub mod yaml_ctx;
 
-use see4spec_core::ir::{CompiledGraph, NodeKind, VerifyState};
+use see4spec_core::ir::{CompiledGraph, NodeKind, SpecKind, SpecStatus, VerifyState};
 use see4spec_core::loader::load_project_tolerant;
-use see4spec_core::symbols::{FileRefKind, SymbolHit, SymbolIndex, SymbolSpan, TextEditPlan};
+use see4spec_core::symbols::{FileRefKind, SymbolHit, SymbolIndex, SymbolSpan};
 use see4spec_core::validate::compile_project;
-use see4spec_trace::{hydrate_and_import_specs, ingest_results, list_markdown_headings, scan_traces};
+use see4spec_trace::{
+    hydrate_and_import_specs_with_overlays, ingest_results, is_supported_source_ext,
+    list_markdown_headings, scan_traces_with_overlays,
+};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -31,6 +35,7 @@ pub struct LspConfig {
     pub warn_untraced_accepted: bool,
     pub code_lens: bool,
     pub inlay_hints: bool,
+    pub code_annotations: bool,
 }
 
 impl LspConfig {
@@ -44,6 +49,7 @@ impl LspConfig {
             warn_untraced_accepted: true,
             code_lens: true,
             inlay_hints: true,
+            code_annotations: true,
         }
     }
 }
@@ -52,6 +58,7 @@ struct CompiledSnapshot {
     graph: CompiledGraph,
     symbols: SymbolIndex,
     watched_paths: Vec<PathBuf>,
+    source_roots: Vec<PathBuf>,
     workspace_root: PathBuf,
 }
 
@@ -167,7 +174,7 @@ impl LspServer {
                                 "full": true
                             },
                             "completionProvider": {
-                                "triggerCharacters": [":", " ", ".", "/", "#", "-", "["]
+                                "triggerCharacters": [":", " ", ".", "/", "#", "-", "[", "@"]
                             },
                             "codeActionProvider": {
                                 "codeActionKinds": ["quickfix"]
@@ -311,6 +318,9 @@ impl LspServer {
         if let Some(v) = settings.get("inlayHints").and_then(|v| v.as_bool()) {
             self.config.inlay_hints = v;
         }
+        if let Some(v) = settings.get("codeAnnotations").and_then(|v| v.as_bool()) {
+            self.config.code_annotations = v;
+        }
         if let Some(arr) = settings.get("results").and_then(|v| v.as_array()) {
             let root = self.resolve_workspace_root();
             self.config.results = arr
@@ -352,6 +362,27 @@ impl LspServer {
         })
     }
 
+    fn is_source_code(&self, path: &Path) -> bool {
+        let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
+            return false;
+        };
+        if !is_supported_source_ext(ext) {
+            return false;
+        }
+        let canon = canon_or_keep(path);
+        let ws_root = self
+            .last_valid
+            .as_ref()
+            .map(|s| s.workspace_root.clone())
+            .unwrap_or_else(|| self.resolve_workspace_root());
+        if canon.starts_with(&ws_root) {
+            return true;
+        }
+        self.last_valid
+            .as_ref()
+            .is_some_and(|s| s.source_roots.iter().any(|r| canon.starts_with(r)))
+    }
+
     fn resolve_workspace_root(&self) -> PathBuf {
         let entry_abs = canon_or_keep(&self.config.entry);
         let root = entry_abs
@@ -387,8 +418,18 @@ impl LspServer {
                     .collect()
             };
 
-            hydrate_and_import_specs(&mut compiled.graph, &roots, &workspace_root);
-            let trace_report = scan_traces(&mut compiled.graph, &roots, &workspace_root);
+            hydrate_and_import_specs_with_overlays(
+                &mut compiled.graph,
+                &roots,
+                &workspace_root,
+                &self.overlays,
+            );
+            let trace_report = scan_traces_with_overlays(
+                &mut compiled.graph,
+                &roots,
+                &workspace_root,
+                &self.overlays,
+            );
             if !self.config.results.is_empty() {
                 let _ = ingest_results(&mut compiled.graph, &self.config.results);
             }
@@ -427,6 +468,7 @@ impl LspServer {
                 graph: compiled.graph,
                 symbols: compiled.symbols,
                 watched_paths: compiled.watched_paths,
+                source_roots: roots,
                 workspace_root,
             });
         }
@@ -486,6 +528,23 @@ impl LspServer {
         let Some(snap) = self.last_valid.as_ref() else {
             return Value::Null;
         };
+        if self.config.code_annotations {
+            if let Some((path, line0, char0)) = extract_doc_position(params) {
+                if self.is_source_code(&path) {
+                    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+                    let text = self.read_doc_text(&path);
+                    return code_spec::provide_code_definition(
+                        &snap.graph,
+                        &snap.symbols,
+                        &text,
+                        ext,
+                        line0,
+                        char0,
+                        path_to_uri,
+                    );
+                }
+            }
+        }
         let Some((hit, _)) = self.lookup_symbol(params) else {
             return Value::Null;
         };
@@ -578,14 +637,39 @@ impl LspServer {
         let Some(snap) = self.last_valid.as_ref() else {
             return json!([]);
         };
-        let Some((hit, _)) = self.lookup_symbol(params) else {
-            return json!([]);
-        };
         let include_decl = params
             .get("context")
             .and_then(|c| c.get("includeDeclaration"))
             .and_then(|v| v.as_bool())
             .unwrap_or(true);
+
+        if self.config.code_annotations {
+            if let Some((path, line0, char0)) = extract_doc_position(params) {
+                if self.is_source_code(&path) {
+                    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+                    let text = self.read_doc_text(&path);
+                    let Some(tag) = code_spec::tag_at_position(&text, ext, line0, char0) else {
+                        return json!([]);
+                    };
+                    if !snap.graph.specs.contains_key(&tag.spec_id) {
+                        return json!([]);
+                    }
+                    return Value::Array(code_spec::collect_spec_references(
+                        &snap.graph,
+                        &snap.symbols,
+                        &tag.spec_id,
+                        include_decl,
+                        &snap.workspace_root,
+                        &self.overlays,
+                        path_to_uri,
+                    ));
+                }
+            }
+        }
+
+        let Some((hit, _)) = self.lookup_symbol(params) else {
+            return json!([]);
+        };
 
         let mut locs: Vec<LspLocation> = Vec::new();
         match hit {
@@ -595,30 +679,15 @@ impl LspServer {
                 }
             }
             SymbolHit::SpecDef(id) => {
-                if include_decl {
-                    if let Some(sp) = snap.symbols.spec_defs.get(&id) {
-                        locs.push(span_to_location(sp));
-                    }
-                }
-                if let Some(spec) = snap.graph.specs.get(&id) {
-                    for tr in &spec.traces {
-                        let abs = snap.workspace_root.join(&tr.file);
-                        let line0 = tr.line.saturating_sub(1);
-                        locs.push(LspLocation {
-                            uri: path_to_uri(&canon_or_keep(&abs)),
-                            range: LspRange {
-                                start: LspPosition {
-                                    line: line0,
-                                    character: 0,
-                                },
-                                end: LspPosition {
-                                    line: line0,
-                                    character: 0,
-                                },
-                            },
-                        });
-                    }
-                }
+                return Value::Array(code_spec::collect_spec_references(
+                    &snap.graph,
+                    &snap.symbols,
+                    &id,
+                    include_decl,
+                    &snap.workspace_root,
+                    &self.overlays,
+                    path_to_uri,
+                ));
             }
             SymbolHit::FlowDef(id) => {
                 if include_decl {
@@ -634,6 +703,25 @@ impl LspServer {
     }
 
     fn handle_hover(&self, params: &Value) -> Value {
+        if self.config.code_annotations {
+            if let (Some(snap), Some((path, line0, char0))) =
+                (self.last_valid.as_ref(), extract_doc_position(params))
+            {
+                if self.is_source_code(&path) {
+                    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+                    let text = self.read_doc_text(&path);
+                    return code_spec::provide_code_hover(
+                        &snap.graph,
+                        &text,
+                        ext,
+                        line0,
+                        char0,
+                        render_spec_hover,
+                    );
+                }
+            }
+        }
+
         if let Some((hit, span)) = self.lookup_symbol(params) {
             if let Some(snap) = self.last_valid.as_ref() {
                 let md = match hit {
@@ -666,13 +754,7 @@ impl LspServer {
         if !self.is_arch_yaml(&path) {
             return Value::Null;
         }
-        let key = canon_or_keep(&path);
-        let text = self
-            .overlays
-            .get(&key)
-            .cloned()
-            .or_else(|| fs::read_to_string(&key).ok())
-            .unwrap_or_default();
+        let text = self.read_doc_text(&path);
         hover_schema_at_cursor(&text, line0, char0).unwrap_or(Value::Null)
     }
 
@@ -680,17 +762,18 @@ impl LspServer {
         let Some((path, line0, char0)) = extract_doc_position(params) else {
             return json!([]);
         };
+        if self.config.code_annotations && self.is_source_code(&path) {
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let text = self.read_doc_text(&path);
+            let graph = self.last_valid.as_ref().map(|s| &s.graph);
+            return code_spec::provide_code_completions(graph, &text, ext, line0, char0);
+        }
         if !self.is_arch_yaml(&path) {
             return json!([]);
         }
 
         let key = canon_or_keep(&path);
-        let text = self
-            .overlays
-            .get(&key)
-            .cloned()
-            .or_else(|| fs::read_to_string(&key).ok())
-            .unwrap_or_default();
+        let text = self.read_doc_text(&key);
         let workspace_root = self
             .last_valid
             .as_ref()
@@ -704,10 +787,16 @@ impl LspServer {
     fn handle_code_action(&self, params: &Value) -> Value {
         let graph = self.last_valid.as_ref().map(|s| &s.graph);
         let symbols = self.last_valid.as_ref().map(|s| &s.symbols);
+        let ws_root = self
+            .last_valid
+            .as_ref()
+            .map(|s| s.workspace_root.clone())
+            .unwrap_or_else(|| self.resolve_workspace_root());
         actions::provide_code_actions(
             graph,
             symbols,
             &self.overlays,
+            Some(ws_root.as_path()),
             params,
             uri_to_path,
             path_to_uri,
@@ -799,6 +888,19 @@ impl LspServer {
         let Some(path) = uri_to_path(uri) else {
             return json!([]);
         };
+        if self.config.code_annotations && self.is_source_code(&path) {
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let text = self.read_doc_text(&path);
+            return code_spec::provide_code_lenses_for_source(
+                &snap.graph,
+                &snap.symbols,
+                &path,
+                &text,
+                ext,
+                &snap.workspace_root,
+                path_to_uri,
+            );
+        }
         if !self.is_arch_yaml(&path) {
             return json!([]);
         }
@@ -828,9 +930,6 @@ impl LspServer {
         let Some(path) = uri_to_path(uri) else {
             return json!([]);
         };
-        if !self.is_arch_yaml(&path) {
-            return json!([]);
-        }
         let start_line0 = params
             .get("range")
             .and_then(|r| r.get("start"))
@@ -843,6 +942,20 @@ impl LspServer {
             .and_then(|e| e.get("line"))
             .and_then(|l| l.as_u64())
             .unwrap_or(usize::MAX as u64) as usize;
+        if self.config.code_annotations && self.is_source_code(&path) {
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let text = self.read_doc_text(&path);
+            return code_spec::provide_inlay_hints_for_source(
+                &snap.graph,
+                &text,
+                ext,
+                start_line0,
+                end_line0,
+            );
+        }
+        if !self.is_arch_yaml(&path) {
+            return json!([]);
+        }
         inlay::provide_inlay_hints(&snap.graph, &snap.symbols, &path, start_line0, end_line0)
     }
 
@@ -867,25 +980,46 @@ impl LspServer {
     }
 
     fn handle_prepare_rename(&self, params: &Value) -> Value {
-        let Some((hit, span)) = self.lookup_symbol(params) else {
-            return Value::Null;
-        };
-        let placeholder = match hit {
-            SymbolHit::NodeDef(id) => {
-                // Use raw_id as the default editable token at cursor if available
-                self.last_valid
+        if let Some((hit, span)) = self.lookup_symbol(params) {
+            let placeholder = match hit {
+                SymbolHit::NodeDef(id) => self
+                    .last_valid
                     .as_ref()
                     .and_then(|s| s.symbols.node_defs.get(&id))
                     .map(|d| d.raw_id.clone())
-                    .unwrap_or(id)
+                    .unwrap_or(id),
+                SymbolHit::NodeRef(id) | SymbolHit::SpecDef(id) | SymbolHit::FlowDef(id) => id,
+                SymbolHit::FileRef(_) => return Value::Null,
+            };
+            return json!({
+                "range": span_to_range(&span),
+                "placeholder": placeholder,
+            });
+        }
+
+        if self.config.code_annotations {
+            if let (Some(snap), Some((path, line0, char0))) =
+                (self.last_valid.as_ref(), extract_doc_position(params))
+            {
+                if self.is_source_code(&path) {
+                    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+                    let text = self.read_doc_text(&path);
+                    if let Some(tag) = code_spec::tag_at_position(&text, ext, line0, char0) {
+                        if snap.graph.specs.contains_key(&tag.spec_id) {
+                            return json!({
+                                "range": {
+                                    "start": { "line": tag.line0, "character": tag.id_start_col0 },
+                                    "end": { "line": tag.line0, "character": tag.id_end_col0 },
+                                },
+                                "placeholder": tag.spec_id,
+                            });
+                        }
+                    }
+                }
             }
-            SymbolHit::NodeRef(id) | SymbolHit::SpecDef(id) | SymbolHit::FlowDef(id) => id,
-            SymbolHit::FileRef(_) => return Value::Null,
-        };
-        json!({
-            "range": span_to_range(&span),
-            "placeholder": placeholder,
-        })
+        }
+
+        Value::Null
     }
 
     fn handle_rename(&self, params: &Value) -> Result<Value, String> {
@@ -897,39 +1031,44 @@ impl LspServer {
             .get("newName")
             .and_then(|v| v.as_str())
             .ok_or_else(|| "Missing `newName`".to_string())?;
-        let (hit, _) = self
-            .lookup_symbol(params)
-            .ok_or_else(|| "No renameable symbol under cursor".to_string())?;
 
-        let mut edits = snap.symbols.plan_rename(&hit, new_name)?;
-
-        // When renaming a Spec ID, also rename `@spec <OLD_ID>` annotations in traced code files
-        if let SymbolHit::SpecDef(ref old_spec_id) = hit {
-            let trimmed_new = new_name.trim();
-            if let Some(spec) = snap.graph.specs.get(old_spec_id) {
-                let mut seen_code_locs: HashSet<(PathBuf, usize, usize)> = HashSet::new();
-                for tr in &spec.traces {
-                    let abs_file = canon_or_keep(&snap.workspace_root.join(&tr.file));
-                    if let Ok(src) = fs::read_to_string(&abs_file) {
-                        if let Some(line_text) = src.lines().nth(tr.line.saturating_sub(1)) {
-                            for col1 in find_spec_tag_cols_in_line(line_text, old_spec_id) {
-                                if seen_code_locs.insert((abs_file.clone(), tr.line, col1)) {
-                                    edits.push(TextEditPlan {
-                                        span: SymbolSpan {
-                                            file: abs_file.clone(),
-                                            line: tr.line,
-                                            col: col1,
-                                            len: old_spec_id.chars().count(),
-                                        },
-                                        new_text: trimmed_new.to_string(),
-                                    });
-                                }
-                            }
-                        }
-                    }
-                }
+        let edits = if let Some((hit, _)) = self.lookup_symbol(params) {
+            if let SymbolHit::SpecDef(ref old_spec_id) = hit {
+                code_spec::plan_spec_rename(
+                    &snap.graph,
+                    &snap.symbols,
+                    old_spec_id,
+                    new_name,
+                    &snap.workspace_root,
+                    &self.overlays,
+                )?
+            } else {
+                snap.symbols.plan_rename(&hit, new_name)?
             }
-        }
+        } else if self.config.code_annotations {
+            let (path, line0, char0) = extract_doc_position(params)
+                .ok_or_else(|| "No renameable symbol under cursor".to_string())?;
+            if !self.is_source_code(&path) {
+                return Err("No renameable symbol under cursor".to_string());
+            }
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let text = self.read_doc_text(&path);
+            let tag = code_spec::tag_at_position(&text, ext, line0, char0)
+                .ok_or_else(|| "No renameable symbol under cursor".to_string())?;
+            if !snap.graph.specs.contains_key(&tag.spec_id) {
+                return Err(format!("Unknown spec `{}` cannot be renamed", tag.spec_id));
+            }
+            code_spec::plan_spec_rename(
+                &snap.graph,
+                &snap.symbols,
+                &tag.spec_id,
+                new_name,
+                &snap.workspace_root,
+                &self.overlays,
+            )?
+        } else {
+            return Err("No renameable symbol under cursor".to_string());
+        };
 
         let mut changes: BTreeMap<String, Vec<LspTextEdit>> = BTreeMap::new();
         for e in edits {
@@ -1012,15 +1151,49 @@ fn render_node_hover(graph: &CompiledGraph, id: &str) -> Option<String> {
     Some(out)
 }
 
+fn spec_kind_label(k: SpecKind) -> &'static str {
+    match k {
+        SpecKind::Functional => "functional",
+        SpecKind::Invariant => "invariant",
+        SpecKind::Contract => "contract",
+        SpecKind::Security => "security",
+        SpecKind::Nfr => "nfr",
+    }
+}
+
+fn spec_status_label(st: SpecStatus) -> &'static str {
+    match st {
+        SpecStatus::Draft => "draft",
+        SpecStatus::Accepted => "accepted",
+        SpecStatus::Deprecated => "deprecated",
+    }
+}
+
 fn render_spec_hover(graph: &CompiledGraph, id: &str) -> Option<String> {
     let s = graph.specs.get(id)?;
     let mut out = format!("### `{}` — {}\n\n", s.id, s.title);
+    let target_desc = graph
+        .nodes
+        .get(&s.target.id)
+        .map(|n| format!("`{}` ({})", s.target.id, n.name))
+        .unwrap_or_else(|| format!("`{}`", s.target.id));
     out.push_str(&format!(
-        "- **Verify State:** `{}`\n- **Target:** `{}` (`{:?}`)\n",
+        "- **Status:** `{}` · **Kind:** `{}`\n- **Verify State:** `{}`\n- **Target:** {} (`{:?}`)\n",
+        spec_status_label(s.status),
+        spec_kind_label(s.kind),
         verify_label(s.verify_state),
-        s.target.id,
+        target_desc,
         s.level
     ));
+    if let Some(sr) = &s.source_ref {
+        if let Some(line) = sr.line {
+            out.push_str(&format!("- **Source Ref:** `{}:{}`\n", sr.path, line));
+        } else if let Some(sec) = &sr.section {
+            out.push_str(&format!("- **Source Ref:** `{}#{}`\n", sr.path, sec));
+        } else {
+            out.push_str(&format!("- **Source Ref:** `{}`\n", sr.path));
+        }
+    }
     if let Some(txt) = &s.text {
         out.push_str(&format!("\n{txt}\n"));
     }
@@ -1028,6 +1201,22 @@ fn render_spec_hover(graph: &CompiledGraph, id: &str) -> Option<String> {
         out.push_str("\n**Criteria:**\n");
         for c in crit {
             out.push_str(&format!("- {c}\n"));
+        }
+    }
+    if let Some(scenarios) = &s.scenarios {
+        for sc in scenarios {
+            out.push_str(&format!("\n#### Scenario: {}\n", sc.name));
+            if let Some(given) = &sc.given {
+                for g in given {
+                    out.push_str(&format!("- **GIVEN** {g}\n"));
+                }
+            }
+            if let Some(when) = &sc.when {
+                out.push_str(&format!("- **WHEN** {when}\n"));
+            }
+            for th in &sc.then {
+                out.push_str(&format!("- **THEN** {th}\n"));
+            }
         }
     }
     if !s.traces.is_empty() {
@@ -1192,7 +1381,15 @@ fn extract_doc_position(params: &Value) -> Option<(PathBuf, usize, usize)> {
 }
 
 fn canon_or_keep(path: &Path) -> PathBuf {
-    fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    if let Ok(c) = fs::canonicalize(path) {
+        return c;
+    }
+    if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
+        if let Ok(cp) = fs::canonicalize(parent) {
+            return cp.join(name);
+        }
+    }
+    path.to_path_buf()
 }
 
 pub fn path_to_uri(path: &Path) -> String {
@@ -2346,5 +2543,439 @@ nodes:
         // 20 & 21: Config toggles suppress CodeLens & InlayHints
         assert!(resp(20)["result"].as_array().unwrap().is_empty());
         assert!(resp(21)["result"].as_array().unwrap().is_empty());
+    }
+
+    // @spec LSP-CODE-01
+    #[test]
+    fn provides_bidirectional_code_spec_navigation_completion_hover_rename_lenses_hints_and_live_overlays() {
+        let dir = tempdir().unwrap();
+        let arch = dir.path().join("arch");
+        let src = dir.path().join("src");
+        fs::create_dir_all(&arch).unwrap();
+        fs::create_dir_all(&src).unwrap();
+
+        let entry = arch.join("index.yaml");
+        let sys = arch.join("systems.yaml");
+        let rs_file = src.join("api.rs");
+        let py_file = src.join("test_api.py");
+        let ts_file = src.join("api.test.ts");
+
+        let index_src = r#"version: "1"
+project:
+  id: demo
+  name: Demo
+source:
+  roots:
+    - ../src
+imports:
+  - ./systems.yaml
+nodes:
+  - id: user
+    kind: actor
+    name: User
+    uses:
+      - to: plat.api
+        label: Calls API
+"#;
+        let sys_src = r#"nodes:
+  - id: plat
+    kind: system
+    name: Platform
+    children:
+      - id: api
+        kind: container
+        name: API Service
+        source:
+          - src
+        specs:
+          - id: DEMO-01
+            title: Enforce API token expiry
+            kind: security
+            status: accepted
+            text: Expired bearer tokens return 401
+            scenarios:
+              - name: Expired JWT
+                given:
+                  - a bearer token older than 1 hour
+                when: client requests GET /v1/orders
+                then:
+                  - returns HTTP 401
+          - id: DEMO-TODO
+            title: Implement idempotency key header
+            kind: functional
+            status: accepted
+            text: Reject duplicate writes
+"#;
+        let rs_src = [
+            "pub fn sample() { let s = \"@spec DEMO-01\"; let _ = s; }",
+            "/// @spec-def CODE-01: Local code rate limiter",
+            "/// KIND: invariant",
+            "/// GIVEN active client window",
+            "/// WHEN requests exceed limit",
+            "/// THEN returns HTTP 429",
+            "pub fn rate_limit() {}",
+            "// @spec DEMO-01",
+            "// @spec CODE-01",
+            "#[test]",
+            "fn tests_api_spec() {}",
+        ]
+        .join("\n");
+
+        let py_src = "# @spec DEMO-01\ndef test_py_token():\n    assert True\n";
+        let ts_src = "// @spec DEMO-01\nit(\"checks ts token\", () => {});\n";
+
+        fs::write(&entry, index_src).unwrap();
+        fs::write(&sys, sys_src).unwrap();
+        fs::write(&rs_file, &rs_src).unwrap();
+        fs::write(&py_file, py_src).unwrap();
+        fs::write(&ts_file, ts_src).unwrap();
+
+        let sys_uri = path_to_uri(&canon_or_keep(&sys));
+        let rs_uri = path_to_uri(&canon_or_keep(&rs_file));
+        let py_uri = path_to_uri(&canon_or_keep(&py_file));
+        let ts_uri = path_to_uri(&canon_or_keep(&ts_file));
+
+        let mut input = Vec::new();
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {} })));
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "method": "initialized", "params": {} })));
+
+        // 2: definition from Rust trace tag DEMO-01 (line 7, char 11) -> systems.yaml
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "textDocument/definition",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 7, "character": 11 } }
+        })));
+        // 3: definition from Rust trace tag CODE-01 (line 8, char 11) -> inline def on line 1
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "textDocument/definition",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 8, "character": 11 } }
+        })));
+        // 4: definition inside string literal (line 0, char 34) -> null
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "textDocument/definition",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 0, "character": 34 } }
+        })));
+        // 5: hover on Python trace tag DEMO-01 (line 0, char 10) -> full Markdown spec hover
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "textDocument/hover",
+            "params": { "textDocument": { "uri": py_uri }, "position": { "line": 0, "character": 10 } }
+        })));
+        // 6: hover inside string literal -> null
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "textDocument/hover",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 0, "character": 34 } }
+        })));
+        // 7: references from TypeScript trace tag DEMO-01 -> YAML + rs + py + ts
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "textDocument/references",
+            "params": {
+                "textDocument": { "uri": ts_uri },
+                "position": { "line": 0, "character": 11 },
+                "context": { "includeDeclaration": true }
+            }
+        })));
+        // Open temporary completion buffer with partial prefix and directive
+        let rs_comp = format!("{rs_src}\n// @spec D\n// @sp");
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "method": "textDocument/didOpen",
+            "params": { "textDocument": { "uri": rs_uri, "version": 1, "text": rs_comp } }
+        })));
+        // 8: completion after prefix D (line 11, char 10) -> untraced DEMO-TODO sorts first
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "textDocument/completion",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 11, "character": 10 } }
+        })));
+        // 9: completion after `@sp` (line 12, char 6) -> trace & def directive snippets
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "textDocument/completion",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 12, "character": 6 } }
+        })));
+        // 10: completion inside normal Rust code / string literal -> []
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "textDocument/completion",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 0, "character": 36 } }
+        })));
+        // Revert to clean rs_src before CodeLens, hints, and rename
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+                "textDocument": { "uri": rs_uri, "version": 2 },
+                "contentChanges": [{ "text": rs_src }]
+            }
+        })));
+        // 11: codeLens on Rust file
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "textDocument/codeLens",
+            "params": { "textDocument": { "uri": rs_uri } }
+        })));
+        // 12: inlayHint on Rust file
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "textDocument/inlayHint",
+            "params": {
+                "textDocument": { "uri": rs_uri },
+                "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 20, "character": 0 } }
+            }
+        })));
+        // 13: prepareRename from Python trace tag DEMO-01
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 13,
+            "method": "textDocument/prepareRename",
+            "params": { "textDocument": { "uri": py_uri }, "position": { "line": 0, "character": 10 } }
+        })));
+        // 14: rename DEMO-01 -> DEMO-02 initiated from Rust trace tag
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 14,
+            "method": "textDocument/rename",
+            "params": {
+                "textDocument": { "uri": rs_uri },
+                "position": { "line": 7, "character": 11 },
+                "newName": "DEMO-02"
+            }
+        })));
+        // 15: rename CODE-01 -> CODE-02 initiated from Rust trace tag
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 15,
+            "method": "textDocument/rename",
+            "params": {
+                "textDocument": { "uri": rs_uri },
+                "position": { "line": 8, "character": 11 },
+                "newName": "CODE-02"
+            }
+        })));
+
+        // Live overlay on api.rs adding a dangling trace tag for BRAND-NEW-01
+        let rs_dangling = format!("{rs_src}\n// @spec BRAND-NEW-01\n#[test]\nfn test_brand_new() {{}}\n");
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+                "textDocument": { "uri": rs_uri, "version": 3 },
+                "contentChanges": [{ "text": rs_dangling }]
+            }
+        })));
+        // 16: codeAction on `T001` for `BRAND-NEW-01` -> offers "Create spec `BRAND-NEW-01` under `plat.api`"
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 16,
+            "method": "textDocument/codeAction",
+            "params": {
+                "textDocument": { "uri": rs_uri },
+                "range": { "start": { "line": 11, "character": 9 }, "end": { "line": 11, "character": 21 } },
+                "context": {
+                    "diagnostics": [{
+                        "source": "see4spec",
+                        "code": "T001",
+                        "range": { "start": { "line": 11, "character": 9 }, "end": { "line": 11, "character": 21 } },
+                        "data": { "kind": "dangling_spec", "specId": "BRAND-NEW-01" }
+                    }]
+                }
+            }
+        })));
+        // Revert api.rs overlay -> clears `T001`
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+                "textDocument": { "uri": rs_uri, "version": 4 },
+                "contentChanges": [{ "text": rs_src }]
+            }
+        })));
+
+        // Disable codeAnnotations -> source-code LSP returns null / [], YAML hover still active
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "method": "workspace/didChangeConfiguration",
+            "params": { "settings": { "see4spec": { "codeAnnotations": false } } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 17,
+            "method": "textDocument/hover",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 7, "character": 11 } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 18,
+            "method": "textDocument/completion",
+            "params": { "textDocument": { "uri": rs_uri }, "position": { "line": 7, "character": 10 } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 19,
+            "method": "textDocument/codeLens",
+            "params": { "textDocument": { "uri": rs_uri } }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "textDocument/inlayHint",
+            "params": {
+                "textDocument": { "uri": rs_uri },
+                "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 20, "character": 0 } }
+            }
+        })));
+        input.extend(frame_msg(json!({
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "textDocument/hover",
+            "params": { "textDocument": { "uri": sys_uri }, "position": { "line": 11, "character": 17 } }
+        })));
+
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "id": 22, "method": "shutdown" })));
+        input.extend(frame_msg(json!({ "jsonrpc": "2.0", "method": "exit" })));
+
+        let mut output = Vec::new();
+        serve_lsp(
+            Cursor::new(input),
+            &mut output,
+            LspConfig::new(entry, vec![]),
+        )
+        .unwrap();
+
+        let msgs = decode_all_messages(&output);
+        let resp = |id: u64| {
+            msgs.iter()
+                .find(|m| m.get("id").and_then(|v| v.as_u64()) == Some(id))
+                .unwrap()
+        };
+
+        // 2 & 3 & 4: Definitions
+        assert_eq!(resp(2)["result"]["uri"], sys_uri);
+        assert_eq!(resp(2)["result"]["range"]["start"]["line"], 11);
+        assert_eq!(resp(3)["result"]["uri"], rs_uri);
+        assert_eq!(resp(3)["result"]["range"]["start"]["line"], 1);
+        assert!(resp(4)["result"].is_null());
+
+        // 5 & 6: Hover
+        let py_hover = resp(5)["result"]["contents"]["value"].as_str().unwrap();
+        assert!(py_hover.contains("Enforce API token expiry"));
+        assert!(py_hover.contains("Scenario: Expired JWT"));
+        assert!(py_hover.contains("returns HTTP 401"));
+        assert!(resp(6)["result"].is_null());
+
+        // 7: References from TypeScript includes YAML def + Rust + Python + TypeScript
+        let refs = resp(7)["result"].as_array().unwrap();
+        assert_eq!(refs.len(), 4);
+        assert!(refs.iter().any(|l| l["uri"] == sys_uri));
+        assert!(refs.iter().any(|l| l["uri"] == rs_uri && l["range"]["start"]["line"] == 7));
+        assert!(refs.iter().any(|l| l["uri"] == py_uri && l["range"]["start"]["character"] == 8));
+        assert!(refs.iter().any(|l| l["uri"] == ts_uri));
+
+        // 8, 9, 10: Completions
+        let comp8 = resp(8)["result"].as_array().unwrap();
+        let todo_item = comp8.iter().find(|c| c["label"] == "DEMO-TODO").unwrap();
+        assert!(todo_item["sortText"].as_str().unwrap().starts_with("0_"));
+        assert_eq!(todo_item["textEdit"]["range"]["start"]["character"], 9);
+        assert_eq!(todo_item["textEdit"]["range"]["end"]["character"], 10);
+
+        let comp9 = resp(9)["result"].as_array().unwrap();
+        assert!(comp9.iter().any(|c| c["label"] == "@spec"));
+        assert!(comp9.iter().any(|c| c["label"] == "@spec-def"));
+        assert!(resp(10)["result"].as_array().unwrap().is_empty());
+
+        // 11: CodeLens for `@spec` (openLocation) & `@spec-def` (openTestLocation)
+        let lenses11 = resp(11)["result"].as_array().unwrap();
+        let trace_lens = lenses11
+            .iter()
+            .find(|l| l["command"]["command"] == "see4spec.openLocation"
+                && l["command"]["title"].as_str().unwrap().contains("DEMO-01"))
+            .unwrap();
+        assert_eq!(trace_lens["command"]["arguments"][0], sys_uri);
+        assert!(lenses11
+            .iter()
+            .any(|l| l["command"]["command"] == "see4spec.openTestLocation"
+                && l["command"]["title"] == "● linked · 1 test"));
+
+        // 12: InlayHints (DEMO-01 and CODE-01, NOT line 0 string literal)
+        let hints12 = resp(12)["result"].as_array().unwrap();
+        assert_eq!(hints12.len(), 2);
+        assert!(hints12
+            .iter()
+            .all(|h| h["position"]["line"].as_u64().unwrap() > 0));
+        assert!(hints12
+            .iter()
+            .any(|h| h["label"] == " — Enforce API token expiry"));
+
+        // 13, 14, 15: PrepareRename & Cross-language Rename
+        assert_eq!(resp(13)["result"]["placeholder"], "DEMO-01");
+        assert_eq!(resp(13)["result"]["range"]["start"]["character"], 8);
+        let r14 = &resp(14)["result"]["changes"];
+        assert_eq!(r14[&sys_uri][0]["newText"], "DEMO-02");
+        assert_eq!(r14[&rs_uri].as_array().unwrap().len(), 1);
+        assert_eq!(r14[&rs_uri][0]["range"]["start"]["line"], 7);
+        assert_eq!(r14[&py_uri][0]["newText"], "DEMO-02");
+        assert_eq!(r14[&ts_uri][0]["newText"], "DEMO-02");
+
+        let r15 = &resp(15)["result"]["changes"];
+        assert_eq!(r15[&rs_uri].as_array().unwrap().len(), 2);
+        assert_eq!(r15[&rs_uri][0]["newText"], "CODE-02");
+
+        // 16: Live overlay T001 diagnostic + Quick Fix targeting systems.yaml + clearing on revert
+        let pub_diags: Vec<&Value> = msgs
+            .iter()
+            .filter(|m| m.get("method").and_then(|v| v.as_str()) == Some("textDocument/publishDiagnostics"))
+            .collect();
+        assert!(pub_diags.iter().any(|m| {
+            m["params"]["uri"] == rs_uri
+                && m["params"]["diagnostics"].as_array().is_some_and(|arr| {
+                    arr.iter().any(|d| {
+                        d["code"] == "T001"
+                            && d["range"]["start"]["line"] == 11
+                            && d["range"]["start"]["character"] == 9
+                            && d["data"]["specId"] == "BRAND-NEW-01"
+                    })
+                })
+        }));
+        let acts16 = resp(16)["result"].as_array().unwrap();
+        let create_act = acts16
+            .iter()
+            .find(|a| a["title"] == "Create spec `BRAND-NEW-01` under `plat.api`")
+            .unwrap();
+        assert!(create_act["edit"]["changes"][&sys_uri][0]["newText"]
+            .as_str()
+            .unwrap()
+            .contains("- id: BRAND-NEW-01"));
+        let last_rs_diag = pub_diags
+            .iter()
+            .rev()
+            .find(|m| m["params"]["uri"] == rs_uri)
+            .unwrap();
+        assert_eq!(last_rs_diag["params"]["diagnostics"].as_array().unwrap().len(), 0);
+
+        // 17..21: `codeAnnotations: false` disables source-code LSP while preserving YAML
+        assert!(resp(17)["result"].is_null());
+        assert!(resp(18)["result"].as_array().unwrap().is_empty());
+        assert!(resp(19)["result"].as_array().unwrap().is_empty());
+        assert!(resp(20)["result"].as_array().unwrap().is_empty());
+        assert!(resp(21)["result"]["contents"]["value"]
+            .as_str()
+            .unwrap()
+            .contains("Enforce API token expiry"));
     }
 }

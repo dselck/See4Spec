@@ -1,7 +1,7 @@
 {
   "name": "see4spec-vscode",
   "displayName": "See4Spec Architecture & Specs",
-  "description": "Live diagnostics, Quick Fixes, Outline, CodeLens, Inlay Hints, Document Links, hover cards, completions, and cross-file rename for See4Spec YAML architecture & specs.",
+  "description": "Live diagnostics, Quick Fixes, Outline, CodeLens, Inlay Hints, Document Links, hover cards, completions, cross-file rename, and bidirectional @spec source annotations for See4Spec.",
   "version": "0.1.0",
   "publisher": "see4spec",
   "engines": {
@@ -73,6 +73,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show inlay hints for resolved canonical node IDs and referenced target node names/kinds."
+        },
+        "see4spec.codeAnnotations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable bidirectional hover, completions, Go to Definition, CodeLens, inlay hints, and rename for `@spec` and `@spec-def` comments in source files."
         }
       }
     }

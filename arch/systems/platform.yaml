@@ -313,6 +313,10 @@ nodes:
             title: Provide symbols, schema hover, document links, CodeLens, inlay hints & semantic tokens
             kind: functional
             text: Exposes document/workspace symbols, schema-key/enum hover, clickable file and #anchor document links, verification CodeLens, canonical ID inlay hints, and semantic tokens for arch YAML.
+          - id: LSP-CODE-01
+            title: Bidirectional @spec and @spec-def LSP support in source files
+            kind: functional
+            text: Extracts comments via tree-sitter to provide Go to Definition, rich spec hovers, cross-file references, completions, CodeLens, inlay hints, rename, and T001 quick fixes across Rust, TypeScript, Python, and Go files using live editor overlays.
 
       - id: layout
         kind: container

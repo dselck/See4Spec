@@ -4,7 +4,7 @@ use see4spec_core::ir::{
 };
 use ignore::WalkBuilder;
 use regex::Regex;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use tree_sitter::{Node, Parser};
@@ -26,6 +26,16 @@ pub fn hydrate_and_import_specs(
     roots: &[PathBuf],
     workspace_root: &Path,
 ) -> usize {
+    hydrate_and_import_specs_with_overlays(graph, roots, workspace_root, &HashMap::new())
+}
+
+/// Overlay-aware variant of [`hydrate_and_import_specs`] for live LSP editing.
+pub fn hydrate_and_import_specs_with_overlays(
+    graph: &mut see4spec_core::ir::CompiledGraph,
+    roots: &[PathBuf],
+    workspace_root: &Path,
+    overlays: &HashMap<PathBuf, String>,
+) -> usize {
     let mut changed = 0usize;
 
     // 1. Hydrate `spec_ref` Markdown files
@@ -44,7 +54,14 @@ pub fn hydrate_and_import_specs(
         {
             continue;
         }
-        let Ok(raw) = fs::read_to_string(fs_path) else {
+        let canon_fs = fs::canonicalize(fs_path).unwrap_or_else(|_| fs_path.clone());
+        let Ok(raw) = overlays
+            .get(&canon_fs)
+            .or_else(|| overlays.get(fs_path))
+            .cloned()
+            .ok_or(())
+            .or_else(|_| fs::read_to_string(&canon_fs))
+        else {
             continue;
         };
         let slice = if let Some(sec) = &sr.section {
@@ -70,7 +87,95 @@ pub fn hydrate_and_import_specs(
     }
 
     // 2. Scan source roots for `@spec-def <ID>: <Title>` blocks in code comments
+    let canon_ws = fs::canonicalize(workspace_root).unwrap_or_else(|_| workspace_root.to_path_buf());
+    let canon_roots: Vec<PathBuf> = roots
+        .iter()
+        .map(|r| fs::canonicalize(r).unwrap_or_else(|_| r.clone()))
+        .collect();
     let mut seen_files = HashSet::new();
+
+    let mut import_source_file = |canon: &Path, ext: &str, src: &str| {
+        let rel = canon
+            .strip_prefix(&canon_ws)
+            .or_else(|_| canon.strip_prefix(workspace_root))
+            .unwrap_or(canon)
+            .to_string_lossy()
+            .replace('\\', "/");
+
+        let blocks = extract_spec_def_blocks(src, ext);
+        for blk in blocks {
+            if let Some(existing) = graph.specs.get_mut(&blk.id) {
+                if existing.text.is_none() && blk.text.is_some() {
+                    existing.text = blk.text;
+                }
+                if existing.criteria.is_none() && !blk.criteria.is_empty() {
+                    existing.criteria = Some(blk.criteria);
+                }
+                if existing.scenarios.is_none() && !blk.scenarios.is_empty() {
+                    existing.scenarios = Some(blk.scenarios);
+                }
+                if existing.source_ref.is_none() {
+                    existing.source_ref = Some(SpecSourceRef {
+                        path: rel.clone(),
+                        line: Some(blk.line),
+                        section: None,
+                        symbol: None,
+                        fs_path: Some(canon.to_path_buf()),
+                    });
+                }
+                changed += 1;
+            } else if let Some(target_node_id) = find_owning_node_for_path(graph, &rel) {
+                let level = graph.nodes[&target_node_id].kind.as_spec_level();
+                let new_spec = GraphSpec {
+                    id: blk.id.clone(),
+                    title: blk.title,
+                    kind: blk.kind.unwrap_or(SpecKind::Functional),
+                    status: SpecStatus::Accepted,
+                    level,
+                    target: SpecTarget {
+                        r#type: SpecTargetType::Node,
+                        id: target_node_id.clone(),
+                    },
+                    text: blk.text,
+                    criteria: if blk.criteria.is_empty() {
+                        None
+                    } else {
+                        Some(blk.criteria)
+                    },
+                    scenarios: if blk.scenarios.is_empty() {
+                        None
+                    } else {
+                        Some(blk.scenarios)
+                    },
+                    doc_ids: Vec::new(),
+                    source_ref: Some(SpecSourceRef {
+                        path: rel.clone(),
+                        line: Some(blk.line),
+                        section: None,
+                        symbol: None,
+                        fs_path: Some(canon.to_path_buf()),
+                    }),
+                    traces: Vec::new(),
+                    verify_state: VerifyState::Untraced,
+                };
+                graph.specs.insert(blk.id.clone(), new_spec);
+                if let Some(node) = graph.nodes.get_mut(&target_node_id) {
+                    if !node.spec_ids.contains(&blk.id) {
+                        node.spec_ids.push(blk.id.clone());
+                    }
+                }
+                changed += 1;
+            }
+        }
+    };
+
+    let is_spec_def_ext = |ext: &str| {
+        matches!(
+            ext.to_ascii_lowercase().as_str(),
+            "rs" | "ts" | "tsx" | "js" | "mjs" | "jsx" | "py" | "go"
+        )
+    };
+
     for root in roots {
         if !root.exists() {
             continue;
@@ -89,87 +194,36 @@ pub fn hydrate_and_import_specs(
             let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
                 continue;
             };
-            if !matches!(
-                ext.to_ascii_lowercase().as_str(),
-                "rs" | "ts" | "tsx" | "js" | "mjs" | "jsx" | "py" | "go"
-            ) {
+            if !is_spec_def_ext(ext) {
                 continue;
             }
-            let Ok(src) = fs::read_to_string(&canon) else {
+            let src = if let Some(ov) = overlays.get(&canon).or_else(|| overlays.get(path)) {
+                ov.clone()
+            } else if let Ok(disk) = fs::read_to_string(&canon) {
+                disk
+            } else {
                 continue;
             };
-            let rel = canon
-                .strip_prefix(workspace_root)
-                .unwrap_or(&canon)
-                .to_string_lossy()
-                .replace('\\', "/");
-
-            let blocks = extract_spec_def_blocks(&src, ext);
-            for blk in blocks {
-                if let Some(existing) = graph.specs.get_mut(&blk.id) {
-                    if existing.text.is_none() && blk.text.is_some() {
-                        existing.text = blk.text;
-                    }
-                    if existing.criteria.is_none() && !blk.criteria.is_empty() {
-                        existing.criteria = Some(blk.criteria);
-                    }
-                    if existing.scenarios.is_none() && !blk.scenarios.is_empty() {
-                        existing.scenarios = Some(blk.scenarios);
-                    }
-                    if existing.source_ref.is_none() {
-                        existing.source_ref = Some(SpecSourceRef {
-                            path: rel.clone(),
-                            line: Some(blk.line),
-                            section: None,
-                            symbol: None,
-                            fs_path: Some(canon.clone()),
-                        });
-                    }
-                    changed += 1;
-                } else if let Some(target_node_id) = find_owning_node_for_path(graph, &rel) {
-                    let level = graph.nodes[&target_node_id].kind.as_spec_level();
-                    let new_spec = GraphSpec {
-                        id: blk.id.clone(),
-                        title: blk.title,
-                        kind: blk.kind.unwrap_or(SpecKind::Functional),
-                        status: SpecStatus::Accepted,
-                        level,
-                        target: SpecTarget {
-                            r#type: SpecTargetType::Node,
-                            id: target_node_id.clone(),
-                        },
-                        text: blk.text,
-                        criteria: if blk.criteria.is_empty() {
-                            None
-                        } else {
-                            Some(blk.criteria)
-                        },
-                        scenarios: if blk.scenarios.is_empty() {
-                            None
-                        } else {
-                            Some(blk.scenarios)
-                        },
-                        doc_ids: Vec::new(),
-                        source_ref: Some(SpecSourceRef {
-                            path: rel.clone(),
-                            line: Some(blk.line),
-                            section: None,
-                            symbol: None,
-                            fs_path: Some(canon.clone()),
-                        }),
-                        traces: Vec::new(),
-                        verify_state: VerifyState::Untraced,
-                    };
-                    graph.specs.insert(blk.id.clone(), new_spec);
-                    if let Some(node) = graph.nodes.get_mut(&target_node_id) {
-                        if !node.spec_ids.contains(&blk.id) {
-                            node.spec_ids.push(blk.id.clone());
-                        }
-                    }
-                    changed += 1;
-                }
-            }
+            import_source_file(&canon, ext, &src);
         }
+    }
+
+    // Also include unsaved overlays for files not yet on disk under any source root
+    for (ov_path, src) in overlays {
+        let canon = fs::canonicalize(ov_path).unwrap_or_else(|_| ov_path.clone());
+        if !seen_files.insert(canon.clone()) {
+            continue;
+        }
+        let Some(ext) = canon.extension().and_then(|e| e.to_str()) else {
+            continue;
+        };
+        if !is_spec_def_ext(ext) {
+            continue;
+        }
+        if !canon_roots.iter().any(|r| canon.starts_with(r)) {
+            continue;
+        }
+        import_source_file(&canon, ext, src);
     }
 
     if changed > 0 {
@@ -179,7 +233,7 @@ pub fn hydrate_and_import_specs(
     changed
 }
 
-fn find_owning_node_for_path(
+pub fn find_owning_node_for_path(
     graph: &see4spec_core::ir::CompiledGraph,
     rel_path: &str,
 ) -> Option<String> {

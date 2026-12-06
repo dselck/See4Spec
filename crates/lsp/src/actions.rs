@@ -11,6 +11,7 @@ pub fn provide_code_actions(
     graph: Option<&CompiledGraph>,
     symbols: Option<&SymbolIndex>,
     overlays: &HashMap<PathBuf, String>,
+    workspace_root: Option<&Path>,
     params: &Value,
     uri_to_path_fn: fn(&str) -> Option<PathBuf>,
     path_to_uri_fn: fn(&Path) -> String,
@@ -324,6 +325,7 @@ pub fn provide_code_actions(
                 if let (Some(bad_id), Some(g)) = (data.get("specId").and_then(|v| v.as_str()), graph) {
                     let cands: Vec<&str> = g.specs.keys().map(|s| s.as_str()).collect();
                     let best = closest_matches(bad_id, cands, 5, 3);
+                    let has_match = !best.is_empty();
                     for (idx, repl) in best.into_iter().enumerate() {
                         actions.push(replace_action(
                             &format!("Change `@spec` ID to `{repl}`"),
@@ -333,6 +335,51 @@ pub fn provide_code_actions(
                             repl,
                             diag,
                         ));
+                    }
+                    if let (Some(file_path), Some(ws_root), Some(syms)) =
+                        (uri_to_path_fn(doc_uri), workspace_root, symbols)
+                    {
+                        let canon_file =
+                            fs::canonicalize(&file_path).unwrap_or_else(|_| file_path.clone());
+                        let canon_ws =
+                            fs::canonicalize(ws_root).unwrap_or_else(|_| ws_root.to_path_buf());
+                        if let Ok(rel) = canon_file
+                            .strip_prefix(&canon_ws)
+                            .or_else(|_| file_path.strip_prefix(ws_root))
+                        {
+                            let rel_str = rel.to_string_lossy().replace('\\', "/");
+                            if let Some(owner_id) =
+                                see4spec_trace::find_owning_node_for_path(g, &rel_str)
+                            {
+                                if let Some(def) = syms.node_defs.get(&owner_id) {
+                                    let canon_yaml = fs::canonicalize(&def.span.file)
+                                        .unwrap_or_else(|_| def.span.file.clone());
+                                    let yaml_src = read_text(&canon_yaml, overlays);
+                                    if let Some((ins_range, new_text)) =
+                                        plan_insert_spec(&yaml_src, def.span.line, bad_id)
+                                    {
+                                        let yaml_uri = path_to_uri_fn(&canon_yaml);
+                                        let mut act = json!({
+                                            "title": format!("Create spec `{bad_id}` under `{owner_id}`"),
+                                            "kind": "quickfix",
+                                            "diagnostics": [diag],
+                                            "edit": {
+                                                "changes": {
+                                                    yaml_uri: [{
+                                                        "range": ins_range,
+                                                        "newText": new_text,
+                                                    }]
+                                                }
+                                            }
+                                        });
+                                        if !has_match {
+                                            act["isPreferred"] = json!(true);
+                                        }
+                                        actions.push(act);
+                                    }
+                                }
+                            }
+                        }
                     }
                     if let Some(file_path) = uri_to_path_fn(doc_uri) {
                         let src = read_text(&file_path, overlays);
@@ -581,4 +628,105 @@ fn plan_add_import(src: &str, rel_path: &str) -> (Value, String) {
         }),
         format!("{prefix}imports:\n  - {rel_path}\n"),
     )
+}
+
+fn plan_insert_spec(src: &str, node_id_line1: usize, spec_id: &str) -> Option<(Value, String)> {
+    let lines: Vec<&str> = src.lines().collect();
+    let id_line0 = node_id_line1.saturating_sub(1);
+    let id_line = lines.get(id_line0)?;
+    let raw_ind = id_line.chars().take_while(|c| *c == ' ').count();
+    let prop_indent = if id_line.trim_start().starts_with("- ") {
+        raw_ind + 2
+    } else {
+        raw_ind
+    };
+
+    let mut specs_line: Option<usize> = None;
+    let mut specs_is_empty_inline = false;
+    let mut specs_end_line = id_line0 + 1;
+    let mut block_end_line = id_line0 + 1;
+
+    for (idx, line) in lines.iter().enumerate().skip(id_line0 + 1) {
+        let t = line.trim();
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        let ind = line.chars().take_while(|c| *c == ' ').count();
+        if ind < prop_indent || (ind == prop_indent && t.starts_with('-')) {
+            break;
+        }
+        if ind == prop_indent {
+            if let Some(after_specs) = t.strip_prefix("specs:") {
+                specs_line = Some(idx);
+                specs_is_empty_inline = after_specs.trim() == "[]";
+                specs_end_line = idx + 1;
+            }
+            if t.starts_with("children:") && specs_line.is_none() {
+                block_end_line = idx;
+                break;
+            }
+        }
+        if let Some(sl) = specs_line {
+            if ind > prop_indent {
+                let seen_sibling_after_specs = lines[sl + 1..idx].iter().any(|l| {
+                    let lt = l.trim();
+                    !lt.is_empty()
+                        && !lt.starts_with('#')
+                        && l.chars().take_while(|c| *c == ' ').count() == prop_indent
+                });
+                if !seen_sibling_after_specs {
+                    specs_end_line = idx + 1;
+                }
+            }
+        }
+        block_end_line = idx + 1;
+    }
+
+    let p_ind = " ".repeat(prop_indent);
+    if let Some(sl) = specs_line {
+        if specs_is_empty_inline {
+            let line_len = lines.get(sl).map(|l| l.chars().count()).unwrap_or(0);
+            let section_text = format!(
+                "{p_ind}specs:\n{p_ind}  - id: {spec_id}\n{p_ind}    title: TODO: Describe {spec_id}\n{p_ind}    status: draft\n{p_ind}    text: TODO"
+            );
+            return Some((
+                json!({
+                    "start": { "line": sl, "character": 0 },
+                    "end": { "line": sl, "character": line_len },
+                }),
+                section_text,
+            ));
+        }
+        let prefix = if specs_end_line == lines.len() && !src.is_empty() && !src.ends_with('\n') {
+            "\n"
+        } else {
+            ""
+        };
+        let item_text = format!(
+            "{prefix}{p_ind}  - id: {spec_id}\n{p_ind}    title: TODO: Describe {spec_id}\n{p_ind}    status: draft\n{p_ind}    text: TODO\n"
+        );
+        return Some((
+            json!({
+                "start": { "line": specs_end_line, "character": 0 },
+                "end": { "line": specs_end_line, "character": 0 },
+            }),
+            item_text,
+        ));
+    }
+
+    let prefix = if block_end_line == lines.len() && !src.is_empty() && !src.ends_with('\n') {
+        "\n"
+    } else {
+        ""
+    };
+    let section_text = format!(
+        "{prefix}{p_ind}specs:\n{p_ind}  - id: {spec_id}\n{p_ind}    title: TODO: Describe {spec_id}\n{p_ind}    status: draft\n{p_ind}    text: TODO\n"
+    );
+    Some((
+        json!({
+            "start": { "line": block_end_line, "character": 0 },
+            "end": { "line": block_end_line, "character": 0 },
+        }),
+        section_text,
+    ))
 }

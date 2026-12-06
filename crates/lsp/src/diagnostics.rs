@@ -362,11 +362,16 @@ pub fn collect_see4spec_lints(
             let uri = path_to_uri_fn(&abs);
             let src = read_source_cached(&abs, overlays, &mut disk_cache);
             let line0 = d.line.saturating_sub(1);
-            let col1 = src
-                .lines()
-                .nth(line0)
-                .and_then(|line_text| find_spec_tag_cols_fn(line_text, &d.spec_id).into_iter().next())
-                .unwrap_or(1);
+            let col1 = if d.col > 0 {
+                d.col
+            } else {
+                src.lines()
+                    .nth(line0)
+                    .and_then(|line_text| {
+                        find_spec_tag_cols_fn(line_text, &d.spec_id).into_iter().next()
+                    })
+                    .unwrap_or(1)
+            };
             let start_c = col1.saturating_sub(1);
             let end_c = start_c + d.spec_id.chars().count().max(1);
             per_uri.entry(uri).or_default().push(json!({
