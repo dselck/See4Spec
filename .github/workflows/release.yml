@@ -400,9 +400,10 @@ jobs:
             npm pack "./$dir" --pack-destination npm-tarballs
           done
 
+          VERSION="${{ needs.prepare.outputs.version }}"
           npm install --prefix /tmp/npm-smoke-install --no-save \
-            npm-tarballs/see4spec-linux-x64-*.tgz \
-            npm-tarballs/see4spec-[0-9]*.tgz
+            "$PWD/npm-tarballs/see4spec-linux-x64-${VERSION}.tgz" \
+            "$PWD/npm-tarballs/see4spec-${VERSION}.tgz"
           /tmp/npm-smoke-install/node_modules/.bin/see4spec --version
           /tmp/npm-smoke-install/node_modules/.bin/see4spec check --strict --check-traces
 
