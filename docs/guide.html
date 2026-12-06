@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en" data-theme="blueprint">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>See4Spec Guide and Generated Reference</title>
+  <meta
+    name="description"
+    content="Installation via npm, Cargo, and Docker, how to use See4Spec across the SDD lifecycle, and complete CLI, YAML schema, diagnostic, and MCP reference generated directly from Rust docstrings."
+  />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="5" fill="#0a1f3d" />
+          <rect x="3.5" y="3.5" width="25" height="25" rx="3" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="3 2" />
+          <rect x="8" y="8.5" width="10" height="6.5" rx="1.5" fill="#0e2b54" stroke="#5eead4" stroke-width="1.5" />
+          <rect x="14" y="17" width="10" height="6.5" rx="1.5" fill="#0e2b54" stroke="#c4b5fd" stroke-width="1.5" />
+          <path d="M13 15V20.25H14" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="24.5" cy="7.5" r="2.5" fill="#4ade80" stroke="#0a1f3d" stroke-width="1" />
+        </svg>
+        <span>See4Spec</span>
+        <span class="brand-ver">0.1</span>
+      </a>
+
+      <nav class="nav-links" id="site-nav-links" aria-label="Primary navigation">
+        <a href="./index.html">Home</a>
+        <a href="./index.html#demo">Live demo</a>
+        <a href="#workflow">Guide</a>
+        <a href="#cli-reference">CLI reference</a>
+        <a href="#yaml-reference">YAML schema</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="theme-switch" role="group" aria-label="Site theme">
+          <button type="button" class="theme-btn active" data-theme-btn="blueprint">Blueprint</button>
+          <button type="button" class="theme-btn" data-theme-btn="dark">Dark</button>
+          <button type="button" class="theme-btn" data-theme-btn="light">Light</button>
+        </div>
+        <a
+          class="btn btn-sm"
+          href="https://github.com/dselck/See4Spec"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub</a>
+        <button
+          type="button"
+          class="nav-toggle"
+          id="nav-toggle"
+          aria-expanded="false"
+          aria-controls="site-nav-links"
+          aria-label="Toggle navigation menu"
+        >☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="docs-header">
+    <div class="container docs-header-row">
+      <div>
+        <h1>See4Spec Guide and Reference</h1>
+        <p>
+          Installation, intended Visual Spec-Driven Development workflow, and live reference tables
+          generated directly from Rust <code class="inline-code">clap</code> docstrings and compiler schemas via
+          <code class="inline-code">see4spec docs --format json</code>.
+        </p>
+      </div>
+      <div class="masthead-actions">
+        <a class="btn btn-primary" href="./demo/">Open live demo</a>
+        <a class="btn" href="./reference.json">reference.json</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container docs-shell">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <input
+        type="search"
+        id="ref-filter"
+        class="docs-filter"
+        placeholder="Filter CLI, schema, or codes..."
+        aria-label="Filter reference sections"
+      />
+
+      <div class="docs-nav-group">
+        <div class="docs-nav-title">Usage guide</div>
+        <ul class="docs-nav-list">
+          <li><a href="#install">Installation (npm, Cargo, Docker)</a></li>
+          <li><a href="#workflow">How See4Spec is used</a></li>
+          <li><a href="#lsp-agents">LSP, MCP, and agent skills</a></li>
+          <li><a href="#embedding">Embedding and GitHub Pages</a></li>
+        </ul>
+      </div>
+
+      <div class="docs-nav-group">
+        <div class="docs-nav-title">CLI commands</div>
+        <ul class="docs-nav-list" id="nav-cli-list">
+          <li><a class="mono-link" href="#cli-reference">All commands</a></li>
+        </ul>
+      </div>
+
+      <div class="docs-nav-group">
+        <div class="docs-nav-title">Compiler reference</div>
+        <ul class="docs-nav-list" id="nav-schema-list">
+          <li><a href="#yaml-reference">YAML schema</a></li>
+          <li><a href="#yaml-enums">YAML enum values</a></li>
+          <li><a href="#diagnostics-reference">Diagnostic codes</a></li>
+          <li><a href="#mcp-reference">MCP tools and resources</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="docs-main">
+      <section class="docs-section" id="install">
+        <h2>Installation</h2>
+        <p>
+          See4Spec ships as a single native binary with zero Node.js runtime requirement, distributed
+          through npm, Cargo, and a zero-dependency <code class="inline-code">FROM scratch</code> Docker image.
+        </p>
+
+        <h3>Install via npm</h3>
+        <p>
+          The <code class="inline-code">see4spec</code> npm package uses platform-specific
+          <code class="inline-code">optionalDependencies</code> (<code class="inline-code">see4spec-linux-x64</code>,
+          <code class="inline-code">see4spec-linux-arm64</code>, <code class="inline-code">see4spec-darwin-arm64</code>,
+          <code class="inline-code">see4spec-darwin-x64</code>, <code class="inline-code">see4spec-win32-x64</code>).
+          There are no postinstall scripts, so it works with <code class="inline-code">npm</code>,
+          <code class="inline-code">npx</code>, <code class="inline-code">pnpm</code>, <code class="inline-code">bunx</code>,
+          and <code class="inline-code">--ignore-scripts</code>.
+        </p>
+<pre class="code-block"><code><span class="tok-cmd">npm</span> install -g see4spec
+<span class="tok-cmd">see4spec</span> --version
+
+<span class="tok-comment"># Or run without a global install (for example in CI or local repos)</span>
+<span class="tok-cmd">npx</span> see4spec check --strict --check-traces</code></pre>
+        <div class="callout-note">
+          <strong>Binary override and CI flags:</strong> Set <code class="inline-code">SEE4SPEC_BINARY_PATH</code>
+          to point the npm wrapper at a custom binary, and avoid passing <code class="inline-code">--no-optional</code>
+          or <code class="inline-code">--omit=optional</code> when installing via npm.
+        </div>
+
+        <h3>Build from source</h3>
+        <p>
+          Building from source requires Rust (<code class="inline-code">cargo</code>) and
+          <code class="inline-code">pnpm</code> to compile the TypeScript Shadow DOM viewer bundle once before
+          <code class="inline-code">see4spec-bundle</code> embeds it into the Rust binary.
+        </p>
+<pre class="code-block"><code><span class="tok-cmd">pnpm</span> --dir viewer install &amp;&amp; pnpm --dir viewer run build
+<span class="tok-cmd">cargo</span> install --path crates/cli --locked</code></pre>
+
+        <h3>Docker (FROM scratch and runtime-git)</h3>
+        <p>
+          The default stage in <code class="inline-code">Dockerfile</code> compiles a static musl binary
+          into <code class="inline-code">FROM scratch</code> with no libc, shell, or Node.js. Use the
+          <code class="inline-code">runtime-git</code> target when running <code class="inline-code">see4spec diff</code> against git refs.
+        </p>
+<pre class="code-block"><code><span class="tok-cmd">docker</span> build -t see4spec .
+<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" see4spec check --strict --check-traces
+<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" see4spec build --out dist
+
+<span class="tok-cmd">docker</span> build --target runtime-git -t see4spec:git .
+<span class="tok-cmd">docker</span> run --rm -v "$PWD:/workspace" see4spec:git diff main HEAD --format html</code></pre>
+
+        <h3>VS Code extension</h3>
+        <p>
+          A thin LSP client wrapper lives in <code class="inline-code">editors/vscode/</code>. Ensure
+          <code class="inline-code">see4spec</code> is on <code class="inline-code">PATH</code> (or configure
+          <code class="inline-code">see4spec.binaryPath</code>) and compile the extension with
+          <code class="inline-code">npm install &amp;&amp; npm run compile</code>.
+        </p>
+      </section>
+
+      <section class="docs-section" id="workflow">
+        <h2>How See4Spec is meant to be used</h2>
+        <p>
+          Most architecture tools drift because teams maintain separate view diagrams outside code or
+          duplicate specifications in wikis. See4Spec enforces one canonical graph and connects every
+          specification directly to source paths and test functions.
+        </p>
+
+        <h3>1. Recommended workspace layout</h3>
+        <p>
+          Run <code class="inline-code">see4spec init --dir arch</code> to scaffold the directory layout.
+          The compiler reads <code class="inline-code">arch/index.yaml</code> and follows only explicit
+          relative <code class="inline-code">imports:</code> entries (never blind directory globbing).
+        </p>
+<pre class="code-block"><code>arch/
+  index.yaml            <span class="tok-comment"># Project metadata, source.roots, and explicit imports</span>
+  arch.schema.json      <span class="tok-comment"># Exported by `see4spec init` or `see4spec schema`</span>
+  .arch-layout.json     <span class="tok-comment"># Optional pinned node positions from Layout Edit Mode</span>
+  systems/
+    platform.yaml       <span class="tok-comment"># C4 nodes, uses edges, and specs</span>
+  flows/
+    request.yaml        <span class="tok-comment"># End-to-end sequences checked against topology edges</span>
+  contracts/
+    api.yaml            <span class="tok-comment"># OpenAPI or AsyncAPI specs attached to edges</span>
+  specs/
+    feature.md          <span class="tok-comment"># Optional OpenSpec Markdown referenced via spec_ref</span>
+  docs/
+    adr-001.md          <span class="tok-comment"># ADRs compiled and sanitized into the inspector</span></code></pre>
+
+        <h3>2. Strict C4 hierarchy and filtering over manual views</h3>
+        <ul>
+          <li><strong>Containment rules:</strong> <code class="inline-code">system</code> contains <code class="inline-code">container</code>; <code class="inline-code">container</code> contains <code class="inline-code">component</code>; <code class="inline-code">component</code> contains <code class="inline-code">code</code>. <code class="inline-code">actor</code> and <code class="inline-code">code</code> are leaves.</li>
+          <li><strong>Dot-qualified IDs:</strong> Nested child IDs without a dot automatically receive <code class="inline-code">&lt;parent_id&gt;.&lt;child_id&gt;</code> (for example <code class="inline-code">see4spec.core.validator</code>).</li>
+          <li><strong>Never author separate view YAML:</strong> Define relationships once; <code class="inline-code">&lt;arch-viewer&gt;</code> lifts cross-boundary edges automatically and provides tag, C4 kind, health, 1/2-hop blast radius, PR diff, and flow filters.</li>
+        </ul>
+
+        <h3>3. Three ways to author executable specifications</h3>
+        <p>
+          New specifications should start with <code class="inline-code">status: draft</code> and move to
+          <code class="inline-code">status: accepted</code> once implemented and linked to tests:
+        </p>
+        <ul>
+          <li><strong>Inline YAML specs:</strong> Declare <code class="inline-code">specs:</code> on any node, edge, or flow using <code class="inline-code">text</code>, <code class="inline-code">criteria</code> bullets, or Given/When/Then <code class="inline-code">scenarios</code>.</li>
+          <li><strong>OpenSpec Markdown (<code class="inline-code">spec_ref</code>):</strong> Point <code class="inline-code">spec_ref: { path: ../specs/diff.md#visual-pr-diff }</code> to hydrate narrative prose, criteria, and scenarios from Markdown headings.</li>
+          <li><strong>Code-adjacent specs (<code class="inline-code">@spec-def</code>):</strong> Place <code class="inline-code">/// @spec-def SPEC-ID: Title</code> blocks inside source files under <code class="inline-code">source.roots</code> when requirements live right next to the implementation.</li>
+        </ul>
+
+        <h3>4. Linking tests, L4 extraction, and CI verification</h3>
+        <p>
+          Tree-sitter parses AST comment nodes across <strong>Rust, TypeScript/TSX, Python, and Go</strong>
+          (with comment fallback for other languages), binding <code class="inline-code">@spec &lt;ID&gt;</code> tags
+          to enclosing test functions while ignoring string literals in fixtures:
+        </p>
+<pre class="code-block"><code><span class="tok-comment">// @spec API-HEALTH-01</span>
+<span class="tok-tag">#[test]</span>
+<span class="tok-kw">fn</span> healthcheck_returns_200() {
+    <span class="tok-comment">// assertions...</span>
+}</code></pre>
+        <ul>
+          <li><strong>Level 4 extraction:</strong> Components with <code class="inline-code">l4: auto</code> (the default) and <code class="inline-code">source:</code> directories automatically populate exported structs, classes, interfaces, and functions as Level 4 <code class="inline-code">code</code> nodes. Set <code class="inline-code">l4: manual</code> or <code class="inline-code">l4: off</code> to control visibility.</li>
+          <li><strong>CI test rollups:</strong> Pass <code class="inline-code">--results junit.xml</code> or <code class="inline-code">--results ctrf.json</code> to <code class="inline-code">see4spec build</code> or <code class="inline-code">see4spec trace</code> to compute <code class="inline-code">passed</code>, <code class="inline-code">failed</code>, and <code class="inline-code">skipped</code> counts across parent components and systems.</li>
+        </ul>
+
+        <h3>5. Interactive layout editing and PR diffs</h3>
+        <p>
+          Run <code class="inline-code">see4spec serve</code> during development. Toggle <strong>Layout</strong>
+          in the bottom-left zoom bar to drag cards on an 8px grid and click <strong>Save Layout</strong>
+          to persist <code class="inline-code">.arch-layout.json</code> next to <code class="inline-code">arch/index.yaml</code>
+          without polluting architecture YAML diffs. On pull requests, run
+          <code class="inline-code">see4spec diff main HEAD --format html</code> (or <code class="inline-code">--format md</code>).
+        </p>
+      </section>
+
+      <section class="docs-section" id="lsp-agents">
+        <h2>LSP, MCP server, and AI coding agents</h2>
+        <p>
+          Point your editor to <code class="inline-code">see4spec lsp --entry arch/index.yaml</code> for
+          live unsaved-buffer diagnostics, go-to-definition, references, Markdown hover with live
+          <code class="inline-code">@spec</code> trace locations, inlay hints, code lenses, quick fixes, and
+          cross-file rename across YAML and code comments.
+        </p>
+        <p>
+          For coding agents, register <code class="inline-code">see4spec mcp --entry arch/index.yaml</code>
+          or run <code class="inline-code">see4spec context &lt;NODE_OR_SPEC_ID&gt;</code> in the terminal,
+          and pair with the six SDD skills under <code class="inline-code">skills/</code>
+          (<code class="inline-code">see4spec-explore</code>, <code class="inline-code">see4spec-author</code>,
+          <code class="inline-code">see4spec-implement</code>, <code class="inline-code">see4spec-drift-audit</code>,
+          <code class="inline-code">see4spec-review-pr</code>, and <code class="inline-code">see4spec-onboard</code>).
+        </p>
+      </section>
+
+      <section class="docs-section" id="embedding">
+        <h2>Embedding and GitHub Pages</h2>
+        <p>
+          <code class="inline-code">see4spec build</code> outputs a standalone offline
+          <code class="inline-code">index.html</code> plus an ES module <code class="inline-code">embed.js</code>
+          that registers the <code class="inline-code">&lt;arch-viewer&gt;</code> Shadow DOM element without CSS collisions:
+        </p>
+<pre class="code-block"><code><span class="tok-tag">&lt;script</span> <span class="tok-key">type</span>=<span class="tok-str">"module"</span> <span class="tok-key">src</span>=<span class="tok-str">"./demo/embed.js"</span><span class="tok-tag">&gt;&lt;/script&gt;</span>
+<span class="tok-tag">&lt;arch-viewer</span> <span class="tok-key">theme</span>=<span class="tok-str">"blueprint"</span> <span class="tok-key">style</span>=<span class="tok-str">"height: 640px;"</span><span class="tok-tag">&gt;&lt;/arch-viewer&gt;</span></code></pre>
+      </section>
+
+      <section class="docs-section" id="cli-reference">
+        <h2>CLI reference (generated from Rust docstrings)</h2>
+        <p>
+          Every command, usage line, flag, default value, and example below is extracted directly from
+          <code class="inline-code">crates/cli/src/main.rs</code> via <code class="inline-code">see4spec docs --format json</code>.
+        </p>
+        <div class="docs-empty" id="cli-empty" hidden>No CLI commands match your filter.</div>
+        <div class="ref-stack" id="cli-ref-container">
+          <div class="callout-note">Loading CLI reference from <code class="inline-code">./reference.json</code>...</div>
+        </div>
+      </section>
+
+      <section class="docs-section" id="yaml-reference">
+        <h2>YAML authoring schema</h2>
+        <p>
+          Keys, types, and required rules exported directly from <code class="inline-code">crates/lsp/src/schema_meta.rs</code>.
+          You can also export JSON Schema directly with <code class="inline-code">see4spec schema</code>.
+        </p>
+        <div class="docs-empty" id="yaml-empty" hidden>No YAML schema sections match your filter.</div>
+        <div class="ref-stack" id="yaml-ref-container"></div>
+
+        <h3 id="yaml-enums">YAML enum values</h3>
+        <div class="ref-stack" id="yaml-enum-container"></div>
+      </section>
+
+      <section class="docs-section" id="diagnostics-reference">
+        <h2>Compiler diagnostic codes</h2>
+        <p>
+          Authoritative list of loader, validator, and traceability codes from
+          <code class="inline-code">crates/core/src/validate.rs</code>.
+        </p>
+        <div class="docs-empty" id="diag-empty" hidden>No diagnostic codes match your filter.</div>
+        <div class="ref-stack" id="diag-ref-container"></div>
+      </section>
+
+      <section class="docs-section" id="mcp-reference">
+        <h2>MCP tools and resources</h2>
+        <p>
+          Tool definitions and resource URIs exported directly from
+          <code class="inline-code">crates/mcp/src/lib.rs</code>.
+        </p>
+        <div class="docs-empty" id="mcp-empty" hidden>No MCP tools match your filter.</div>
+        <div class="ref-stack" id="mcp-ref-container"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>See4Spec, MIT License</div>
+      <div class="footer-links">
+        <a href="./index.html">Home</a>
+        <a href="./demo/">Standalone demo</a>
+        <a href="./reference.json">reference.json</a>
+        <a href="https://github.com/dselck/See4Spec" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./guide.js"></script>
+</body>
+</html>

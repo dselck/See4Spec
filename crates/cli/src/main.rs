@@ -1,3 +1,5 @@
+mod docs;
+
 use see4spec_bundle::{compile_all_docs, render_embed_js, render_standalone_html, write_bundle};
 use see4spec_core::context::{extract_context, render_context_markdown};
 use see4spec_core::diff::{compute_graph_diff, render_diff_markdown};
@@ -14,7 +16,7 @@ use see4spec_mcp::{serve_stdio, McpServerConfig};
 use see4spec_trace::{
     extract_l4_nodes, hydrate_and_import_specs, ingest_results, scan_traces, TraceScanReport,
 };
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use miette::{Diagnostic as MietteDiagnostic, NamedSource, Report, Severity, SourceSpan as MietteSpan};
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
@@ -27,6 +29,13 @@ use std::sync::{Arc, RwLock};
 use tempfile::TempDir;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 
+/// Architecture-first Visual Spec-Driven Development compiler
+///
+/// See4Spec compiles explicit multi-file C4 YAML models, executable specs,
+/// external Markdown docs/contracts, Tree-sitter `@spec` code traces, and CI
+/// test reports into a self-contained HTML explorer (`index.html`) and Shadow
+/// DOM Web Component (`embed.js`), while powering live IDE diagnostics (`lsp`)
+/// and scoped AI coding agent queries (`mcp`, `context`).
 #[derive(Parser)]
 #[command(
     name = "see4spec",
@@ -41,117 +50,246 @@ struct Cli {
 #[derive(Subcommand)]
 enum Commands {
     /// Scaffold starter arch/index.yaml, sample system/flow YAML, and JSON schema
+    ///
+    /// Creates an initial `arch/` directory layout with `index.yaml`, a sample
+    /// `systems/core.yaml` C4 model, a sample `flows/request.yaml` journey, and
+    /// `arch/arch.schema.json` for editor validation. Existing files are left
+    /// untouched so `init` is safe to re-run.
+    #[command(after_long_help = "Examples:\n  see4spec init\n  see4spec init --dir architecture")]
     Init {
+        /// Target directory where the starter architecture files and JSON Schema are written
         #[arg(long, default_value = "arch")]
         dir: PathBuf,
     },
     /// Validate YAML imports, referential integrity, C4 nesting, and optionally trace tags
+    ///
+    /// Loads `arch/index.yaml` and its explicit `imports:` DAG, enforcing import
+    /// cycle checks (`E002`), unique canonical IDs (`E003`), resolved node targets
+    /// (`E004`), strict C4 containment (`E005`), and valid enum values (`E006`).
+    /// Combine `--strict` and `--check-traces` in CI to fail on flow topology
+    /// mismatches (`W001`) or dangling `@spec` test annotations (`T001`).
+    #[command(after_long_help = "Examples:\n  see4spec check\n  see4spec check --strict --check-traces\n  see4spec check --entry architecture/index.yaml --strict")]
     Check {
+        /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
+        /// Escalate warnings (such as flow steps missing a backing topology edge, W001) to errors
         #[arg(long)]
         strict: bool,
+        /// Scan source roots for `@spec <ID>` annotations and fail (`T001`) if any reference an undefined spec
         #[arg(long)]
         check_traces: bool,
     },
     /// Compile architecture, specs, traces, and layouts into standalone HTML & embed.js
+    ///
+    /// Executes the full compilation pipeline: loads explicit YAML imports,
+    /// hydrates `spec_ref` Markdown sections and `@spec-def` code blocks, extracts
+    /// Level 4 code nodes via Tree-sitter, links `@spec` tests, ingests optional
+    /// JUnit XML / CTRF JSON test results, sanitizes docs and OpenAPI/AsyncAPI
+    /// contracts, computes 3-zone Sugiyama C4 scope layouts (applying `.arch-layout.json`
+    /// if present), and emits offline `index.html` and `embed.js`.
+    #[command(after_long_help = "Examples:\n  see4spec build --out dist --emit-json\n  see4spec build --out dist --results target/junit.xml --results ctrf.json --strict\n  see4spec build --out docs/demo --layout arch/.arch-layout.json")]
     Build {
+        /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
+        /// Output directory where `index.html`, `embed.js`, and optional `graph.json` are written
         #[arg(long, default_value = "dist")]
         out: PathBuf,
+        /// JUnit XML or CTRF JSON test report files to ingest for pass/fail/skipped health rollups (repeatable)
         #[arg(long = "results")]
         results: Vec<PathBuf>,
+        /// Path to an optional `.arch-layout.json` node-pinning sidecar (defaults to `<entry-dir>/.arch-layout.json`)
         #[arg(long)]
         layout: Option<PathBuf>,
+        /// Also write the compiled `CompiledGraph` IR payload as pretty-printed `graph.json`
         #[arg(long)]
         emit_json: bool,
+        /// Fail the build on strict validation warnings (`W001`) in addition to errors
         #[arg(long)]
         strict: bool,
     },
     /// Serve live interactive explorer with file watching and auto-reload
+    ///
+    /// Starts a local HTTP server watching `arch/`, linked docs/contracts, source
+    /// roots, and `.arch-layout.json`. When changes are saved on disk, the browser
+    /// automatically reloads via `/__reload`. Enabling Layout Edit mode in the
+    /// viewer lets you drag cards on an 8px grid and persist positions via
+    /// `POST /__layout` or reset scopes via `DELETE /__layout`.
+    #[command(after_long_help = "Examples:\n  see4spec serve\n  see4spec serve --port 8080 --results ctrf.json\n  see4spec serve --entry arch/index.yaml --layout arch/.arch-layout.json")]
     Serve {
+        /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
+        /// Localhost TCP port to bind the HTTP explorer server on
         #[arg(long, default_value_t = 4040)]
         port: u16,
+        /// JUnit XML or CTRF JSON test report files to ingest for live health badges (repeatable)
         #[arg(long = "results")]
         results: Vec<PathBuf>,
+        /// Path to `.arch-layout.json` read on startup and updated when saving dragged node positions
         #[arg(long)]
         layout: Option<PathBuf>,
     },
     /// Output spec-to-test traceability matrix and CI verification summary
+    ///
+    /// Scans source roots with Tree-sitter AST comment queries across Rust,
+    /// TypeScript/TSX, Python, and Go (plus comment fallback for other languages),
+    /// matches `@spec <ID>` annotations to enclosing test functions while ignoring
+    /// string literals, and reports per-spec verification state (`passed`,
+    /// `failed`, `skipped`, `linked`, `untraced`) plus any dangling references.
+    #[command(after_long_help = "Examples:\n  see4spec trace\n  see4spec trace --results target/junit.xml --format text\n  see4spec trace --results ctrf.json --format json")]
     Trace {
+        /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
+        /// JUnit XML or CTRF JSON test report files to match against traced test symbols (repeatable)
         #[arg(long = "results")]
         results: Vec<PathBuf>,
+        /// Output format for the traceability matrix and dangling-tag summary
         #[arg(long, value_enum, default_value_t = TraceFormat::Text)]
         format: TraceFormat,
     },
     /// Extract minimal architectural + spec + test context for AI coding agents
+    ///
+    /// Given any canonical node ID (such as `see4spec.core.diff`) or specification
+    /// ID (such as `CORE-DIFF-01`), slices the target entity, its N-hop neighbors,
+    /// attached edge contracts, structured specs, and linked `@spec` test file/line
+    /// locations into concise Markdown or JSON for focused agent context windows.
+    #[command(after_long_help = "Examples:\n  see4spec context CORE-DIFF-01\n  see4spec context see4spec.core.validator --hops 2 --format md\n  see4spec context API-HEALTH-01 --format json")]
     Context {
+        /// Canonical Node ID (e.g. `platform.api`) or Specification ID (e.g. `API-HEALTH-01`)
         target: String,
+        /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
+        /// Number of incoming/outgoing graph hops to include around the target node
         #[arg(long, default_value_t = 1)]
         hops: usize,
+        /// Output format for the extracted architectural context slice
         #[arg(long, value_enum, default_value_t = ContextFormat::Md)]
         format: ContextFormat,
     },
     /// Export JSON Schema for IDE YAML validation & autocomplete
+    ///
+    /// Writes the JSON Schema describing `arch/index.yaml` and imported architecture
+    /// files so editors using `yaml-language-server` get schema validation and
+    /// completion even without running `see4spec lsp`.
+    #[command(after_long_help = "Examples:\n  see4spec schema\n  see4spec schema --out architecture/arch.schema.json")]
     Schema {
+        /// File path where the generated JSON Schema will be written
         #[arg(long, default_value = "arch/arch.schema.json")]
         out: PathBuf,
     },
     /// Run stdio Model Context Protocol (MCP) server for AI coding agents
+    ///
+    /// Speaks JSON-RPC 2.0 over stdin/stdout, recompiling fresh per request to
+    /// expose 5 live tools (`list_nodes`, `get_context`, `search_specs`,
+    /// `get_trace_coverage`, `validate_arch`) and architectural resources
+    /// (`see4spec://graph/summary`, `see4spec://docs/<doc_id>`).
+    #[command(after_long_help = "Examples:\n  see4spec mcp\n  see4spec mcp --entry arch/index.yaml --results ctrf.json")]
     Mcp {
+        /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
+        /// JUnit XML or CTRF JSON test report files reflected in live tool responses (repeatable)
         #[arg(long = "results")]
         results: Vec<PathBuf>,
     },
     /// Run stdio Language Server Protocol (LSP) server for architecture YAML files
+    ///
+    /// Pure-Rust LSP server supporting unsaved editor overlays across YAML and
+    /// source files: publishes live semantic/trace diagnostics, go-to-definition,
+    /// find-references, Markdown hover with `@spec` links, context-aware field
+    /// completion, code lenses, inlay hints, quick fixes, and cross-file rename.
+    #[command(after_long_help = "Examples:\n  see4spec lsp\n  see4spec lsp --entry arch/index.yaml --strict\n  see4spec lsp --entry arch/index.yaml --results target/junit.xml")]
     Lsp {
+        /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
+        /// JUnit XML or CTRF JSON test report files used to annotate hover & lenses (repeatable)
         #[arg(long = "results")]
         results: Vec<PathBuf>,
+        /// Escalate strict validation warnings (`W001`) to LSP error diagnostics
         #[arg(long)]
         strict: bool,
     },
     /// Compare two git refs or directories and render a visual architecture diff
+    ///
+    /// Compiles both `<base>` and `[head]` snapshots (supporting git refs such as
+    /// `main` or `HEAD~1` as well as filesystem paths to YAML files/directories),
+    /// computes deterministic node, edge, spec, and flow deltas (`+added`,
+    /// `~modified`, `-removed`), and emits an interactive diff explorer (`html`),
+    /// PR summary (`md`), or structured `json`.
+    #[command(after_long_help = "Examples:\n  see4spec diff main\n  see4spec diff main HEAD --format md\n  see4spec diff v0.1.0 HEAD --out dist-diff --format html")]
     Diff {
-        /// Base git ref (e.g. main, HEAD~1) or path to base YAML/directory
+        /// Base git ref (e.g. `main`, `HEAD~1`) or path to a base YAML file or directory
         base: String,
-        /// Head git ref or path (defaults to current working tree)
+        /// Head git ref or path to compare against (defaults to the current working tree)
         head: Option<String>,
+        /// Path to the root architecture YAML entrypoint within each snapshot
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
+        /// Output directory when `--format html` compiles an interactive diff bundle
         #[arg(long, default_value = "dist-diff")]
         out: PathBuf,
+        /// Output format for the architecture comparison report
         #[arg(long, value_enum, default_value_t = DiffFormat::Html)]
         format: DiffFormat,
     },
+    /// Export machine-readable CLI, YAML schema, diagnostic, and MCP reference docs
+    ///
+    /// Introspects the CLI's live `clap` command tree and Rust docstrings,
+    /// the LSP's YAML schema metadata tables, compiler diagnostic definitions,
+    /// and MCP tool schemas directly from the compiled binary so documentation
+    /// sites and handbooks never drift from the implementation.
+    #[command(after_long_help = "Examples:\n  see4spec docs --format json --out docs/reference.json\n  see4spec docs --format md")]
+    Docs {
+        /// Output format for the exported reference documentation
+        #[arg(long, value_enum, default_value_t = DocsFormat::Json)]
+        format: DocsFormat,
+        /// Optional file path to write output to (writes to stdout if omitted)
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
 }
 
+/// Output format for `see4spec trace`
 #[derive(Copy, Clone, ValueEnum)]
 enum TraceFormat {
+    /// Human-readable table of specs and linked test locations
     Text,
+    /// Structured JSON report with coverage counts and dangling references
     Json,
 }
 
+/// Output format for `see4spec context`
 #[derive(Copy, Clone, ValueEnum)]
 enum ContextFormat {
+    /// Concise Markdown slice optimized for AI agent prompts
     Md,
+    /// Structured JSON slice with neighbor nodes, edges, specs, and traces
     Json,
 }
 
+/// Output format for `see4spec diff`
 #[derive(Copy, Clone, ValueEnum)]
 enum DiffFormat {
+    /// Interactive HTML/JS diff explorer highlighting added, modified, and ghosted removed elements
     Html,
+    /// Markdown summary suitable for pull request descriptions and comments
     Md,
+    /// Structured JSON diff payload
     Json,
+}
+
+/// Output format for `see4spec docs`
+#[derive(Copy, Clone, ValueEnum)]
+enum DocsFormat {
+    /// Structured JSON combining CLI docstrings, YAML schema keys/enums, diagnostics, and MCP schemas
+    Json,
+    /// Formatted Markdown reference manual
+    Md,
 }
 
 #[derive(Debug)]
@@ -399,6 +537,7 @@ fn main() {
             out,
             format,
         } => cmd_diff(&base, head.as_deref(), &entry, &out, format),
+        Commands::Docs { format, out } => cmd_docs(format, out.as_deref()),
     };
     if exit_code != 0 {
         std::process::exit(exit_code);
@@ -1283,6 +1422,40 @@ fn cmd_diff(
                 summary.counts.removed
             );
         }
+    }
+    0
+}
+
+fn cmd_docs(format: DocsFormat, out: Option<&Path>) -> i32 {
+    let reference = docs::build_reference_doc(&Cli::command());
+    let rendered = match format {
+        DocsFormat::Json => match serde_json::to_string_pretty(&reference) {
+            Ok(mut s) => {
+                s.push('\n');
+                s
+            }
+            Err(e) => {
+                eprintln!("error: failed to serialize reference docs: {e}");
+                return 1;
+            }
+        },
+        DocsFormat::Md => docs::render_reference_markdown(&reference),
+    };
+
+    if let Some(path) = out {
+        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            if let Err(e) = fs::create_dir_all(parent) {
+                eprintln!("error: failed to create `{}`: {e}", parent.display());
+                return 1;
+            }
+        }
+        if let Err(e) = fs::write(path, rendered) {
+            eprintln!("error: failed to write `{}`: {e}", path.display());
+            return 1;
+        }
+        println!("Wrote reference docs to `{}`", path.display());
+    } else {
+        print!("{rendered}");
     }
     0
 }

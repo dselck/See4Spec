@@ -94,7 +94,7 @@ DOCS_ABS="$(cd "$ROOT_DIR/docs" && pwd)"
 
 if [[ "$OUT_ABS" != "$DOCS_ABS" ]]; then
   echo "Staging static site files into $OUT_DIR..."
-  for asset in index.html styles.css app.js favicon.svg .nojekyll; do
+  for asset in index.html guide.html styles.css app.js guide.js favicon.svg .nojekyll; do
     if [[ -f "$DOCS_ABS/$asset" ]]; then
       cp "$DOCS_ABS/$asset" "$OUT_ABS/$asset"
     fi
@@ -111,6 +111,11 @@ cargo run --locked -p see4spec-cli -- build \
   --emit-json \
   --strict \
   "${RESULTS_ARGS[@]}"
+
+echo "Generating docstring & schema reference into $OUT_DIR/reference.json..."
+cargo run --locked -p see4spec-cli -- docs \
+  --format json \
+  --out "$OUT_ABS/reference.json"
 
 touch "$OUT_ABS/.nojekyll"
 echo "Site ready in $OUT_DIR"

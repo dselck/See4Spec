@@ -11,7 +11,7 @@
   <meta property="og:title" content="See4Spec: Visual Spec-Driven Development" />
   <meta
     property="og:description"
-    content="Compile C4 architecture, executable specifications, Tree-sitter code traces, and CI test results into a self-contained ~152 KB interactive explorer."
+    content="Install via npm or Cargo to compile C4 architecture, executable specs, Tree-sitter code traces, and CI test results into a self-contained HTML explorer."
   />
   <meta property="og:type" content="website" />
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -35,10 +35,10 @@
 
       <nav class="nav-links" id="site-nav-links" aria-label="Primary navigation">
         <a href="#demo">Demo</a>
-        <a href="#architecture">Architecture</a>
-        <a href="#pipeline">Pipeline</a>
+        <a href="#workflow">Workflow</a>
+        <a href="./guide.html">Docs</a>
         <a href="#tooling">Tooling</a>
-        <a href="#cli">CLI</a>
+        <a href="#install">Install</a>
       </nav>
 
       <div class="nav-actions">
@@ -78,7 +78,8 @@
         </div>
         <div class="masthead-actions">
           <a class="btn btn-primary" href="./demo/">Open fullscreen explorer</a>
-          <a class="btn" href="#cli">Install CLI</a>
+          <a class="btn" href="./guide.html">Read the guide</a>
+          <a class="btn" href="#install">Install via npm</a>
         </div>
       </div>
     </section>
@@ -89,7 +90,7 @@
           <div class="sheet-bar">
             <div class="sheet-bar-left">
               <span class="sheet-file">docs/demo/index.html</span>
-              <span class="verify-pill" data-verify-pill>31/31 specs traced</span>
+              <span class="verify-pill" data-verify-pill>35/35 specs traced</span>
             </div>
             <div class="sheet-bar-right">
               <button
@@ -117,11 +118,11 @@
 
           <div class="sheet-ledger" aria-label="Compiled dogfooded graph metrics">
             <div class="ledger-cell">
-              <div class="ledger-value" data-stat="nodes">63</div>
+              <div class="ledger-value" data-stat="nodes">73</div>
               <div class="ledger-label">Compiled C4 and L4 nodes</div>
             </div>
             <div class="ledger-cell">
-              <div class="ledger-value" data-stat="specs">31 / 31</div>
+              <div class="ledger-value" data-stat="specs">35 / 35</div>
               <div class="ledger-label" data-stat-label="specs">Traced specs (100%)</div>
             </div>
             <div class="ledger-cell">
@@ -129,7 +130,7 @@
               <div class="ledger-label">Pre-laid-out C4 scopes</div>
             </div>
             <div class="ledger-cell">
-              <div class="ledger-value" data-stat="bundle">~152 KB</div>
+              <div class="ledger-value" data-stat="bundle">~161 KB</div>
               <div class="ledger-label">Self-contained HTML bundle</div>
             </div>
           </div>
@@ -139,6 +140,71 @@
             Double-click any card to drill from L1 through L4, choose Flows to animate build steps,
             press <kbd>⌘K</kbd> or <kbd>Ctrl+K</kbd> to jump to a spec ID, or click an edge to inspect OpenAPI contracts.
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="workflow">
+      <div class="container">
+        <h2 class="section-title">How See4Spec is meant to be used</h2>
+        <p class="section-lead">
+          See4Spec treats architecture, executable specs, and tests as one versioned artifact in git.
+          Author the graph once, validate boundaries before writing code, and verify every spec through real test runs.
+        </p>
+
+        <ol class="workflow-list">
+          <li class="workflow-item">
+            <span class="workflow-step-num">Step 1</span>
+            <h3>Model once in <code class="inline-code">arch/</code></h3>
+            <p>
+              Run <code class="inline-code">see4spec init</code> to scaffold <code class="inline-code">arch/index.yaml</code>,
+              declare <code class="inline-code">source.roots</code>, and organize systems, containers, components, and flows
+              across explicit <code class="inline-code">imports:</code> files. Never maintain duplicate view diagrams.
+            </p>
+          </li>
+          <li class="workflow-item">
+            <span class="workflow-step-num">Step 2</span>
+            <h3>Attach specs and contracts</h3>
+            <p>
+              Define requirements inline (<code class="inline-code">text</code>, <code class="inline-code">criteria</code>,
+              <code class="inline-code">scenarios</code>), import OpenSpec Markdown via <code class="inline-code">spec_ref:</code>,
+              or write <code class="inline-code">@spec-def</code> blocks in code. Link OpenAPI or AsyncAPI files on edges with
+              <code class="inline-code">contract:</code>.
+            </p>
+          </li>
+          <li class="workflow-item">
+            <span class="workflow-step-num">Step 3</span>
+            <h3>Implement and trace tests</h3>
+            <p>
+              Start specs as <code class="inline-code">status: draft</code>, implement inside the owning component's
+              <code class="inline-code">source:</code> roots, and tag tests with <code class="inline-code">// @spec SPEC-ID</code>
+              (or <code class="inline-code"># @spec SPEC-ID</code> in Python). Tree-sitter binds comments to enclosing test functions
+              and ignores string literals.
+            </p>
+          </li>
+          <li class="workflow-item">
+            <span class="workflow-step-num">Step 4</span>
+            <h3>Gate CI and diff PRs</h3>
+            <p>
+              Run <code class="inline-code">see4spec check --strict --check-traces</code> in CI to reject broken edges,
+              C4 nesting violations, and dangling <code class="inline-code">@spec</code> tags. Run
+              <code class="inline-code">see4spec diff main HEAD</code> on pull requests to inspect added, modified, and removed boundaries.
+            </p>
+          </li>
+          <li class="workflow-item">
+            <span class="workflow-step-num">Step 5</span>
+            <h3>Explore, slice, and embed</h3>
+            <p>
+              Use <code class="inline-code">see4spec serve</code> while authoring to drag and pin positions into
+              <code class="inline-code">.arch-layout.json</code>, pass JUnit/CTRF reports to <code class="inline-code">see4spec build --results</code>
+              for live CI badges, embed <code class="inline-code">embed.js</code> in docs, and connect agents via <code class="inline-code">see4spec mcp</code>.
+            </p>
+          </li>
+        </ol>
+
+        <div class="workflow-foot">
+          <a class="btn btn-primary" href="./guide.html#workflow">Read the full usage guide</a>
+          <a class="btn" href="./guide.html#yaml-reference">Browse YAML schema reference</a>
         </div>
       </div>
     </section>
@@ -345,28 +411,30 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
 
     <section class="section" id="tooling">
       <div class="container">
-        <h2 class="section-title">Editor LSP and AI agent tooling</h2>
+        <h2 class="section-title">Editor LSP, MCP server, and agent skills</h2>
         <p class="section-lead">
-          The same compiled graph IR powers live YAML editing in your IDE and scoped architectural queries over MCP.
+          The same compiled graph IR powers live YAML and code diagnostics in your IDE, scoped
+          architectural queries over MCP, and six lifecycle skills for AI coding agents.
         </p>
 
         <div class="tooling-split">
           <div class="tooling-col">
             <div class="tooling-head">
-              <h3>YAML Language Server and VS Code</h3>
+              <h3>YAML and code Language Server</h3>
               <code class="tooling-cmd">see4spec lsp</code>
             </div>
             <p>
               Pure-Rust stdio LSP built on the compiler's span-preserving AST and
-              <code class="inline-code">SymbolIndex</code> with support for unsaved editor buffers.
+              <code class="inline-code">SymbolIndex</code> with unsaved buffer support across both
+              architecture YAML and source files.
             </p>
             <ul class="tooling-list">
-              <li><strong>Live diagnostics</strong> across unsaved YAML overlays, clearing stale files when fixed.</li>
-              <li><strong>Go-to-definition and references</strong> across node IDs, imports, docs, contracts, and spec refs.</li>
-              <li><strong>Markdown hover and completion</strong> showing linked <code class="inline-code">@spec</code> test locations.</li>
-              <li><strong>Cross-file rename</strong> updating YAML references and <code class="inline-code">@spec</code> code comments together.</li>
+              <li><strong>Live diagnostics</strong> across unsaved YAML and code overlays, clearing resolved errors automatically.</li>
+              <li><strong>Navigation and hover</strong> across node IDs, imports, docs, contracts, spec refs, and linked <code class="inline-code">@spec</code> tests.</li>
+              <li><strong>Code lenses, inlay hints, and quick fixes</strong> for untraced specs and schema completions.</li>
+              <li><strong>Cross-file rename</strong> updating YAML definitions, references, and <code class="inline-code">@spec</code> source comments together.</li>
             </ul>
-<pre class="code-block"><code><span class="tok-comment"># Helix (.helix/languages.toml)</span>
+<pre class="code-block"><code><span class="tok-comment"># Helix (.helix/languages.toml) or editors/vscode</span>
 [language-server.see4spec]
 <span class="tok-key">command</span> = <span class="tok-str">"see4spec"</span>
 <span class="tok-key">args</span> = [<span class="tok-str">"lsp"</span>, <span class="tok-str">"--entry"</span>, <span class="tok-str">"arch/index.yaml"</span>]</code></pre>
@@ -374,49 +442,94 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
 
           <div class="tooling-col">
             <div class="tooling-head">
-              <h3>Coding agents, MCP, and context slicing</h3>
+              <h3>Coding agents, MCP, and lifecycle skills</h3>
               <code class="tooling-cmd">see4spec mcp</code>
             </div>
             <p>
-              Give coding agents exact N-hop architectural neighborhoods, contracts, specs, and test
-              locations instead of reading the whole repository.
+              Give coding agents minimal N-hop architectural neighborhoods via
+              <code class="inline-code">see4spec context</code> or the five live MCP tools
+              (<code class="inline-code">list_nodes</code>, <code class="inline-code">get_context</code>,
+              <code class="inline-code">search_specs</code>, <code class="inline-code">get_trace_coverage</code>,
+              <code class="inline-code">validate_arch</code>), paired with six SDD workflow skills:
             </p>
-            <ul class="tooling-list">
-              <li><strong>Five live MCP tools</strong> recompiling fresh on each call: <code class="inline-code">list_nodes</code>, <code class="inline-code">get_context</code>, <code class="inline-code">search_specs</code>, <code class="inline-code">get_trace_coverage</code>, and <code class="inline-code">validate_arch</code>.</li>
-              <li><strong>CLI context slicer</strong> emits minimal Markdown or JSON slices for any node or spec ID.</li>
-              <li><strong>Drift audit workflow</strong> compares YAML specs against linked test assertions without brittle hash lockfiles.</li>
-            </ul>
-<pre class="code-block"><code><span class="tok-comment"># Extract a 1-hop architectural slice for an agent</span>
-<span class="tok-cmd">see4spec</span> context CORE-DIFF-01 --hops 1 --format md
-
-<span class="tok-comment"># Start the JSON-RPC 2.0 stdio MCP server</span>
-<span class="tok-cmd">see4spec</span> mcp --entry arch/index.yaml</code></pre>
+            <table class="skill-table" aria-label="Included See4Spec agent skills">
+              <thead>
+                <tr>
+                  <th>Skill</th>
+                  <th>Phase</th>
+                  <th>Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>see4spec-explore</td>
+                  <td>Explore</td>
+                  <td>Read-only 1 to 2 hop blast radius and boundary analysis</td>
+                </tr>
+                <tr>
+                  <td>see4spec-author</td>
+                  <td>Propose</td>
+                  <td>Author C4 YAML, contracts, <code class="inline-code">spec_ref</code>, and <code class="inline-code">@spec-def</code></td>
+                </tr>
+                <tr>
+                  <td>see4spec-implement</td>
+                  <td>Implement</td>
+                  <td>Implement within C4 boundaries and add <code class="inline-code">@spec</code> tests</td>
+                </tr>
+                <tr>
+                  <td>see4spec-drift-audit</td>
+                  <td>Verify</td>
+                  <td>Detect semantic drift between specs, tests, and boundaries</td>
+                </tr>
+                <tr>
+                  <td>see4spec-review-pr</td>
+                  <td>Review</td>
+                  <td>Run <code class="inline-code">see4spec diff</code> and summarize PR architectural impact</td>
+                </tr>
+                <tr>
+                  <td>see4spec-onboard</td>
+                  <td>Onboard</td>
+                  <td>Reverse-engineer existing repos into <code class="inline-code">arch/</code> models</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="cli">
-      <div class="container">
+    <section class="section" id="install">
+      <div class="container" id="cli">
         <div class="cli-section-head">
-          <h2 class="section-title">Quickstart and CLI reference</h2>
+          <h2 class="section-title">Install and CLI reference</h2>
           <p class="section-lead">
-            Build from source with Rust and <code class="inline-code">pnpm</code>, run the static
-            <code class="inline-code">FROM scratch</code> container, or publish to GitHub Pages.
+            Install prebuilt native binaries through npm with zero postinstall scripts, build from source
+            with Cargo, or run the <code class="inline-code">FROM scratch</code> container.
           </p>
         </div>
 
         <div class="code-panel-shell tab-group">
           <div class="tab-bar">
             <div class="tab-list" role="tablist" aria-label="Installation methods">
-              <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab-target="qs-source">Build from source</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab-target="qs-npm">Install via npm</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="qs-source">Build from source</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="qs-docker">Docker (FROM scratch)</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="qs-pages">GitHub Pages</button>
             </div>
             <button type="button" class="btn btn-sm" data-copy-panel>Copy</button>
           </div>
 
-          <div class="tab-panel" id="qs-source" role="tabpanel">
+          <div class="tab-panel" id="qs-npm" role="tabpanel">
+<pre class="code-block"><code><span class="tok-comment"># Prebuilt native binaries for Linux (x64, arm64), macOS (arm64, x64), and Windows (x64)</span>
+<span class="tok-cmd">npm</span> install -g see4spec
+
+<span class="tok-comment"># Or run directly without a global install</span>
+<span class="tok-cmd">npx</span> see4spec init --dir arch
+<span class="tok-cmd">npx</span> see4spec check --strict --check-traces
+<span class="tok-cmd">npx</span> see4spec build --out dist --emit-json</code></pre>
+          </div>
+
+          <div class="tab-panel" id="qs-source" role="tabpanel" hidden>
 <pre class="code-block"><code><span class="tok-comment"># 1. Build static viewer assets once, then install the Rust CLI</span>
 <span class="tok-cmd">pnpm</span> --dir viewer install &amp;&amp; pnpm --dir viewer run build
 <span class="tok-cmd">cargo</span> install --path crates/cli --locked
@@ -440,7 +553,7 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
           </div>
 
           <div class="tab-panel" id="qs-pages" role="tabpanel" hidden>
-<pre class="code-block"><code><span class="tok-comment"># Rebuild docs/demo/ from arch/index.yaml</span>
+<pre class="code-block"><code><span class="tok-comment"># Rebuild docs/demo/ and docs/reference.json from Rust docstrings</span>
 <span class="tok-cmd">./scripts/build-site.sh</span>
 
 <span class="tok-comment"># Preview locally over HTTP</span>
@@ -448,56 +561,64 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
           </div>
         </div>
 
-        <table class="cli-table" aria-label="CLI command reference">
+        <table class="cli-table" aria-label="CLI command reference generated from Rust docstrings">
           <thead>
             <tr>
               <th>Command</th>
-              <th>Purpose</th>
+              <th>Purpose (from <code class="inline-code">see4spec docs</code>)</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody id="cli-summary-body">
             <tr>
-              <td>see4spec init [--dir arch]</td>
-              <td>Scaffold starter <code class="inline-code">arch/index.yaml</code>, sample system and flow YAML, and JSON Schema.</td>
+              <td><a class="cli-link" href="./guide.html#cli-init">see4spec init [--dir &lt;DIR&gt;]</a></td>
+              <td>Scaffold starter arch/index.yaml, sample system/flow YAML, and JSON schema</td>
             </tr>
             <tr>
-              <td>see4spec check [--strict] [--check-traces]</td>
-              <td>Validate YAML imports (<code class="inline-code">E002</code>), IDs (<code class="inline-code">E003</code>), targets (<code class="inline-code">E004</code>), C4 nesting (<code class="inline-code">E005</code>), and dangling <code class="inline-code">@spec</code> tags (<code class="inline-code">T001</code>).</td>
+              <td><a class="cli-link" href="./guide.html#cli-check">see4spec check [OPTIONS]</a></td>
+              <td>Validate YAML imports, referential integrity, C4 nesting, and optionally trace tags</td>
             </tr>
             <tr>
-              <td>see4spec build [--out dist] [--results ...] [--emit-json]</td>
-              <td>Compile graph, code traces, L4 symbols, docs/contracts, and layouts into <code class="inline-code">index.html</code> and <code class="inline-code">embed.js</code>.</td>
+              <td><a class="cli-link" href="./guide.html#cli-build">see4spec build [OPTIONS]</a></td>
+              <td>Compile architecture, specs, traces, and layouts into standalone HTML &amp; embed.js</td>
             </tr>
             <tr>
-              <td>see4spec serve [--port 4040] [--results ...]</td>
-              <td>Serve live explorer with hot reload and <code class="inline-code">.arch-layout.json</code> save/reset endpoints.</td>
+              <td><a class="cli-link" href="./guide.html#cli-serve">see4spec serve [OPTIONS]</a></td>
+              <td>Serve live interactive explorer with file watching and auto-reload</td>
             </tr>
             <tr>
-              <td>see4spec trace [--results ...] [--format text|json]</td>
-              <td>Output spec-to-test traceability matrix and CI verification rollups.</td>
+              <td><a class="cli-link" href="./guide.html#cli-trace">see4spec trace [OPTIONS]</a></td>
+              <td>Output spec-to-test traceability matrix and CI verification summary</td>
             </tr>
             <tr>
-              <td>see4spec context &lt;ID&gt; [--hops 1] [--format md|json]</td>
-              <td>Extract minimal N-hop architectural slice, specs, contracts, and test locations for AI agents.</td>
+              <td><a class="cli-link" href="./guide.html#cli-context">see4spec context [OPTIONS] &lt;TARGET&gt;</a></td>
+              <td>Extract minimal architectural + spec + test context for AI coding agents</td>
             </tr>
             <tr>
-              <td>see4spec diff &lt;base&gt; [head] [--format html|md|json]</td>
-              <td>Compare two git refs or YAML directories and render a visual PR architecture diff.</td>
+              <td><a class="cli-link" href="./guide.html#cli-schema">see4spec schema [--out &lt;OUT&gt;]</a></td>
+              <td>Export JSON Schema for IDE YAML validation &amp; autocomplete</td>
             </tr>
             <tr>
-              <td>see4spec schema [--out arch/arch.schema.json]</td>
-              <td>Export JSON Schema for generic YAML editor validation and autocomplete.</td>
+              <td><a class="cli-link" href="./guide.html#cli-mcp">see4spec mcp [OPTIONS]</a></td>
+              <td>Run stdio Model Context Protocol (MCP) server for AI coding agents</td>
             </tr>
             <tr>
-              <td>see4spec mcp [--entry arch/index.yaml]</td>
-              <td>Run JSON-RPC 2.0 stdio Model Context Protocol server for coding agents.</td>
+              <td><a class="cli-link" href="./guide.html#cli-lsp">see4spec lsp [OPTIONS]</a></td>
+              <td>Run stdio Language Server Protocol (LSP) server for architecture YAML files</td>
             </tr>
             <tr>
-              <td>see4spec lsp [--entry arch/index.yaml]</td>
-              <td>Run stdio Language Server Protocol server for architecture YAML authoring.</td>
+              <td><a class="cli-link" href="./guide.html#cli-diff">see4spec diff [OPTIONS] &lt;BASE&gt; [HEAD]</a></td>
+              <td>Compare two git refs or directories and render a visual architecture diff</td>
+            </tr>
+            <tr>
+              <td><a class="cli-link" href="./guide.html#cli-docs">see4spec docs [OPTIONS]</a></td>
+              <td>Export machine-readable CLI, YAML schema, diagnostic, and MCP reference docs</td>
             </tr>
           </tbody>
         </table>
+
+        <div class="workflow-foot">
+          <a class="btn btn-primary" href="./guide.html#cli-reference">View full CLI flags, YAML schema, diagnostics, and MCP docs</a>
+        </div>
       </div>
     </section>
   </main>
@@ -506,9 +627,11 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
     <div class="container footer-inner">
       <div>See4Spec, MIT License</div>
       <div class="footer-links">
+        <a href="./guide.html">Guide and reference</a>
         <a href="./demo/">Standalone demo</a>
         <a href="./demo/embed.js">embed.js</a>
         <a href="./demo/graph.json">graph.json</a>
+        <a href="./reference.json">reference.json</a>
         <a href="https://github.com/dselck/See4Spec" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </div>

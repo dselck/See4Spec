@@ -244,7 +244,24 @@ fn tool_text(text: String, is_error: bool) -> Value {
     })
 }
 
-fn tool_definitions() -> Value {
+pub fn resource_templates() -> Value {
+    json!([
+        {
+            "uri": "see4spec://graph/summary",
+            "name": "Compiled Graph Summary",
+            "description": "High-level project metadata, node/edge/flow/spec counts, and available filter facets.",
+            "mimeType": "application/json"
+        },
+        {
+            "uri": "see4spec://docs/<doc_id>",
+            "name": "Compiled Architecture Document",
+            "description": "Sanitized HTML rendered from any Markdown file linked via `docs:` in the architecture YAML.",
+            "mimeType": "text/markdown"
+        }
+    ])
+}
+
+pub fn tool_definitions() -> Value {
     json!([
         {
             "name": "list_nodes",

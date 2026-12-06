@@ -93,6 +93,49 @@ function hydrateStats(graph) {
   }
 }
 
+async function hydrateCliSummaryFromReference() {
+  const tbody = document.getElementById("cli-summary-body");
+  if (!tbody) return;
+  try {
+    const res = await fetch("./reference.json");
+    if (!res.ok) return;
+    const ref = await res.json();
+    const commands = ref?.cli?.commands;
+    if (!Array.isArray(commands) || commands.length === 0) return;
+
+    tbody.replaceChildren();
+    for (const cmd of commands) {
+      const tr = document.createElement("tr");
+      const cmdTd = document.createElement("td");
+      const link = document.createElement("a");
+      link.className = "cli-link";
+      link.href = `./guide.html#cli-${encodeURIComponent(cmd.name)}`;
+      link.textContent = cmd.usage || `see4spec ${cmd.name}`;
+      cmdTd.appendChild(link);
+
+      const descTd = document.createElement("td");
+      const rawAbout = cmd.about || cmd.longAbout || "";
+      const parts = String(rawAbout).split(/`([^`]+)`/);
+      for (let i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        if (i % 2 === 1) {
+          const code = document.createElement("code");
+          code.className = "inline-code";
+          code.textContent = parts[i];
+          descTd.appendChild(code);
+        } else {
+          descTd.appendChild(document.createTextNode(parts[i]));
+        }
+      }
+
+      tr.append(cmdTd, descTd);
+      tbody.appendChild(tr);
+    }
+  } catch {
+    // Keep static fallback rows if reference.json cannot be fetched (e.g. file://)
+  }
+}
+
 async function initDemoViewer(viewerEl) {
   const fallback = document.getElementById("demo-fallback");
   try {
@@ -264,6 +307,7 @@ function main() {
   setupCopyButtons();
   setupMobileNav();
   void initDemoViewer(viewerEl);
+  void hydrateCliSummaryFromReference();
 }
 
 main();

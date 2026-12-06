@@ -1,0 +1,1791 @@
+{
+  "cli": {
+    "name": "see4spec",
+    "version": "0.1.0",
+    "about": "Architecture-first Visual Spec-Driven Development compiler",
+    "longAbout": "Architecture-first Visual Spec-Driven Development compiler\n\nSee4Spec compiles explicit multi-file C4 YAML models, executable specs, external Markdown docs/contracts, Tree-sitter `@spec` code traces, and CI test reports into a self-contained HTML explorer (`index.html`) and Shadow DOM Web Component (`embed.js`), while powering live IDE diagnostics (`lsp`) and scoped AI coding agent queries (`mcp`, `context`).",
+    "commands": [
+      {
+        "name": "init",
+        "usage": "see4spec init [OPTIONS]",
+        "about": "Scaffold starter arch/index.yaml, sample system/flow YAML, and JSON schema",
+        "longAbout": "Scaffold starter arch/index.yaml, sample system/flow YAML, and JSON schema\n\nCreates an initial `arch/` directory layout with `index.yaml`, a sample `systems/core.yaml` C4 model, a sample `flows/request.yaml` journey, and `arch/arch.schema.json` for editor validation. Existing files are left untouched so `init` is safe to re-run.",
+        "examples": "see4spec init\nsee4spec init --dir architecture",
+        "args": [
+          {
+            "id": "dir",
+            "positional": false,
+            "short": null,
+            "long": "--dir",
+            "valueName": "DIR",
+            "help": "Target directory where the starter architecture files and JSON Schema are written",
+            "longHelp": "Target directory where the starter architecture files and JSON Schema are written",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch"
+            ],
+            "possibleValues": []
+          }
+        ]
+      },
+      {
+        "name": "check",
+        "usage": "see4spec check [OPTIONS]",
+        "about": "Validate YAML imports, referential integrity, C4 nesting, and optionally trace tags",
+        "longAbout": "Validate YAML imports, referential integrity, C4 nesting, and optionally trace tags\n\nLoads `arch/index.yaml` and its explicit `imports:` DAG, enforcing import cycle checks (`E002`), unique canonical IDs (`E003`), resolved node targets (`E004`), strict C4 containment (`E005`), and valid enum values (`E006`). Combine `--strict` and `--check-traces` in CI to fail on flow topology mismatches (`W001`) or dangling `@spec` test annotations (`T001`).",
+        "examples": "see4spec check\nsee4spec check --strict --check-traces\nsee4spec check --entry architecture/index.yaml --strict",
+        "args": [
+          {
+            "id": "entry",
+            "positional": false,
+            "short": null,
+            "long": "--entry",
+            "valueName": "ENTRY",
+            "help": "Path to the root architecture YAML entrypoint",
+            "longHelp": "Path to the root architecture YAML entrypoint",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/index.yaml"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "strict",
+            "positional": false,
+            "short": null,
+            "long": "--strict",
+            "valueName": "STRICT",
+            "help": "Escalate warnings (such as flow steps missing a backing topology edge, W001) to errors",
+            "longHelp": "Escalate warnings (such as flow steps missing a backing topology edge, W001) to errors",
+            "required": false,
+            "multiple": false,
+            "takesValue": false,
+            "defaultValues": [],
+            "possibleValues": [
+              "true",
+              "false"
+            ]
+          },
+          {
+            "id": "check_traces",
+            "positional": false,
+            "short": null,
+            "long": "--check-traces",
+            "valueName": "CHECK_TRACES",
+            "help": "Scan source roots for `@spec <ID>` annotations and fail (`T001`) if any reference an undefined spec",
+            "longHelp": "Scan source roots for `@spec <ID>` annotations and fail (`T001`) if any reference an undefined spec",
+            "required": false,
+            "multiple": false,
+            "takesValue": false,
+            "defaultValues": [],
+            "possibleValues": [
+              "true",
+              "false"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "build",
+        "usage": "see4spec build [OPTIONS]",
+        "about": "Compile architecture, specs, traces, and layouts into standalone HTML & embed.js",
+        "longAbout": "Compile architecture, specs, traces, and layouts into standalone HTML & embed.js\n\nExecutes the full compilation pipeline: loads explicit YAML imports, hydrates `spec_ref` Markdown sections and `@spec-def` code blocks, extracts Level 4 code nodes via Tree-sitter, links `@spec` tests, ingests optional JUnit XML / CTRF JSON test results, sanitizes docs and OpenAPI/AsyncAPI contracts, computes 3-zone Sugiyama C4 scope layouts (applying `.arch-layout.json` if present), and emits offline `index.html` and `embed.js`.",
+        "examples": "see4spec build --out dist --emit-json\nsee4spec build --out dist --results target/junit.xml --results ctrf.json --strict\nsee4spec build --out docs/demo --layout arch/.arch-layout.json",
+        "args": [
+          {
+            "id": "entry",
+            "positional": false,
+            "short": null,
+            "long": "--entry",
+            "valueName": "ENTRY",
+            "help": "Path to the root architecture YAML entrypoint",
+            "longHelp": "Path to the root architecture YAML entrypoint",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/index.yaml"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "out",
+            "positional": false,
+            "short": null,
+            "long": "--out",
+            "valueName": "OUT",
+            "help": "Output directory where `index.html`, `embed.js`, and optional `graph.json` are written",
+            "longHelp": "Output directory where `index.html`, `embed.js`, and optional `graph.json` are written",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "dist"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "results",
+            "positional": false,
+            "short": null,
+            "long": "--results",
+            "valueName": "RESULTS",
+            "help": "JUnit XML or CTRF JSON test report files to ingest for pass/fail/skipped health rollups (repeatable)",
+            "longHelp": "JUnit XML or CTRF JSON test report files to ingest for pass/fail/skipped health rollups (repeatable)",
+            "required": false,
+            "multiple": true,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          },
+          {
+            "id": "layout",
+            "positional": false,
+            "short": null,
+            "long": "--layout",
+            "valueName": "LAYOUT",
+            "help": "Path to an optional `.arch-layout.json` node-pinning sidecar (defaults to `<entry-dir>/.arch-layout.json`)",
+            "longHelp": "Path to an optional `.arch-layout.json` node-pinning sidecar (defaults to `<entry-dir>/.arch-layout.json`)",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          },
+          {
+            "id": "emit_json",
+            "positional": false,
+            "short": null,
+            "long": "--emit-json",
+            "valueName": "EMIT_JSON",
+            "help": "Also write the compiled `CompiledGraph` IR payload as pretty-printed `graph.json`",
+            "longHelp": "Also write the compiled `CompiledGraph` IR payload as pretty-printed `graph.json`",
+            "required": false,
+            "multiple": false,
+            "takesValue": false,
+            "defaultValues": [],
+            "possibleValues": [
+              "true",
+              "false"
+            ]
+          },
+          {
+            "id": "strict",
+            "positional": false,
+            "short": null,
+            "long": "--strict",
+            "valueName": "STRICT",
+            "help": "Fail the build on strict validation warnings (`W001`) in addition to errors",
+            "longHelp": "Fail the build on strict validation warnings (`W001`) in addition to errors",
+            "required": false,
+            "multiple": false,
+            "takesValue": false,
+            "defaultValues": [],
+            "possibleValues": [
+              "true",
+              "false"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "serve",
+        "usage": "see4spec serve [OPTIONS]",
+        "about": "Serve live interactive explorer with file watching and auto-reload",
+        "longAbout": "Serve live interactive explorer with file watching and auto-reload\n\nStarts a local HTTP server watching `arch/`, linked docs/contracts, source roots, and `.arch-layout.json`. When changes are saved on disk, the browser automatically reloads via `/__reload`. Enabling Layout Edit mode in the viewer lets you drag cards on an 8px grid and persist positions via `POST /__layout` or reset scopes via `DELETE /__layout`.",
+        "examples": "see4spec serve\nsee4spec serve --port 8080 --results ctrf.json\nsee4spec serve --entry arch/index.yaml --layout arch/.arch-layout.json",
+        "args": [
+          {
+            "id": "entry",
+            "positional": false,
+            "short": null,
+            "long": "--entry",
+            "valueName": "ENTRY",
+            "help": "Path to the root architecture YAML entrypoint",
+            "longHelp": "Path to the root architecture YAML entrypoint",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/index.yaml"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "port",
+            "positional": false,
+            "short": null,
+            "long": "--port",
+            "valueName": "PORT",
+            "help": "Localhost TCP port to bind the HTTP explorer server on",
+            "longHelp": "Localhost TCP port to bind the HTTP explorer server on",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "4040"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "results",
+            "positional": false,
+            "short": null,
+            "long": "--results",
+            "valueName": "RESULTS",
+            "help": "JUnit XML or CTRF JSON test report files to ingest for live health badges (repeatable)",
+            "longHelp": "JUnit XML or CTRF JSON test report files to ingest for live health badges (repeatable)",
+            "required": false,
+            "multiple": true,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          },
+          {
+            "id": "layout",
+            "positional": false,
+            "short": null,
+            "long": "--layout",
+            "valueName": "LAYOUT",
+            "help": "Path to `.arch-layout.json` read on startup and updated when saving dragged node positions",
+            "longHelp": "Path to `.arch-layout.json` read on startup and updated when saving dragged node positions",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          }
+        ]
+      },
+      {
+        "name": "trace",
+        "usage": "see4spec trace [OPTIONS]",
+        "about": "Output spec-to-test traceability matrix and CI verification summary",
+        "longAbout": "Output spec-to-test traceability matrix and CI verification summary\n\nScans source roots with Tree-sitter AST comment queries across Rust, TypeScript/TSX, Python, and Go (plus comment fallback for other languages), matches `@spec <ID>` annotations to enclosing test functions while ignoring string literals, and reports per-spec verification state (`passed`, `failed`, `skipped`, `linked`, `untraced`) plus any dangling references.",
+        "examples": "see4spec trace\nsee4spec trace --results target/junit.xml --format text\nsee4spec trace --results ctrf.json --format json",
+        "args": [
+          {
+            "id": "entry",
+            "positional": false,
+            "short": null,
+            "long": "--entry",
+            "valueName": "ENTRY",
+            "help": "Path to the root architecture YAML entrypoint",
+            "longHelp": "Path to the root architecture YAML entrypoint",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/index.yaml"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "results",
+            "positional": false,
+            "short": null,
+            "long": "--results",
+            "valueName": "RESULTS",
+            "help": "JUnit XML or CTRF JSON test report files to match against traced test symbols (repeatable)",
+            "longHelp": "JUnit XML or CTRF JSON test report files to match against traced test symbols (repeatable)",
+            "required": false,
+            "multiple": true,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          },
+          {
+            "id": "format",
+            "positional": false,
+            "short": null,
+            "long": "--format",
+            "valueName": "FORMAT",
+            "help": "Output format for the traceability matrix and dangling-tag summary",
+            "longHelp": "Output format for the traceability matrix and dangling-tag summary",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "text"
+            ],
+            "possibleValues": [
+              "text",
+              "json"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "context",
+        "usage": "see4spec context [OPTIONS] <TARGET>",
+        "about": "Extract minimal architectural + spec + test context for AI coding agents",
+        "longAbout": "Extract minimal architectural + spec + test context for AI coding agents\n\nGiven any canonical node ID (such as `see4spec.core.diff`) or specification ID (such as `CORE-DIFF-01`), slices the target entity, its N-hop neighbors, attached edge contracts, structured specs, and linked `@spec` test file/line locations into concise Markdown or JSON for focused agent context windows.",
+        "examples": "see4spec context CORE-DIFF-01\nsee4spec context see4spec.core.validator --hops 2 --format md\nsee4spec context API-HEALTH-01 --format json",
+        "args": [
+          {
+            "id": "target",
+            "positional": true,
+            "short": null,
+            "long": null,
+            "valueName": "TARGET",
+            "help": "Canonical Node ID (e.g. `platform.api`) or Specification ID (e.g. `API-HEALTH-01`)",
+            "longHelp": "Canonical Node ID (e.g. `platform.api`) or Specification ID (e.g. `API-HEALTH-01`)",
+            "required": true,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          },
+          {
+            "id": "entry",
+            "positional": false,
+            "short": null,
+            "long": "--entry",
+            "valueName": "ENTRY",
+            "help": "Path to the root architecture YAML entrypoint",
+            "longHelp": "Path to the root architecture YAML entrypoint",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/index.yaml"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "hops",
+            "positional": false,
+            "short": null,
+            "long": "--hops",
+            "valueName": "HOPS",
+            "help": "Number of incoming/outgoing graph hops to include around the target node",
+            "longHelp": "Number of incoming/outgoing graph hops to include around the target node",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "1"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "format",
+            "positional": false,
+            "short": null,
+            "long": "--format",
+            "valueName": "FORMAT",
+            "help": "Output format for the extracted architectural context slice",
+            "longHelp": "Output format for the extracted architectural context slice",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "md"
+            ],
+            "possibleValues": [
+              "md",
+              "json"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "schema",
+        "usage": "see4spec schema [OPTIONS]",
+        "about": "Export JSON Schema for IDE YAML validation & autocomplete",
+        "longAbout": "Export JSON Schema for IDE YAML validation & autocomplete\n\nWrites the JSON Schema describing `arch/index.yaml` and imported architecture files so editors using `yaml-language-server` get schema validation and completion even without running `see4spec lsp`.",
+        "examples": "see4spec schema\nsee4spec schema --out architecture/arch.schema.json",
+        "args": [
+          {
+            "id": "out",
+            "positional": false,
+            "short": null,
+            "long": "--out",
+            "valueName": "OUT",
+            "help": "File path where the generated JSON Schema will be written",
+            "longHelp": "File path where the generated JSON Schema will be written",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/arch.schema.json"
+            ],
+            "possibleValues": []
+          }
+        ]
+      },
+      {
+        "name": "mcp",
+        "usage": "see4spec mcp [OPTIONS]",
+        "about": "Run stdio Model Context Protocol (MCP) server for AI coding agents",
+        "longAbout": "Run stdio Model Context Protocol (MCP) server for AI coding agents\n\nSpeaks JSON-RPC 2.0 over stdin/stdout, recompiling fresh per request to expose 5 live tools (`list_nodes`, `get_context`, `search_specs`, `get_trace_coverage`, `validate_arch`) and architectural resources (`see4spec://graph/summary`, `see4spec://docs/<doc_id>`).",
+        "examples": "see4spec mcp\nsee4spec mcp --entry arch/index.yaml --results ctrf.json",
+        "args": [
+          {
+            "id": "entry",
+            "positional": false,
+            "short": null,
+            "long": "--entry",
+            "valueName": "ENTRY",
+            "help": "Path to the root architecture YAML entrypoint",
+            "longHelp": "Path to the root architecture YAML entrypoint",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/index.yaml"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "results",
+            "positional": false,
+            "short": null,
+            "long": "--results",
+            "valueName": "RESULTS",
+            "help": "JUnit XML or CTRF JSON test report files reflected in live tool responses (repeatable)",
+            "longHelp": "JUnit XML or CTRF JSON test report files reflected in live tool responses (repeatable)",
+            "required": false,
+            "multiple": true,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          }
+        ]
+      },
+      {
+        "name": "lsp",
+        "usage": "see4spec lsp [OPTIONS]",
+        "about": "Run stdio Language Server Protocol (LSP) server for architecture YAML files",
+        "longAbout": "Run stdio Language Server Protocol (LSP) server for architecture YAML files\n\nPure-Rust LSP server supporting unsaved editor overlays across YAML and source files: publishes live semantic/trace diagnostics, go-to-definition, find-references, Markdown hover with `@spec` links, context-aware field completion, code lenses, inlay hints, quick fixes, and cross-file rename.",
+        "examples": "see4spec lsp\nsee4spec lsp --entry arch/index.yaml --strict\nsee4spec lsp --entry arch/index.yaml --results target/junit.xml",
+        "args": [
+          {
+            "id": "entry",
+            "positional": false,
+            "short": null,
+            "long": "--entry",
+            "valueName": "ENTRY",
+            "help": "Path to the root architecture YAML entrypoint",
+            "longHelp": "Path to the root architecture YAML entrypoint",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/index.yaml"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "results",
+            "positional": false,
+            "short": null,
+            "long": "--results",
+            "valueName": "RESULTS",
+            "help": "JUnit XML or CTRF JSON test report files used to annotate hover & lenses (repeatable)",
+            "longHelp": "JUnit XML or CTRF JSON test report files used to annotate hover & lenses (repeatable)",
+            "required": false,
+            "multiple": true,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          },
+          {
+            "id": "strict",
+            "positional": false,
+            "short": null,
+            "long": "--strict",
+            "valueName": "STRICT",
+            "help": "Escalate strict validation warnings (`W001`) to LSP error diagnostics",
+            "longHelp": "Escalate strict validation warnings (`W001`) to LSP error diagnostics",
+            "required": false,
+            "multiple": false,
+            "takesValue": false,
+            "defaultValues": [],
+            "possibleValues": [
+              "true",
+              "false"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "diff",
+        "usage": "see4spec diff [OPTIONS] <BASE> [HEAD]",
+        "about": "Compare two git refs or directories and render a visual architecture diff",
+        "longAbout": "Compare two git refs or directories and render a visual architecture diff\n\nCompiles both `<base>` and `[head]` snapshots (supporting git refs such as `main` or `HEAD~1` as well as filesystem paths to YAML files/directories), computes deterministic node, edge, spec, and flow deltas (`+added`, `~modified`, `-removed`), and emits an interactive diff explorer (`html`), PR summary (`md`), or structured `json`.",
+        "examples": "see4spec diff main\nsee4spec diff main HEAD --format md\nsee4spec diff v0.1.0 HEAD --out dist-diff --format html",
+        "args": [
+          {
+            "id": "base",
+            "positional": true,
+            "short": null,
+            "long": null,
+            "valueName": "BASE",
+            "help": "Base git ref (e.g. `main`, `HEAD~1`) or path to a base YAML file or directory",
+            "longHelp": "Base git ref (e.g. `main`, `HEAD~1`) or path to a base YAML file or directory",
+            "required": true,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          },
+          {
+            "id": "head",
+            "positional": true,
+            "short": null,
+            "long": null,
+            "valueName": "HEAD",
+            "help": "Head git ref or path to compare against (defaults to the current working tree)",
+            "longHelp": "Head git ref or path to compare against (defaults to the current working tree)",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          },
+          {
+            "id": "entry",
+            "positional": false,
+            "short": null,
+            "long": "--entry",
+            "valueName": "ENTRY",
+            "help": "Path to the root architecture YAML entrypoint within each snapshot",
+            "longHelp": "Path to the root architecture YAML entrypoint within each snapshot",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "arch/index.yaml"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "out",
+            "positional": false,
+            "short": null,
+            "long": "--out",
+            "valueName": "OUT",
+            "help": "Output directory when `--format html` compiles an interactive diff bundle",
+            "longHelp": "Output directory when `--format html` compiles an interactive diff bundle",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "dist-diff"
+            ],
+            "possibleValues": []
+          },
+          {
+            "id": "format",
+            "positional": false,
+            "short": null,
+            "long": "--format",
+            "valueName": "FORMAT",
+            "help": "Output format for the architecture comparison report",
+            "longHelp": "Output format for the architecture comparison report",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "html"
+            ],
+            "possibleValues": [
+              "html",
+              "md",
+              "json"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "docs",
+        "usage": "see4spec docs [OPTIONS]",
+        "about": "Export machine-readable CLI, YAML schema, diagnostic, and MCP reference docs",
+        "longAbout": "Export machine-readable CLI, YAML schema, diagnostic, and MCP reference docs\n\nIntrospects the CLI's live `clap` command tree and Rust docstrings, the LSP's YAML schema metadata tables, compiler diagnostic definitions, and MCP tool schemas directly from the compiled binary so documentation sites and handbooks never drift from the implementation.",
+        "examples": "see4spec docs --format json --out docs/reference.json\nsee4spec docs --format md",
+        "args": [
+          {
+            "id": "format",
+            "positional": false,
+            "short": null,
+            "long": "--format",
+            "valueName": "FORMAT",
+            "help": "Output format for the exported reference documentation",
+            "longHelp": "Output format for the exported reference documentation",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [
+              "json"
+            ],
+            "possibleValues": [
+              "json",
+              "md"
+            ]
+          },
+          {
+            "id": "out",
+            "positional": false,
+            "short": null,
+            "long": "--out",
+            "valueName": "OUT",
+            "help": "Optional file path to write output to (writes to stdout if omitted)",
+            "longHelp": "Optional file path to write output to (writes to stdout if omitted)",
+            "required": false,
+            "multiple": false,
+            "takesValue": true,
+            "defaultValues": [],
+            "possibleValues": []
+          }
+        ]
+      }
+    ]
+  },
+  "yamlSchema": [
+    {
+      "id": "root",
+      "title": "Root file (arch/index.yaml)",
+      "description": "Top-level keys accepted in `arch/index.yaml` and any imported YAML file.",
+      "keys": [
+        {
+          "name": "version",
+          "required": false,
+          "valueType": "string",
+          "detail": "Schema version (currently \"1\")",
+          "doc": "Architecture YAML format version. Recommended value: `\"1\"`.",
+          "snippet": "version: \"${1:1}\""
+        },
+        {
+          "name": "project",
+          "required": false,
+          "valueType": "object",
+          "detail": "Project metadata (required in arch/index.yaml)",
+          "doc": "Defines `id`, `name`, optional `description`, and viewer `theme`.",
+          "snippet": "project:\n  id: ${1:my-system}\n  name: ${2:My System}"
+        },
+        {
+          "name": "source",
+          "required": false,
+          "valueType": "object",
+          "detail": "Source roots & L4 extraction defaults",
+          "doc": "Configures workspace-relative `roots` for Tree-sitter scanning and `l4_default` (`auto | manual | off`).",
+          "snippet": "source:\n  roots: [${1:src}]\n  l4_default: ${2:auto}"
+        },
+        {
+          "name": "imports",
+          "required": false,
+          "valueType": "[path]",
+          "detail": "Explicit relative YAML files imported in a DAG",
+          "doc": "List of relative YAML paths resolved from this file's directory (`E002` rejects cycles).",
+          "snippet": "imports:\n  - ./${1:systems/core.yaml}"
+        },
+        {
+          "name": "nodes",
+          "required": false,
+          "valueType": "[Node]",
+          "detail": "Top-level C4 nodes (actors, systems, containers)",
+          "doc": "C4 model entities declared in this file.",
+          "snippet": "nodes:\n  - id: ${1:service}\n    kind: ${2:container}\n    name: ${3:Service Name}"
+        },
+        {
+          "name": "relations",
+          "required": false,
+          "valueType": "[Relation]",
+          "detail": "Top-level relationships between C4 nodes",
+          "doc": "Explicit cross-cutting `from -> to` relationships.",
+          "snippet": "relations:\n  - from: ${1:source}\n    to: ${2:target}\n    label: ${3:Calls}"
+        },
+        {
+          "name": "flows",
+          "required": false,
+          "valueType": "[Flow]",
+          "detail": "End-to-end or cross-cutting animated flows",
+          "doc": "Ordered request/data journeys checked against topology edges (`W001` in `--strict`).",
+          "snippet": "flows:\n  - id: ${1:main-flow}\n    name: ${2:Main Flow}\n    steps:\n      - from: ${3:source}\n        to: ${4:target}\n        label: ${5:Step}"
+        }
+      ]
+    },
+    {
+      "id": "project",
+      "title": "project",
+      "description": "Project identity and default viewer appearance (required in `arch/index.yaml`).",
+      "keys": [
+        {
+          "name": "id",
+          "required": true,
+          "valueType": "string",
+          "detail": "Unique project identifier",
+          "doc": "Slug identifier for the project (emitted into `CompiledGraph.meta.id`).",
+          "snippet": "id: ${1:my-project}"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "valueType": "string",
+          "detail": "Human-readable project name",
+          "doc": "Displayed as the top-level title in `<arch-viewer>`.",
+          "snippet": "name: ${1:My Project}"
+        },
+        {
+          "name": "description",
+          "required": false,
+          "valueType": "string",
+          "detail": "Short project description",
+          "doc": "Optional summary shown in project metadata.",
+          "snippet": "description: ${1:Description}"
+        },
+        {
+          "name": "theme",
+          "required": false,
+          "valueType": "object",
+          "detail": "Default theme & CSS custom tokens",
+          "doc": "Configures `default` (`dark | light | blueprint`) and optional `tokens`.",
+          "snippet": "theme:\n  default: ${1:dark}"
+        }
+      ]
+    },
+    {
+      "id": "project-theme",
+      "title": "project.theme",
+      "description": "Viewer default theme and CSS custom property overrides.",
+      "keys": [
+        {
+          "name": "default",
+          "required": false,
+          "valueType": "dark | light | blueprint",
+          "detail": "Default viewer theme",
+          "doc": "Initial color theme loaded by `<arch-viewer>`.",
+          "snippet": "default: ${1:dark}"
+        },
+        {
+          "name": "tokens",
+          "required": false,
+          "valueType": "map<string, string>",
+          "detail": "CSS custom property overrides",
+          "doc": "Key/value CSS theme token overrides (e.g. `accent: \"#38bdf8\"`).",
+          "snippet": "tokens:\n  accent: \"${1:#38bdf8}\""
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "title": "source",
+      "description": "Workspace source roots scanned by Tree-sitter and default Level 4 extraction mode.",
+      "keys": [
+        {
+          "name": "roots",
+          "required": false,
+          "valueType": "[path]",
+          "detail": "Workspace-relative code & test directories",
+          "doc": "Directories scanned by Tree-sitter for `@spec` test traces and `@spec-def` blocks.",
+          "snippet": "roots:\n  - ${1:src}"
+        },
+        {
+          "name": "l4_default",
+          "required": false,
+          "valueType": "auto | manual | off",
+          "detail": "Default Level-4 code extraction mode",
+          "doc": "Controls automatic extraction of exported symbols from component `source:` files.",
+          "snippet": "l4_default: ${1:auto}"
+        }
+      ]
+    },
+    {
+      "id": "nodes",
+      "title": "nodes[]",
+      "description": "C4 entities (`actor`, `system`, `container`, `component`, `code`) and their nested children.",
+      "keys": [
+        {
+          "name": "id",
+          "required": true,
+          "valueType": "string",
+          "detail": "Local or dot-qualified node ID",
+          "doc": "Nested children without `.` automatically inherit `<parent_id>.<child_id>`.",
+          "snippet": "id: ${1:node_id}"
+        },
+        {
+          "name": "kind",
+          "required": true,
+          "valueType": "actor | system | container | component | code",
+          "detail": "C4 hierarchy level",
+          "doc": "Enforces strict C4 containment (`system -> container -> component -> code`, `actor` has no children).",
+          "snippet": "kind: ${1:container}"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "valueType": "string",
+          "detail": "Display label on diagram card",
+          "doc": "Human-readable name shown on C4 cards and breadcrumbs.",
+          "snippet": "name: ${1:Display Name}"
+        },
+        {
+          "name": "shape",
+          "required": false,
+          "valueType": "box | person | database | queue | browser | cli | hex",
+          "detail": "Visual shape rendered in canvas",
+          "doc": "Defaults to `person` for `actor` nodes and `box` otherwise.",
+          "snippet": "shape: ${1:box}"
+        },
+        {
+          "name": "external",
+          "required": false,
+          "valueType": "bool",
+          "detail": "Marks node as external dependency",
+          "doc": "Renders external boundary styling on systems/services outside the codebase.",
+          "snippet": "external: ${1:true}"
+        },
+        {
+          "name": "l4",
+          "required": false,
+          "valueType": "auto | manual | off",
+          "detail": "Per-node L4 code extraction mode",
+          "doc": "Overrides `source.l4_default` for this node.",
+          "snippet": "l4: ${1:auto}"
+        },
+        {
+          "name": "summary",
+          "required": false,
+          "valueType": "string",
+          "detail": "Concise card subtitle",
+          "doc": "One-line summary rendered directly on the node card.",
+          "snippet": "summary: ${1:Short responsibility summary}"
+        },
+        {
+          "name": "description",
+          "required": false,
+          "valueType": "markdown",
+          "detail": "Long-form Markdown description",
+          "doc": "Compiled and sanitized for the node inspector drawer.",
+          "snippet": "description: |\n  ${1:Detailed Markdown description.}"
+        },
+        {
+          "name": "tech",
+          "required": false,
+          "valueType": "[str]",
+          "detail": "Technology badges (YAML list)",
+          "doc": "Must be a YAML list (e.g. `[Rust, HTTP]`). Used in facets and cards.",
+          "snippet": "tech: [${1:Rust}]"
+        },
+        {
+          "name": "tags",
+          "required": false,
+          "valueType": "[str]",
+          "detail": "Filterable tags (YAML list)",
+          "doc": "Must be a YAML list for visualization-layer tag filters.",
+          "snippet": "tags: [${1:core}]"
+        },
+        {
+          "name": "source",
+          "required": false,
+          "valueType": "[path]",
+          "detail": "Workspace-relative source paths (YAML list)",
+          "doc": "Binds this node to files/dirs for `@spec-def` ownership and L4 code extraction.",
+          "snippet": "source:\n  - ${1:src/mod.rs}"
+        },
+        {
+          "name": "docs",
+          "required": false,
+          "valueType": "[path]",
+          "detail": "Markdown doc paths relative to this YAML file",
+          "doc": "Compiled at build time and attached to the node inspector.",
+          "snippet": "docs:\n  - ../${1:docs/adr.md}"
+        },
+        {
+          "name": "uses",
+          "required": false,
+          "valueType": "[UseEdge]",
+          "detail": "Outbound relationships from this node",
+          "doc": "Declares edges to target canonical node IDs, optional protocols, contracts, and specs.",
+          "snippet": "uses:\n  - to: ${1:target}\n    label: ${2:Calls}\n    protocol: ${3:HTTP/JSON}"
+        },
+        {
+          "name": "specs",
+          "required": false,
+          "valueType": "[Spec]",
+          "detail": "Executable specs attached to this node",
+          "doc": "List of functional, contract, invariant, NFR, or security specs.",
+          "snippet": "specs:\n  - id: ${1:SPEC-01}\n    title: ${2:Requirement title}\n    kind: ${3:functional}"
+        },
+        {
+          "name": "children",
+          "required": false,
+          "valueType": "[Node]",
+          "detail": "Nested C4 child nodes",
+          "doc": "Must obey C4 containment (`system -> container -> component -> code`).",
+          "snippet": "children:\n  - id: ${1:child}\n    kind: ${2:component}\n    name: ${3:Child Name}"
+        }
+      ]
+    },
+    {
+      "id": "uses",
+      "title": "nodes[].uses[]",
+      "description": "Inline outbound relationships declared directly on a source node.",
+      "keys": [
+        {
+          "name": "to",
+          "required": true,
+          "valueType": "nodeId",
+          "detail": "Canonical target node ID",
+          "doc": "Must reference a defined node (`E004` if missing).",
+          "snippet": "to: ${1:target}"
+        },
+        {
+          "name": "label",
+          "required": true,
+          "valueType": "string",
+          "detail": "Edge action description",
+          "doc": "Short verb phrase rendered along the wire.",
+          "snippet": "label: ${1:Sends requests}"
+        },
+        {
+          "name": "protocol",
+          "required": false,
+          "valueType": "string",
+          "detail": "Transport or API protocol",
+          "doc": "For example: `HTTPS`, `HTTP/JSON`, `gRPC`, `SQL`, `Rust API`.",
+          "snippet": "protocol: ${1:HTTP/JSON}"
+        },
+        {
+          "name": "tags",
+          "required": false,
+          "valueType": "[str]",
+          "detail": "Edge filter tags (YAML list)",
+          "doc": "Optional list of tags for visualization filtering.",
+          "snippet": "tags: [${1:sync}]"
+        },
+        {
+          "name": "async",
+          "required": false,
+          "valueType": "bool",
+          "detail": "Marks relationship as asynchronous",
+          "doc": "Renders dashed async wire styling when `true`.",
+          "snippet": "async: ${1:true}"
+        },
+        {
+          "name": "contract",
+          "required": false,
+          "valueType": "object",
+          "detail": "Attached API/message schema contract",
+          "doc": "Links an OpenAPI, AsyncAPI, Proto, GraphQL, or Markdown contract file relative to this YAML.",
+          "snippet": "contract:\n  path: ../${1:contracts/api.yaml}\n  format: ${2:openapi}"
+        },
+        {
+          "name": "docs",
+          "required": false,
+          "valueType": "[path]",
+          "detail": "Markdown docs relative to this YAML file",
+          "doc": "Attached to the edge inspector.",
+          "snippet": "docs:\n  - ../${1:docs/edge.md}"
+        },
+        {
+          "name": "specs",
+          "required": false,
+          "valueType": "[Spec]",
+          "detail": "Edge/contract specifications",
+          "doc": "Defaults spec `kind` to `contract` on edges.",
+          "snippet": "specs:\n  - id: ${1:EDGE-01}\n    title: ${2:Contract requirement}"
+        }
+      ]
+    },
+    {
+      "id": "relations",
+      "title": "relations[]",
+      "description": "Top-level explicit `from -> to` relationships between any two canonical node IDs.",
+      "keys": [
+        {
+          "name": "from",
+          "required": true,
+          "valueType": "nodeId",
+          "detail": "Canonical source node ID",
+          "doc": "Must reference a defined node (`E004` if missing).",
+          "snippet": "from: ${1:source}"
+        },
+        {
+          "name": "to",
+          "required": true,
+          "valueType": "nodeId",
+          "detail": "Canonical target node ID",
+          "doc": "Must reference a defined node (`E004` if missing).",
+          "snippet": "to: ${1:target}"
+        },
+        {
+          "name": "label",
+          "required": true,
+          "valueType": "string",
+          "detail": "Edge action description",
+          "doc": "Short verb phrase rendered along the wire.",
+          "snippet": "label: ${1:Communicates with}"
+        },
+        {
+          "name": "id",
+          "required": false,
+          "valueType": "string",
+          "detail": "Explicit canonical edge ID",
+          "doc": "Optional custom edge identifier.",
+          "snippet": "id: ${1:edge-id}"
+        },
+        {
+          "name": "protocol",
+          "required": false,
+          "valueType": "string",
+          "detail": "Transport or API protocol",
+          "doc": "For example: `HTTPS`, `gRPC`, `Kafka`, `SQL`.",
+          "snippet": "protocol: ${1:HTTP/JSON}"
+        },
+        {
+          "name": "tags",
+          "required": false,
+          "valueType": "[str]",
+          "detail": "Edge filter tags (YAML list)",
+          "doc": "Optional list of tags.",
+          "snippet": "tags: [${1:integration}]"
+        },
+        {
+          "name": "async",
+          "required": false,
+          "valueType": "bool",
+          "detail": "Marks relationship as asynchronous",
+          "doc": "Renders dashed async wire styling when `true`.",
+          "snippet": "async: ${1:true}"
+        },
+        {
+          "name": "contract",
+          "required": false,
+          "valueType": "object",
+          "detail": "Attached API/message schema contract",
+          "doc": "Links an OpenAPI, AsyncAPI, Proto, GraphQL, or Markdown contract file relative to this YAML.",
+          "snippet": "contract:\n  path: ../${1:contracts/api.yaml}\n  format: ${2:openapi}"
+        },
+        {
+          "name": "docs",
+          "required": false,
+          "valueType": "[path]",
+          "detail": "Markdown docs relative to this YAML file",
+          "doc": "Attached to the edge inspector.",
+          "snippet": "docs:\n  - ../${1:docs/edge.md}"
+        },
+        {
+          "name": "specs",
+          "required": false,
+          "valueType": "[Spec]",
+          "detail": "Edge/contract specifications",
+          "doc": "Defaults spec `kind` to `contract`.",
+          "snippet": "specs:\n  - id: ${1:REL-01}\n    title: ${2:Contract requirement}"
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "title": "contract",
+      "description": "Edge API or message contract reference compiled into sanitized endpoint tables.",
+      "keys": [
+        {
+          "name": "path",
+          "required": true,
+          "valueType": "path",
+          "detail": "Contract file path relative to this YAML",
+          "doc": "Resolved relative to the YAML file declaring this contract (`E001` if missing).",
+          "snippet": "path: ../${1:contracts/api.yaml}"
+        },
+        {
+          "name": "format",
+          "required": false,
+          "valueType": "openapi | asyncapi | markdown | proto | graphql",
+          "detail": "Contract parser format",
+          "doc": "Controls inline endpoint/channel table rendering in `<arch-viewer>`.",
+          "snippet": "format: ${1:openapi}"
+        },
+        {
+          "name": "summary",
+          "required": false,
+          "valueType": "string",
+          "detail": "Short contract summary",
+          "doc": "Displayed in the edge inspector alongside the rendered table.",
+          "snippet": "summary: ${1:API contract}"
+        }
+      ]
+    },
+    {
+      "id": "specs",
+      "title": "specs[]",
+      "description": "Executable requirements attached to nodes, relationships, or flows.",
+      "keys": [
+        {
+          "name": "id",
+          "required": true,
+          "valueType": "string",
+          "detail": "Unique specification ID (e.g. PAY-CHG-01)",
+          "doc": "Used by `@spec <ID>` test annotations and `see4spec context <ID>`.",
+          "snippet": "id: ${1:SPEC-01}"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "valueType": "string",
+          "detail": "Concise spec headline",
+          "doc": "Displayed in viewer cards, traces table, and MCP/LSP hover.",
+          "snippet": "title: ${1:Behavior summary}"
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "valueType": "functional | contract | invariant | nfr | security",
+          "detail": "Specification category",
+          "doc": "Defaults to `contract` on edges and `functional` on nodes/flows.",
+          "snippet": "kind: ${1:functional}"
+        },
+        {
+          "name": "status",
+          "required": false,
+          "valueType": "draft | accepted | deprecated",
+          "detail": "Lifecycle status",
+          "doc": "Defaults to `accepted`. Author unimplemented specs as `draft` until `@spec` tests pass.",
+          "snippet": "status: ${1:draft}"
+        },
+        {
+          "name": "text",
+          "required": false,
+          "valueType": "string",
+          "detail": "Narrative requirement statement",
+          "doc": "Concise prose requirement (leave blank when hydrating from `spec_ref`).",
+          "snippet": "text: ${1:System guarantees...}"
+        },
+        {
+          "name": "criteria",
+          "required": false,
+          "valueType": "[str]",
+          "detail": "Acceptance criteria bullets (YAML list)",
+          "doc": "List of testable invariants or assertions (`W002` warns if no content field is set).",
+          "snippet": "criteria:\n  - ${1:Returns expected output}"
+        },
+        {
+          "name": "scenarios",
+          "required": false,
+          "valueType": "[Scenario]",
+          "detail": "Gherkin Given/When/Then scenarios",
+          "doc": "Structured executable scenarios whose `then` items drive `@spec` tests.",
+          "snippet": "scenarios:\n  - name: ${1:Happy path}\n    when: ${2:action occurs}\n    then:\n      - ${3:observable outcome}"
+        },
+        {
+          "name": "docs",
+          "required": false,
+          "valueType": "[path]",
+          "detail": "Markdown doc paths relative to this YAML",
+          "doc": "Links supporting design docs or ADRs to this spec.",
+          "snippet": "docs:\n  - ../${1:docs/spec-notes.md}"
+        },
+        {
+          "name": "spec_ref",
+          "required": false,
+          "valueType": "object",
+          "detail": "External OpenSpec Markdown / source reference",
+          "doc": "Points `path` (supports `#section-slug`) to hydrate narrative, criteria, and scenarios automatically.",
+          "snippet": "spec_ref:\n  path: ../${1:specs/feature.md#section}"
+        }
+      ]
+    },
+    {
+      "id": "scenarios",
+      "title": "specs[].scenarios[]",
+      "description": "Given/When/Then behavioral scenarios.",
+      "keys": [
+        {
+          "name": "name",
+          "required": true,
+          "valueType": "string",
+          "detail": "Scenario title",
+          "doc": "Descriptive name of the behavior being tested.",
+          "snippet": "name: ${1:Scenario name}"
+        },
+        {
+          "name": "given",
+          "required": false,
+          "valueType": "[str]",
+          "detail": "Preconditions (YAML list)",
+          "doc": "Must be a YAML list of setup preconditions.",
+          "snippet": "given:\n  - ${1:Initial precondition}"
+        },
+        {
+          "name": "when",
+          "required": false,
+          "valueType": "string",
+          "detail": "Triggering action or event",
+          "doc": "Single scalar string describing what invokes the behavior.",
+          "snippet": "when: ${1:Action occurs}"
+        },
+        {
+          "name": "then",
+          "required": true,
+          "valueType": "[str]",
+          "detail": "Observable outcomes (YAML list)",
+          "doc": "Must be a YAML list of testable assertions.",
+          "snippet": "then:\n  - ${1:Expected assertion}"
+        }
+      ]
+    },
+    {
+      "id": "spec-ref",
+      "title": "specs[].spec_ref",
+      "description": "Reference to an OpenSpec Markdown heading (`path#slug`) or source location.",
+      "keys": [
+        {
+          "name": "path",
+          "required": true,
+          "valueType": "path",
+          "detail": "Markdown/file path relative to this YAML (supports #slug)",
+          "doc": "Path to an OpenSpec Markdown file (e.g. `../specs/diff-contract.md#visual-pr-diff`).",
+          "snippet": "path: ../${1:specs/feature.md#section}"
+        },
+        {
+          "name": "section",
+          "required": false,
+          "valueType": "string",
+          "detail": "Markdown heading or slug override",
+          "doc": "Overrides any `#slug` fragment on `path` when extracting a Markdown section.",
+          "snippet": "section: ${1:section-slug}"
+        },
+        {
+          "name": "line",
+          "required": false,
+          "valueType": "integer",
+          "detail": "1-based target line number",
+          "doc": "Optional line number used for IDE jump-to-definition.",
+          "snippet": "line: ${1:1}"
+        },
+        {
+          "name": "symbol",
+          "required": false,
+          "valueType": "string",
+          "detail": "Associated code symbol name",
+          "doc": "Optional symbol name linked to this spec reference.",
+          "snippet": "symbol: ${1:symbol_name}"
+        }
+      ]
+    },
+    {
+      "id": "flows",
+      "title": "flows[]",
+      "description": "End-to-end or cross-cutting animated journeys across architecture nodes.",
+      "keys": [
+        {
+          "name": "id",
+          "required": true,
+          "valueType": "string",
+          "detail": "Unique flow ID",
+          "doc": "Canonical identifier (must be unique across all flows, `E003`).",
+          "snippet": "id: ${1:flow-id}"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "valueType": "string",
+          "detail": "Human-readable flow name",
+          "doc": "Shown in the `<arch-viewer>` flow selector.",
+          "snippet": "name: ${1:Flow Name}"
+        },
+        {
+          "name": "summary",
+          "required": false,
+          "valueType": "string",
+          "detail": "Short flow summary",
+          "doc": "Explains the end-to-end journey.",
+          "snippet": "summary: ${1:End-to-end journey}"
+        },
+        {
+          "name": "tags",
+          "required": false,
+          "valueType": "[str]",
+          "detail": "Filterable tags (YAML list)",
+          "doc": "Must be a YAML list.",
+          "snippet": "tags: [${1:e2e}]"
+        },
+        {
+          "name": "steps",
+          "required": false,
+          "valueType": "[FlowStep]",
+          "detail": "Ordered sequence of steps",
+          "doc": "Each step references defined nodes `from -> to` backed by a topology edge (`W001`).",
+          "snippet": "steps:\n  - from: ${1:source}\n    to: ${2:target}\n    label: ${3:Step label}"
+        },
+        {
+          "name": "specs",
+          "required": false,
+          "valueType": "[Spec]",
+          "detail": "End-to-end flow specifications",
+          "doc": "Verifiable specs targeting this flow.",
+          "snippet": "specs:\n  - id: ${1:FLOW-01}\n    title: ${2:End-to-end guarantee}"
+        }
+      ]
+    },
+    {
+      "id": "flow-steps",
+      "title": "flows[].steps[]",
+      "description": "Individual ordered transitions rendered by the viewer flow player.",
+      "keys": [
+        {
+          "name": "from",
+          "required": true,
+          "valueType": "nodeId",
+          "detail": "Source node ID for this step",
+          "doc": "Must resolve to a defined node (`E004`).",
+          "snippet": "from: ${1:source}"
+        },
+        {
+          "name": "to",
+          "required": true,
+          "valueType": "nodeId",
+          "detail": "Target node ID for this step",
+          "doc": "Must resolve to a defined node (`E004`) and match a declared `uses:` / `relations:` edge (`W001` in `--strict`).",
+          "snippet": "to: ${1:target}"
+        },
+        {
+          "name": "label",
+          "required": true,
+          "valueType": "string",
+          "detail": "Step action label",
+          "doc": "Shown during flow playback.",
+          "snippet": "label: ${1:Step description}"
+        },
+        {
+          "name": "async",
+          "required": false,
+          "valueType": "bool",
+          "detail": "Marks step as asynchronous",
+          "doc": "Optional boolean flag.",
+          "snippet": "async: ${1:true}"
+        },
+        {
+          "name": "note",
+          "required": false,
+          "valueType": "string",
+          "detail": "Explanatory annotation for this step",
+          "doc": "Additional step context rendered in the flow player.",
+          "snippet": "note: ${1:Detail note}"
+        }
+      ]
+    }
+  ],
+  "yamlEnums": [
+    {
+      "id": "node-kind",
+      "title": "node.kind",
+      "values": [
+        {
+          "value": "actor",
+          "detail": "C4 L1 Actor (human or AI agent)",
+          "doc": "Leaf entity representing a user or external agent (cannot have `children:`)."
+        },
+        {
+          "value": "system",
+          "detail": "C4 L1 System (top-level boundary)",
+          "doc": "Software system that may contain `container` children."
+        },
+        {
+          "value": "container",
+          "detail": "C4 L2 Container (runtime/deployable/store)",
+          "doc": "Separately runnable unit or data store; may contain `component` children."
+        },
+        {
+          "value": "component",
+          "detail": "C4 L3 Component (module inside a container)",
+          "doc": "Cohesive module or crate; may contain `code` children or auto-extracted L4 nodes."
+        },
+        {
+          "value": "code",
+          "detail": "C4 L4 Code element (function/type/class)",
+          "doc": "Lowest C4 level (leaf node, cannot have children)."
+        }
+      ]
+    },
+    {
+      "id": "node-shape",
+      "title": "node.shape",
+      "values": [
+        {
+          "value": "box",
+          "detail": "Standard rectangular service card",
+          "doc": "Default shape for systems, containers, components, and code."
+        },
+        {
+          "value": "person",
+          "detail": "Actor stick-figure badge card",
+          "doc": "Default shape for `kind: actor`."
+        },
+        {
+          "value": "database",
+          "detail": "Cylinder storage card",
+          "doc": "Use for SQL/NoSQL databases, caches, and ledgers."
+        },
+        {
+          "value": "queue",
+          "detail": "Broker / queue card",
+          "doc": "Use for Kafka, SQS, RabbitMQ, or event buses."
+        },
+        {
+          "value": "browser",
+          "detail": "Web frontend / SPA / Web Component card",
+          "doc": "Use for browser-executed UI containers and components."
+        },
+        {
+          "value": "cli",
+          "detail": "Command-line / runner card",
+          "doc": "Use for terminal CLIs and CI runners."
+        },
+        {
+          "value": "hex",
+          "detail": "Hexagonal adapter / daemon / agent card",
+          "doc": "Use for LSP/MCP servers, gateways, or coding agents."
+        }
+      ]
+    },
+    {
+      "id": "l4-mode",
+      "title": "l4 / source.l4_default",
+      "values": [
+        {
+          "value": "auto",
+          "detail": "Auto-extract L4 symbols via Tree-sitter",
+          "doc": "Automatically populates `code` child nodes from exported types/functions in `source:`."
+        },
+        {
+          "value": "manual",
+          "detail": "Manual YAML code children only",
+          "doc": "Disables automatic Tree-sitter L4 extraction for this scope."
+        },
+        {
+          "value": "off",
+          "detail": "Hide Level 4 drill-down",
+          "doc": "Stops C4 drill-down at Level 3 Component."
+        }
+      ]
+    },
+    {
+      "id": "spec-kind",
+      "title": "spec.kind",
+      "values": [
+        {
+          "value": "functional",
+          "detail": "Functional behavioral spec",
+          "doc": "Default on nodes and flows; verifies user/domain behavior."
+        },
+        {
+          "value": "contract",
+          "detail": "Boundary / API / schema contract",
+          "doc": "Default on edges (`uses:` / `relations:`); verifies interface compatibility."
+        },
+        {
+          "value": "invariant",
+          "detail": "Always-true system invariant",
+          "doc": "Safety or structural property that must hold unconditionally."
+        },
+        {
+          "value": "nfr",
+          "detail": "Non-functional requirement",
+          "doc": "Latency, throughput, memory, size, or operational constraint."
+        },
+        {
+          "value": "security",
+          "detail": "Security / sanitization / auth control",
+          "doc": "Threat-model, auth, XSS, or isolation guarantee."
+        }
+      ]
+    },
+    {
+      "id": "spec-status",
+      "title": "spec.status",
+      "values": [
+        {
+          "value": "draft",
+          "detail": "Work in progress (unimplemented)",
+          "doc": "Authored before implementation; promote to `accepted` once `@spec` tests pass."
+        },
+        {
+          "value": "accepted",
+          "detail": "Active agreed specification (default)",
+          "doc": "Expected to remain verified by `@spec` tests."
+        },
+        {
+          "value": "deprecated",
+          "detail": "Retired specification",
+          "doc": "Kept temporarily for transition; scheduled for removal."
+        }
+      ]
+    },
+    {
+      "id": "contract-format",
+      "title": "contract.format",
+      "values": [
+        {
+          "value": "openapi",
+          "detail": "OpenAPI 3.x YAML/JSON",
+          "doc": "Renders HTTP method/endpoint summary tables in the viewer."
+        },
+        {
+          "value": "asyncapi",
+          "detail": "AsyncAPI 2.x/3.x YAML/JSON",
+          "doc": "Renders channel & publish/subscribe operation tables."
+        },
+        {
+          "value": "markdown",
+          "detail": "Markdown interface spec",
+          "doc": "Compiles and sanitizes Markdown contract documentation."
+        },
+        {
+          "value": "proto",
+          "detail": "Protocol Buffers (.proto)",
+          "doc": "Renders sanitized Protobuf contract preview."
+        },
+        {
+          "value": "graphql",
+          "detail": "GraphQL SDL (.graphql)",
+          "doc": "Renders sanitized GraphQL schema preview."
+        }
+      ]
+    },
+    {
+      "id": "theme-default",
+      "title": "project.theme.default",
+      "values": [
+        {
+          "value": "dark",
+          "detail": "Dark slate canvas theme (default)",
+          "doc": "High-contrast dark theme."
+        },
+        {
+          "value": "light",
+          "detail": "Light paper canvas theme",
+          "doc": "Clean light background suited for embedded docs."
+        },
+        {
+          "value": "blueprint",
+          "detail": "Technical CAD blueprint theme",
+          "doc": "Blueprint grid and cyan linework aesthetic."
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "E000",
+      "severity": "error",
+      "title": "YAML syntax or unknown schema field",
+      "summary": "An architecture YAML file could not be parsed or contains an unknown field rejected by the schema.",
+      "remediation": "Check YAML indentation, quoting, and field names against `see4spec schema` or `arch/arch.schema.json`."
+    },
+    {
+      "code": "E001",
+      "severity": "error",
+      "title": "Missing or unreadable referenced file",
+      "summary": "The entrypoint (`arch/index.yaml`) or a relative `imports:`, `docs:`, `contract:`, or `spec_ref:` path does not exist or cannot be read.",
+      "remediation": "Verify the path relative to the YAML file declaring it, or run `see4spec init` to scaffold a starter workspace."
+    },
+    {
+      "code": "E002",
+      "severity": "error",
+      "title": "Circular YAML import cycle",
+      "summary": "Files linked via `imports:` form a direct or transitive cycle instead of a directed acyclic graph (DAG).",
+      "remediation": "Break the cycle so `arch/index.yaml` imports sub-files in a strict DAG."
+    },
+    {
+      "code": "E003",
+      "severity": "error",
+      "title": "Duplicate canonical ID",
+      "summary": "Two nodes, explicit relations, flows, or specifications resolve to the same canonical identifier.",
+      "remediation": "Rename one of the conflicting `id` values (nested nodes without `.` inherit `<parent_id>.<child_id>`)."
+    },
+    {
+      "code": "E004",
+      "severity": "error",
+      "title": "Unresolved node reference",
+      "summary": "A `uses`, `relations`, or `flows[].steps` endpoint references a node ID that is not defined in the imported graph.",
+      "remediation": "Check spelling and canonical dot-qualified parent prefixes, or import the YAML file defining the target node."
+    },
+    {
+      "code": "E005",
+      "severity": "error",
+      "title": "Invalid C4 node kind or containment",
+      "summary": "A node uses an unknown `kind` or violates strict C4 nesting (`system -> container -> component -> code`; `actor` and `code` are leaves).",
+      "remediation": "Adjust `kind` or move children under the proper C4 parent level."
+    },
+    {
+      "code": "E006",
+      "severity": "error",
+      "title": "Invalid enum or configuration value",
+      "summary": "A field such as `shape`, `l4`, `source.l4_default`, `theme.default`, `spec.kind`, `spec.status`, or `contract.format` has an unsupported value.",
+      "remediation": "Use one of the documented enum values for that field (run `see4spec lsp` for inline completions)."
+    },
+    {
+      "code": "W001",
+      "severity": "warning (error in --strict)",
+      "title": "Flow step missing matching topology edge",
+      "summary": "A step `from -> to` in `flows[].steps` has no corresponding `uses:` or `relations:` edge between those nodes (or their descendants).",
+      "remediation": "Add the missing architectural relationship edge or correct the flow step endpoints; `--strict` escalates `W001` to an error."
+    },
+    {
+      "code": "W002",
+      "severity": "warning",
+      "title": "Specification lacks body content",
+      "summary": "A spec declares `id` and `title` without `text`, `criteria`, `scenarios`, or a `spec_ref` Markdown/code reference.",
+      "remediation": "Add acceptance `criteria`, Given/When/Then `scenarios`, narrative `text`, or a `spec_ref` pointing to OpenSpec Markdown or `@spec-def`."
+    },
+    {
+      "code": "T001",
+      "severity": "error (with --check-traces)",
+      "title": "Dangling @spec code annotation",
+      "summary": "A source or test comment contains `@spec <ID>`, but `<ID>` is not defined in any imported architecture YAML or `@spec-def` block.",
+      "remediation": "Define the spec in `arch/` (or via `@spec-def`) or update the stale `@spec` tag in the test comment."
+    }
+  ],
+  "mcp": {
+    "tools": [
+      {
+        "description": "List C4 nodes in the compiled architecture, optionally filtered by C4 kind, parent ID, or tag.",
+        "inputSchema": {
+          "properties": {
+            "kind": {
+              "enum": [
+                "actor",
+                "system",
+                "container",
+                "component",
+                "code"
+              ],
+              "type": "string"
+            },
+            "parent": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "name": "list_nodes"
+      },
+      {
+        "description": "Extract minimal local architectural context (target node or spec, N-hop neighbors, edge contracts, specs, and traced tests).",
+        "inputSchema": {
+          "properties": {
+            "format": {
+              "default": "md",
+              "enum": [
+                "md",
+                "json"
+              ],
+              "type": "string"
+            },
+            "hops": {
+              "default": 1,
+              "maximum": 3,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "target": {
+              "description": "Canonical Node ID or Spec ID",
+              "type": "string"
+            }
+          },
+          "required": [
+            "target"
+          ],
+          "type": "object"
+        },
+        "name": "get_context"
+      },
+      {
+        "description": "Search specifications by query string, spec kind, level, or verification state.",
+        "inputSchema": {
+          "properties": {
+            "kind": {
+              "enum": [
+                "functional",
+                "contract",
+                "invariant",
+                "nfr",
+                "security"
+              ],
+              "type": "string"
+            },
+            "level": {
+              "enum": [
+                "system",
+                "container",
+                "component",
+                "code",
+                "contract",
+                "flow"
+              ],
+              "type": "string"
+            },
+            "query": {
+              "type": "string"
+            },
+            "verifyState": {
+              "enum": [
+                "passed",
+                "failed",
+                "skipped",
+                "linked",
+                "untraced"
+              ],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "name": "search_specs"
+      },
+      {
+        "description": "Return spec-to-test traceability coverage, traced test locations, and dangling @spec annotations.",
+        "inputSchema": {
+          "properties": {
+            "untracedOnly": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "name": "get_trace_coverage"
+      },
+      {
+        "description": "Run semantic validation on the architecture YAML and optionally fail on dangling @spec annotations.",
+        "inputSchema": {
+          "properties": {
+            "checkTraces": {
+              "default": true,
+              "type": "boolean"
+            },
+            "strict": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "name": "validate_arch"
+      }
+    ],
+    "resources": [
+      {
+        "description": "High-level project metadata, node/edge/flow/spec counts, and available filter facets.",
+        "mimeType": "application/json",
+        "name": "Compiled Graph Summary",
+        "uri": "see4spec://graph/summary"
+      },
+      {
+        "description": "Sanitized HTML rendered from any Markdown file linked via `docs:` in the architecture YAML.",
+        "mimeType": "text/markdown",
+        "name": "Compiled Architecture Document",
+        "uri": "see4spec://docs/<doc_id>"
+      }
+    ]
+  }
+}

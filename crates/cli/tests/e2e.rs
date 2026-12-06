@@ -234,3 +234,60 @@ fn cli_lsp_and_layout_override_build_work_end_to_end() {
     assert!(stdout.contains("hoverProvider"));
     assert!(stdout.contains("renameProvider"));
 }
+
+#[test]
+fn cli_docs_exports_clap_docstrings_schema_and_mcp_reference() {
+    let dir = tempdir().unwrap();
+    let json_path = dir.path().join("nested").join("reference.json");
+
+    let json_out = Command::new(cli_bin())
+        .args(["docs", "--format", "json", "--out"])
+        .arg(&json_path)
+        .output()
+        .unwrap();
+    assert!(
+        json_out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&json_out.stderr)
+    );
+
+    let raw = fs::read_to_string(&json_path).unwrap();
+    let parsed: serde_json::Value = serde_json::from_str(&raw).unwrap();
+
+    let commands = parsed["cli"]["commands"].as_array().unwrap();
+    assert_eq!(commands.len(), 11);
+    for cmd in commands {
+        let name = cmd["name"].as_str().unwrap();
+        assert!(
+            !cmd["about"].as_str().unwrap_or("").is_empty(),
+            "missing about for {name}"
+        );
+        assert!(
+            !cmd["longAbout"].as_str().unwrap_or("").is_empty(),
+            "missing longAbout for {name}"
+        );
+        assert!(
+            !cmd["examples"].as_str().unwrap_or("").is_empty(),
+            "missing examples for {name}"
+        );
+        let args = cmd["args"].as_array().unwrap();
+        assert!(!args.is_empty(), "expected args for {name}");
+    }
+
+    assert_eq!(parsed["yamlSchema"].as_array().unwrap().len(), 13);
+    assert_eq!(parsed["yamlEnums"].as_array().unwrap().len(), 7);
+    assert_eq!(parsed["diagnostics"].as_array().unwrap().len(), 10);
+    assert_eq!(parsed["mcp"]["tools"].as_array().unwrap().len(), 5);
+    assert_eq!(parsed["mcp"]["resources"].as_array().unwrap().len(), 2);
+
+    let md_out = Command::new(cli_bin())
+        .args(["docs", "--format", "md"])
+        .output()
+        .unwrap();
+    assert!(md_out.status.success());
+    let md_txt = String::from_utf8_lossy(&md_out.stdout);
+    assert!(md_txt.contains("## CLI Commands"));
+    assert!(md_txt.contains("### `see4spec build`"));
+    assert!(md_txt.contains("## YAML Authoring Schema"));
+    assert!(md_txt.contains("## Diagnostics"));
+}

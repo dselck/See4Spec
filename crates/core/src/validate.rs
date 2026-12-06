@@ -27,6 +27,89 @@ pub struct Diagnostic {
     pub help: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct DiagnosticDoc {
+    pub code: &'static str,
+    pub severity: &'static str,
+    pub title: &'static str,
+    pub summary: &'static str,
+    pub remediation: &'static str,
+}
+
+/// Canonical catalog of compiler, loader, and traceability diagnostic codes.
+pub const DIAGNOSTIC_DOCS: &[DiagnosticDoc] = &[
+    DiagnosticDoc {
+        code: "E000",
+        severity: "error",
+        title: "YAML syntax or unknown schema field",
+        summary: "An architecture YAML file could not be parsed or contains an unknown field rejected by the schema.",
+        remediation: "Check YAML indentation, quoting, and field names against `see4spec schema` or `arch/arch.schema.json`.",
+    },
+    DiagnosticDoc {
+        code: "E001",
+        severity: "error",
+        title: "Missing or unreadable referenced file",
+        summary: "The entrypoint (`arch/index.yaml`) or a relative `imports:`, `docs:`, `contract:`, or `spec_ref:` path does not exist or cannot be read.",
+        remediation: "Verify the path relative to the YAML file declaring it, or run `see4spec init` to scaffold a starter workspace.",
+    },
+    DiagnosticDoc {
+        code: "E002",
+        severity: "error",
+        title: "Circular YAML import cycle",
+        summary: "Files linked via `imports:` form a direct or transitive cycle instead of a directed acyclic graph (DAG).",
+        remediation: "Break the cycle so `arch/index.yaml` imports sub-files in a strict DAG.",
+    },
+    DiagnosticDoc {
+        code: "E003",
+        severity: "error",
+        title: "Duplicate canonical ID",
+        summary: "Two nodes, explicit relations, flows, or specifications resolve to the same canonical identifier.",
+        remediation: "Rename one of the conflicting `id` values (nested nodes without `.` inherit `<parent_id>.<child_id>`).",
+    },
+    DiagnosticDoc {
+        code: "E004",
+        severity: "error",
+        title: "Unresolved node reference",
+        summary: "A `uses`, `relations`, or `flows[].steps` endpoint references a node ID that is not defined in the imported graph.",
+        remediation: "Check spelling and canonical dot-qualified parent prefixes, or import the YAML file defining the target node.",
+    },
+    DiagnosticDoc {
+        code: "E005",
+        severity: "error",
+        title: "Invalid C4 node kind or containment",
+        summary: "A node uses an unknown `kind` or violates strict C4 nesting (`system -> container -> component -> code`; `actor` and `code` are leaves).",
+        remediation: "Adjust `kind` or move children under the proper C4 parent level.",
+    },
+    DiagnosticDoc {
+        code: "E006",
+        severity: "error",
+        title: "Invalid enum or configuration value",
+        summary: "A field such as `shape`, `l4`, `source.l4_default`, `theme.default`, `spec.kind`, `spec.status`, or `contract.format` has an unsupported value.",
+        remediation: "Use one of the documented enum values for that field (run `see4spec lsp` for inline completions).",
+    },
+    DiagnosticDoc {
+        code: "W001",
+        severity: "warning (error in --strict)",
+        title: "Flow step missing matching topology edge",
+        summary: "A step `from -> to` in `flows[].steps` has no corresponding `uses:` or `relations:` edge between those nodes (or their descendants).",
+        remediation: "Add the missing architectural relationship edge or correct the flow step endpoints; `--strict` escalates `W001` to an error.",
+    },
+    DiagnosticDoc {
+        code: "W002",
+        severity: "warning",
+        title: "Specification lacks body content",
+        summary: "A spec declares `id` and `title` without `text`, `criteria`, `scenarios`, or a `spec_ref` Markdown/code reference.",
+        remediation: "Add acceptance `criteria`, Given/When/Then `scenarios`, narrative `text`, or a `spec_ref` pointing to OpenSpec Markdown or `@spec-def`.",
+    },
+    DiagnosticDoc {
+        code: "T001",
+        severity: "error (with --check-traces)",
+        title: "Dangling @spec code annotation",
+        summary: "A source or test comment contains `@spec <ID>`, but `<ID>` is not defined in any imported architecture YAML or `@spec-def` block.",
+        remediation: "Define the spec in `arch/` (or via `@spec-def`) or update the stale `@spec` tag in the test comment.",
+    },
+];
+
 pub struct CompileOutput {
     pub graph: CompiledGraph,
     pub diagnostics: Vec<Diagnostic>,
