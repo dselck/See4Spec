@@ -1,0 +1,42 @@
+{
+  "name": "see4spec",
+  "version": "0.1.0",
+  "description": "Architecture-first Visual Spec-Driven Development compiler, C4 explorer, LSP, and MCP server",
+  "license": "MIT",
+  "bin": {
+    "see4spec": "bin/see4spec.js"
+  },
+  "files": [
+    "bin/see4spec.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=16"
+  },
+  "keywords": [
+    "c4",
+    "architecture",
+    "spec-driven-development",
+    "sdd",
+    "yaml",
+    "tree-sitter",
+    "lsp",
+    "mcp",
+    "see4spec"
+  ],
+  "homepage": "https://dselck.github.io/See4Spec/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dselck/See4Spec.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dselck/See4Spec/issues"
+  },
+  "optionalDependencies": {
+    "see4spec-linux-x64": "0.1.0",
+    "see4spec-linux-arm64": "0.1.0",
+    "see4spec-darwin-arm64": "0.1.0",
+    "see4spec-darwin-x64": "0.1.0",
+    "see4spec-win32-x64": "0.1.0"
+  }
+}

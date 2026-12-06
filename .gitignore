@@ -1,5 +1,7 @@
 /target
 /dist
+/npm-dist
+/npm-binaries
 /viewer/node_modules
 /viewer/dist/*.map
 /viewer/dist/test-out

@@ -17,6 +17,17 @@
 
 ## Quickstart
 
+### Install via npm
+
+Prebuilt native binaries are distributed for Linux (`x64`, `arm64`), macOS (`arm64`, `x64`), and Windows (`x64`) with zero postinstall scripts:
+
+```bash
+npm install -g see4spec
+
+# Or run directly without global install
+npx see4spec check --strict --check-traces
+```
+
 ### Build from Source
 
 Requires Rust toolchain (`cargo`) and `pnpm` (only to build the static viewer assets once before `cargo build`):
@@ -194,3 +205,18 @@ Both GitHub Pages hosting modes are supported out of the box:
 
 1. **GitHub Actions (recommended):** In repository **Settings → Pages**, set **Source** to **GitHub Actions**. [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs on every push to `main`, executes the Rust + viewer tests to populate live pass/fail verification status, compiles the dogfooded demo into `_site/demo/`, and deploys automatically.
 2. **Deploy from a branch:** In repository **Settings → Pages**, set **Source** to **Deploy from a branch** (`main` → `/docs`). All static assets, `.nojekyll`, and compiled `docs/demo/` files are committed directly in `docs/`.
+
+---
+
+## Releasing (GitHub Releases, npm & GHCR)
+
+Pushing a `v*` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds all 5 native binary targets (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-pc-windows-msvc`), publishes GitHub Release archives with `SHA256SUMS.txt`, stages `see4spec` + platform packages on npm via `npm stage publish --provenance`, and pushes the multi-arch `FROM scratch` container to GHCR.
+
+1. Add an `NPM_TOKEN` granular access token with **Read and write (stage only)** permission in **Settings → Secrets and variables → Actions**.
+2. Tag and push a release:
+   ```bash
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+   Prerelease tags (e.g., `v0.2.0-rc.1`) automatically stage under the npm `next` dist-tag instead of `latest`.
+3. Approve the staged release with 2FA (approve the 5 platform packages before `see4spec`) via **npmjs.com → Staged Packages** or the npm CLI (`npm stage list` then `npm stage approve <stage-id>`). Once all 6 packages exist on npm, you can optionally switch each package on npmjs.com to **Trusted Publishing (OIDC)** for tokenless publishing.

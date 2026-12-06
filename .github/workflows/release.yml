@@ -6,13 +6,14 @@ on:
       - "v*"
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
-  release-binary:
-    name: Static musl Binary
+  build-viewer:
+    name: Build Static Viewer Assets
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v6
 
@@ -26,29 +27,271 @@ jobs:
           cache: pnpm
           cache-dependency-path: viewer/pnpm-lock.yaml
 
+      - name: Build & test viewer
+        run: |
+          pnpm --dir viewer install --frozen-lockfile
+          pnpm --dir viewer run typecheck
+          pnpm --dir viewer run build
+          pnpm --dir viewer run test
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: viewer-dist
+          path: |
+            viewer/dist/viewer.min.js
+            viewer/dist/viewer.min.css
+
+  build-binaries:
+    name: Build Binary (${{ matrix.npm_suffix }})
+    needs: build-viewer
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - npm_suffix: linux-x64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            bin: see4spec
+            ext: tar.gz
+            musl: true
+            run_smoke: true
+          - npm_suffix: linux-arm64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            bin: see4spec
+            ext: tar.gz
+            musl: true
+            run_smoke: true
+          - npm_suffix: darwin-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bin: see4spec
+            ext: tar.gz
+            musl: false
+            run_smoke: true
+          - npm_suffix: darwin-x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            bin: see4spec
+            ext: tar.gz
+            musl: false
+            run_smoke: false
+          - npm_suffix: win32-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: see4spec.exe
+            ext: zip
+            musl: false
+            run_smoke: true
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: viewer-dist
+          path: viewer/dist
+
       - name: Install musl build tools
+        if: matrix.musl
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: x86_64-unknown-linux-musl
+          targets: ${{ matrix.target }}
 
-      - name: Build viewer & static binary
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.npm_suffix }}
+
+      - name: Build stripped release binary
+        shell: bash
+        env:
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CC_aarch64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS: "-C target-feature=+crt-static"
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS: "-C target-feature=+crt-static"
         run: |
-          pnpm --dir viewer install --frozen-lockfile
-          pnpm --dir viewer run build
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target x86_64-unknown-linux-musl -p see4spec-cli
-          strip target/x86_64-unknown-linux-musl/release/see4spec
+          cargo build --release --locked --target "${{ matrix.target }}" -p see4spec-cli
+          BIN_PATH="target/${{ matrix.target }}/release/${{ matrix.bin }}"
+          if [[ "${{ matrix.musl }}" == "true" ]]; then
+            ! readelf -l "$BIN_PATH" | grep -q INTERP
+            ! readelf -d "$BIN_PATH" 2>/dev/null | grep -q NEEDED
+          fi
+          if [[ "${{ matrix.run_smoke }}" == "true" ]]; then
+            "$BIN_PATH" --version
+          fi
+          mkdir -p bin-out
+          cp "$BIN_PATH" "bin-out/${{ matrix.bin }}"
+
+      - name: Package tar.gz archive
+        if: matrix.ext == 'tar.gz'
+        shell: bash
+        run: |
           mkdir -p release
-          tar -C target/x86_64-unknown-linux-musl/release -czf "release/see4spec-${{ github.ref_name }}-x86_64-unknown-linux-musl.tar.gz" see4spec
+          tar -C bin-out -czf "release/see4spec-${{ github.ref_name }}-${{ matrix.target }}.tar.gz" "${{ matrix.bin }}"
+
+      - name: Package zip archive
+        if: matrix.ext == 'zip'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Compress-Archive -Path "bin-out/${{ matrix.bin }}" -DestinationPath "release/see4spec-${{ github.ref_name }}-${{ matrix.target }}.zip"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-${{ matrix.npm_suffix }}
+          path: release/see4spec-${{ github.ref_name }}-${{ matrix.target }}.${{ matrix.ext }}
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bin-${{ matrix.npm_suffix }}
+          path: bin-out/${{ matrix.bin }}
+
+  release-github:
+    name: Publish GitHub Release
+    needs: build-binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd release
+          sha256sum * > SHA256SUMS.txt
 
       - uses: softprops/action-gh-release@v3
         with:
-          files: release/*.tar.gz
+          files: release/*
+
+  publish-npm:
+    name: Stage Packages on npm
+    needs: build-binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Upgrade npm for staged publishing
+        run: |
+          npm install -g npm@latest
+          npm --version
+          npm stage --help >/dev/null
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-linux-x64
+          path: npm-binaries/linux-x64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-linux-arm64
+          path: npm-binaries/linux-arm64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-darwin-arm64
+          path: npm-binaries/darwin-arm64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-darwin-x64
+          path: npm-binaries/darwin-x64
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: bin-win32-x64
+          path: npm-binaries/win32-x64
+
+      - name: Stage npm packages & verify local install
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          python3 scripts/stage_npm_packages.py \
+            --version "$VERSION" \
+            --binaries-dir npm-binaries \
+            --out npm-dist
+
+          mkdir -p /tmp/npm-smoke-tarballs /tmp/npm-smoke-install
+          npm pack ./npm-dist/see4spec-linux-x64 --pack-destination /tmp/npm-smoke-tarballs
+          npm pack ./npm-dist/see4spec --pack-destination /tmp/npm-smoke-tarballs
+          npm install --prefix /tmp/npm-smoke-install --no-save /tmp/npm-smoke-tarballs/*.tgz
+          /tmp/npm-smoke-install/node_modules/.bin/see4spec --version
+          /tmp/npm-smoke-install/node_modules/.bin/see4spec check --strict --check-traces
+
+      - name: Stage packages on npm with provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
+            echo "::error::NPM_TOKEN secret is not configured. Add NPM_TOKEN in repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$VERSION" == *-* ]]; then
+            DIST_TAG="next"
+          else
+            DIST_TAG="latest"
+          fi
+
+          {
+            echo "### Staged npm packages (\`${VERSION}\`, tag \`${DIST_TAG}\`)"
+            echo ""
+            echo "| Package | Status |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for dir in \
+            npm-dist/see4spec-linux-x64 \
+            npm-dist/see4spec-linux-arm64 \
+            npm-dist/see4spec-darwin-arm64 \
+            npm-dist/see4spec-darwin-x64 \
+            npm-dist/see4spec-win32-x64 \
+            npm-dist/see4spec
+          do
+            pkg=$(node -p "require('./$dir/package.json').name")
+            if npm view "${pkg}@${VERSION}" version >/dev/null 2>&1; then
+              echo "Skipping ${pkg}@${VERSION} (already published on npm)"
+              echo "| \`${pkg}@${VERSION}\` | Skipped (already published) |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Staging ${pkg}@${VERSION} (tag: ${DIST_TAG})..."
+              (cd "$dir" && npm stage publish --access public --provenance --tag "${DIST_TAG}")
+              echo "| \`${pkg}@${VERSION}\` | Staged for 2FA approval |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+          {
+            echo ""
+            echo "Approve the 5 platform packages first, then \`see4spec\`, via **npmjs.com → Staged Packages** or:"
+            echo ""
+            echo '```bash'
+            echo "npm stage list"
+            echo "npm stage approve <stage-id>"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   release-docker:
     name: Publish Scratch Container (GHCR)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v6
 
