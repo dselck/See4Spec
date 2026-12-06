@@ -110,11 +110,11 @@
       ],
       "specIds": [],
       "health": {
-        "total": 29,
+        "total": 34,
         "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 29,
+        "linked": 34,
         "untraced": 0
       }
     },
@@ -432,8 +432,10 @@
       "parent": "see4spec.core",
       "children": [
         "see4spec.core.loader.loaddiagnostic",
+        "see4spec.core.loader.tolerantloadresult",
         "see4spec.core.loader.load_project",
-        "see4spec.core.loader.load_project_with_overlays"
+        "see4spec.core.loader.load_project_with_overlays",
+        "see4spec.core.loader.load_project_tolerant"
       ],
       "kind": "component",
       "shape": "box",
@@ -464,14 +466,42 @@
       "kind": "code",
       "shape": "hex",
       "name": "load_project",
-      "summary": "fn in crates/core/src/loader.rs:19",
+      "summary": "fn in crates/core/src/loader.rs:25",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/core/src/loader.rs:19"
+        "crates/core/src/loader.rs:25"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.loader.load_project_tolerant": {
+      "id": "see4spec.core.loader.load_project_tolerant",
+      "parent": "see4spec.core.loader",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "load_project_tolerant",
+      "summary": "fn in crates/core/src/loader.rs:40",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/loader.rs:40"
       ],
       "docIds": [],
       "specIds": [],
@@ -492,14 +522,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "load_project_with_overlays",
-      "summary": "fn in crates/core/src/loader.rs:23",
+      "summary": "fn in crates/core/src/loader.rs:29",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/core/src/loader.rs:23"
+        "crates/core/src/loader.rs:29"
       ],
       "docIds": [],
       "specIds": [],
@@ -541,12 +571,41 @@
       },
       "autoExtracted": true
     },
+    "see4spec.core.loader.tolerantloadresult": {
+      "id": "see4spec.core.loader.tolerantloadresult",
+      "parent": "see4spec.core.loader",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "TolerantLoadResult",
+      "summary": "struct in crates/core/src/loader.rs:20",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/loader.rs:20"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
     "see4spec.core.validator": {
       "id": "see4spec.core.validator",
       "parent": "see4spec.core",
       "children": [
         "see4spec.core.validator.diagnosticseverity",
         "see4spec.core.validator.diagnostic",
+        "see4spec.core.validator.diagnosticdoc",
         "see4spec.core.validator.compileoutput",
         "see4spec.core.validator.compile_project"
       ],
@@ -582,14 +641,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "compile_project",
-      "summary": "fn in crates/core/src/validate.rs:71",
+      "summary": "fn in crates/core/src/validate.rs:154",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/core/src/validate.rs:71"
+        "crates/core/src/validate.rs:154"
       ],
       "docIds": [],
       "specIds": [],
@@ -610,14 +669,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "CompileOutput",
-      "summary": "struct in crates/core/src/validate.rs:30",
+      "summary": "struct in crates/core/src/validate.rs:113",
       "tech": [
         "Rust",
         "struct"
       ],
       "tags": [],
       "source": [
-        "crates/core/src/validate.rs:30"
+        "crates/core/src/validate.rs:113"
       ],
       "docIds": [],
       "specIds": [],
@@ -646,6 +705,34 @@
       "tags": [],
       "source": [
         "crates/core/src/validate.rs:22"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.core.validator.diagnosticdoc": {
+      "id": "see4spec.core.validator.diagnosticdoc",
+      "parent": "see4spec.core.validator",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "DiagnosticDoc",
+      "summary": "struct in crates/core/src/validate.rs:31",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/core/src/validate.rs:31"
       ],
       "docIds": [],
       "specIds": [],
@@ -745,14 +832,19 @@
       "docIds": [],
       "specIds": [
         "LSP-DIAG-01",
-        "LSP-NAV-01"
+        "LSP-NAV-01",
+        "LSP-COMP-01",
+        "LSP-FIX-01",
+        "LSP-ERG-01",
+        "LSP-CODE-01",
+        "LSP-ADV-01"
       ],
       "health": {
-        "total": 2,
+        "total": 7,
         "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 2,
+        "linked": 7,
         "untraced": 0
       }
     },
@@ -886,7 +978,11 @@
       "id": "see4spec.trace.spec_importer",
       "parent": "see4spec.trace",
       "children": [
-        "see4spec.trace.spec_importer.hydrate_and_import_specs"
+        "see4spec.trace.spec_importer.markdownheading",
+        "see4spec.trace.spec_importer.hydrate_and_import_specs",
+        "see4spec.trace.spec_importer.hydrate_and_import_specs_with_overlays",
+        "see4spec.trace.spec_importer.find_owning_node_for_path",
+        "see4spec.trace.spec_importer.list_markdown_headings"
       ],
       "kind": "component",
       "shape": "box",
@@ -909,6 +1005,34 @@
         "linked": 1,
         "untraced": 0
       }
+    },
+    "see4spec.trace.spec_importer.find_owning_node_for_path": {
+      "id": "see4spec.trace.spec_importer.find_owning_node_for_path",
+      "parent": "see4spec.trace.spec_importer",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "find_owning_node_for_path",
+      "summary": "fn in crates/trace/src/spec_import.rs:236",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/spec_import.rs:236"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
     },
     "see4spec.trace.spec_importer.hydrate_and_import_specs": {
       "id": "see4spec.trace.spec_importer.hydrate_and_import_specs",
@@ -938,11 +1062,98 @@
       },
       "autoExtracted": true
     },
+    "see4spec.trace.spec_importer.hydrate_and_import_specs_with_overlays": {
+      "id": "see4spec.trace.spec_importer.hydrate_and_import_specs_with_overlays",
+      "parent": "see4spec.trace.spec_importer",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "hydrate_and_import_specs_with_overlays",
+      "summary": "fn in crates/trace/src/spec_import.rs:33",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/spec_import.rs:33"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.spec_importer.list_markdown_headings": {
+      "id": "see4spec.trace.spec_importer.list_markdown_headings",
+      "parent": "see4spec.trace.spec_importer",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "list_markdown_headings",
+      "summary": "fn in crates/trace/src/spec_import.rs:266",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/spec_import.rs:266"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.spec_importer.markdownheading": {
+      "id": "see4spec.trace.spec_importer.markdownheading",
+      "parent": "see4spec.trace.spec_importer",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "MarkdownHeading",
+      "summary": "struct in crates/trace/src/spec_import.rs:259",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/spec_import.rs:259"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
     "see4spec.trace.ts_scanner": {
       "id": "see4spec.trace.ts_scanner",
       "parent": "see4spec.trace",
       "children": [
         "see4spec.trace.ts_scanner.danglingspecref",
+        "see4spec.trace.ts_scanner.sourcecommentspan",
+        "see4spec.trace.ts_scanner.codespectagkind",
+        "see4spec.trace.ts_scanner.codespectag",
         "see4spec.trace.ts_scanner.tracescanreport",
         "see4spec.trace.ts_scanner.languagescanner",
         "see4spec.trace.ts_scanner.rustscanner",
@@ -950,7 +1161,7 @@
         "see4spec.trace.ts_scanner.pythonscanner",
         "see4spec.trace.ts_scanner.goscanner",
         "see4spec.trace.ts_scanner.fallbackcommentscanner",
-        "see4spec.trace.ts_scanner.scan_traces"
+        "see4spec.trace.ts_scanner.is_supported_source_ext"
       ],
       "kind": "component",
       "shape": "box",
@@ -975,6 +1186,62 @@
         "linked": 3,
         "untraced": 0
       }
+    },
+    "see4spec.trace.ts_scanner.codespectag": {
+      "id": "see4spec.trace.ts_scanner.codespectag",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "CodeSpecTag",
+      "summary": "struct in crates/trace/src/scanner.rs:33",
+      "tech": [
+        "Rust",
+        "struct"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:33"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.codespectagkind": {
+      "id": "see4spec.trace.ts_scanner.codespectagkind",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "CodeSpecTagKind",
+      "summary": "enum in crates/trace/src/scanner.rs:27",
+      "tech": [
+        "Rust",
+        "enum"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:27"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
     },
     "see4spec.trace.ts_scanner.danglingspecref": {
       "id": "see4spec.trace.ts_scanner.danglingspecref",
@@ -1011,14 +1278,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "FallbackCommentScanner",
-      "summary": "struct in crates/trace/src/scanner.rs:36",
+      "summary": "struct in crates/trace/src/scanner.rs:86",
       "tech": [
         "Rust",
         "struct"
       ],
       "tags": [],
       "source": [
-        "crates/trace/src/scanner.rs:36"
+        "crates/trace/src/scanner.rs:86"
       ],
       "docIds": [],
       "specIds": [],
@@ -1039,14 +1306,42 @@
       "kind": "code",
       "shape": "hex",
       "name": "GoScanner",
-      "summary": "struct in crates/trace/src/scanner.rs:35",
+      "summary": "struct in crates/trace/src/scanner.rs:85",
       "tech": [
         "Rust",
         "struct"
       ],
       "tags": [],
       "source": [
-        "crates/trace/src/scanner.rs:35"
+        "crates/trace/src/scanner.rs:85"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.trace.ts_scanner.is_supported_source_ext": {
+      "id": "see4spec.trace.ts_scanner.is_supported_source_ext",
+      "parent": "see4spec.trace.ts_scanner",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "is_supported_source_ext",
+      "summary": "fn in crates/trace/src/scanner.rs:44",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/trace/src/scanner.rs:44"
       ],
       "docIds": [],
       "specIds": [],
@@ -1067,14 +1362,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "LanguageScanner",
-      "summary": "trait in crates/trace/src/scanner.rs:24",
+      "summary": "trait in crates/trace/src/scanner.rs:74",
       "tech": [
         "Rust",
         "trait"
       ],
       "tags": [],
       "source": [
-        "crates/trace/src/scanner.rs:24"
+        "crates/trace/src/scanner.rs:74"
       ],
       "docIds": [],
       "specIds": [],
@@ -1095,14 +1390,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "PythonScanner",
-      "summary": "struct in crates/trace/src/scanner.rs:34",
+      "summary": "struct in crates/trace/src/scanner.rs:84",
       "tech": [
         "Rust",
         "struct"
       ],
       "tags": [],
       "source": [
-        "crates/trace/src/scanner.rs:34"
+        "crates/trace/src/scanner.rs:84"
       ],
       "docIds": [],
       "specIds": [],
@@ -1123,14 +1418,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "RustScanner",
-      "summary": "struct in crates/trace/src/scanner.rs:30",
+      "summary": "struct in crates/trace/src/scanner.rs:80",
       "tech": [
         "Rust",
         "struct"
       ],
       "tags": [],
       "source": [
-        "crates/trace/src/scanner.rs:30"
+        "crates/trace/src/scanner.rs:80"
       ],
       "docIds": [],
       "specIds": [],
@@ -1144,21 +1439,21 @@
       },
       "autoExtracted": true
     },
-    "see4spec.trace.ts_scanner.scan_traces": {
-      "id": "see4spec.trace.ts_scanner.scan_traces",
+    "see4spec.trace.ts_scanner.sourcecommentspan": {
+      "id": "see4spec.trace.ts_scanner.sourcecommentspan",
       "parent": "see4spec.trace.ts_scanner",
       "children": [],
       "kind": "code",
       "shape": "hex",
-      "name": "scan_traces",
-      "summary": "fn in crates/trace/src/scanner.rs:498",
+      "name": "SourceCommentSpan",
+      "summary": "struct in crates/trace/src/scanner.rs:19",
       "tech": [
         "Rust",
-        "fn"
+        "struct"
       ],
       "tags": [],
       "source": [
-        "crates/trace/src/scanner.rs:498"
+        "crates/trace/src/scanner.rs:19"
       ],
       "docIds": [],
       "specIds": [],
@@ -1179,14 +1474,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "TraceScanReport",
-      "summary": "struct in crates/trace/src/scanner.rs:18",
+      "summary": "struct in crates/trace/src/scanner.rs:68",
       "tech": [
         "Rust",
         "struct"
       ],
       "tags": [],
       "source": [
-        "crates/trace/src/scanner.rs:18"
+        "crates/trace/src/scanner.rs:68"
       ],
       "docIds": [],
       "specIds": [],
@@ -1207,14 +1502,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "TypeScriptScanner",
-      "summary": "struct in crates/trace/src/scanner.rs:31",
+      "summary": "struct in crates/trace/src/scanner.rs:81",
       "tech": [
         "Rust",
         "struct"
       ],
       "tags": [],
       "source": [
-        "crates/trace/src/scanner.rs:31"
+        "crates/trace/src/scanner.rs:81"
       ],
       "docIds": [],
       "specIds": [],
@@ -2739,6 +3034,78 @@
       ],
       "verifyState": "linked"
     },
+    "LSP-ADV-01": {
+      "id": "LSP-ADV-01",
+      "title": "Provide document highlights, YAML folding ranges, C4 call hierarchy & live status",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.lsp"
+      },
+      "text": "Supports same-file symbol highlights across YAML and source code, collapsible YAML folding ranges, recursive incoming/outgoing C4 node Call Hierarchy, and live see4spec/status metrics.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/lsp/src/lib.rs",
+          "line": 3146,
+          "symbol": "provides_document_highlights_folding_ranges_call_hierarchy_and_live_status",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LSP-CODE-01": {
+      "id": "LSP-CODE-01",
+      "title": "Bidirectional @spec and @spec-def LSP support in source files",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.lsp"
+      },
+      "text": "Extracts comments via tree-sitter to provide Go to Definition, rich spec hovers, cross-file references, completions, CodeLens, inlay hints, rename, and T001 quick fixes across Rust, TypeScript, Python, and Go files using live editor overlays.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/lsp/src/lib.rs",
+          "line": 2712,
+          "symbol": "provides_bidirectional_code_spec_navigation_completion_hover_rename_lenses_hints_and_live_overlays",
+          "language": "rust"
+        },
+        {
+          "file": "crates/trace/src/lib.rs",
+          "line": 376,
+          "symbol": "extracts_code_comments_tags_columns_and_scans_live_overlays",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LSP-COMP-01": {
+      "id": "LSP-COMP-01",
+      "title": "Context-aware YAML IntelliSense with schema keys, C4 hierarchy & path anchors",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.lsp"
+      },
+      "text": "Suggests schema keys (excluding duplicates), parent-aware C4 node kinds, spec kinds/statuses, relative files, Markdown `#section-slug` headings, and connected-edge flow targets inside `arch/` YAML only.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/lsp/src/lib.rs",
+          "line": 1952,
+          "symbol": "context_aware_completions_respect_spec_kinds_c4_hierarchy_anchors_and_scoping",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
     "LSP-DIAG-01": {
       "id": "LSP-DIAG-01",
       "title": "Publish live diagnostics on unsaved YAML overlays and clear on fix",
@@ -2754,8 +3121,52 @@
       "traces": [
         {
           "file": "crates/lsp/src/lib.rs",
-          "line": 937,
+          "line": 1673,
           "symbol": "publishes_live_diagnostics_for_unsaved_yaml_overlays_and_clears_on_fix",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LSP-ERG-01": {
+      "id": "LSP-ERG-01",
+      "title": "Provide symbols, schema hover, document links, CodeLens, inlay hints & semantic tokens",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.lsp"
+      },
+      "text": "Exposes document/workspace symbols, schema-key/enum hover, clickable file and",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/lsp/src/lib.rs",
+          "line": 2390,
+          "symbol": "provides_symbols_schema_hover_links_codelens_inlay_hints_and_semantic_tokens",
+          "language": "rust"
+        }
+      ],
+      "verifyState": "linked"
+    },
+    "LSP-FIX-01": {
+      "id": "LSP-FIX-01",
+      "title": "Fault-tolerant full-token diagnostics, See4Spec lints & quick-fix code actions",
+      "kind": "functional",
+      "status": "accepted",
+      "level": "container",
+      "target": {
+        "type": "node",
+        "id": "see4spec.lsp"
+      },
+      "text": "Emits full-token diagnostic ranges with partial load recovery, `T001`/`W003`/`W004`/`W005`/`I001` lints, config sync, and `textDocument/codeAction` quick fixes.",
+      "docIds": [],
+      "traces": [
+        {
+          "file": "crates/lsp/src/lib.rs",
+          "line": 2130,
+          "symbol": "fault_tolerant_full_token_diagnostics_see4spec_lints_and_quick_fixes",
           "language": "rust"
         }
       ],
@@ -2776,7 +3187,7 @@
       "traces": [
         {
           "file": "crates/lsp/src/lib.rs",
-          "line": 1044,
+          "line": 1777,
           "symbol": "provides_definition_references_hover_completion_and_multi_file_rename",
           "language": "rust"
         }
@@ -2798,7 +3209,7 @@
       "traces": [
         {
           "file": "crates/mcp/src/lib.rs",
-          "line": 622,
+          "line": 639,
           "symbol": "handles_json_rpc_stdio_handshake_resources_and_errors",
           "language": "rust"
         }
@@ -2822,7 +3233,7 @@
       "traces": [
         {
           "file": "crates/mcp/src/lib.rs",
-          "line": 665,
+          "line": 682,
           "symbol": "executes_all_five_mcp_tools_with_accurate_compiled_data",
           "language": "rust"
         }
@@ -2844,7 +3255,7 @@
       "traces": [
         {
           "file": "crates/trace/src/lib.rs",
-          "line": 307,
+          "line": 314,
           "symbol": "hydrates_openspec_markdown_and_imports_code_spec_defs",
           "language": "rust"
         }
@@ -2879,7 +3290,7 @@
       "traces": [
         {
           "file": "crates/trace/src/lib.rs",
-          "line": 219,
+          "line": 226,
           "symbol": "extracts_l4_code_nodes_from_component_sources_and_preserves_manual",
           "language": "rust"
         }
@@ -2901,7 +3312,7 @@
       "traces": [
         {
           "file": "crates/trace/src/lib.rs",
-          "line": 180,
+          "line": 187,
           "symbol": "tree_sitter_scans_python_and_go_comments_while_ignoring_strings",
           "language": "rust"
         }
@@ -2935,7 +3346,7 @@
       "traces": [
         {
           "file": "crates/trace/src/lib.rs",
-          "line": 146,
+          "line": 153,
           "symbol": "ingests_junit_xml_and_ctrf_json_and_rolls_up_status",
           "language": "rust"
         }
@@ -2957,7 +3368,7 @@
       "traces": [
         {
           "file": "crates/trace/src/lib.rs",
-          "line": 94,
+          "line": 101,
           "symbol": "tree_sitter_scans_rust_and_ts_comments_while_ignoring_string_literals",
           "language": "rust"
         }
@@ -2979,7 +3390,7 @@
       "traces": [
         {
           "file": "crates/trace/src/lib.rs",
-          "line": 131,
+          "line": 138,
           "symbol": "detects_dangling_spec_annotations_in_source",
           "language": "rust"
         }
@@ -4388,14 +4799,14 @@
     "see4spec.core.loader": {
       "scopeId": "see4spec.core.loader",
       "bounds": {
-        "width": 420.0,
-        "height": 718.0
+        "width": 976.0,
+        "height": 502.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 622.0
+        "width": 880.0,
+        "height": 406.0
       },
       "nodes": [
         {
@@ -4407,18 +4818,34 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.core.loader.load_project_with_overlays",
+          "nodeId": "see4spec.core.loader.loaddiagnostic",
           "role": "internal",
           "x": 88.0,
-          "y": 296.0,
+          "y": 274.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.core.loader.loaddiagnostic",
+          "nodeId": "see4spec.core.loader.load_project_tolerant",
           "role": "internal",
-          "x": 88.0,
-          "y": 490.0,
+          "x": 368.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.loader.tolerantloadresult",
+          "role": "internal",
+          "x": 368.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.loader.load_project_with_overlays",
+          "role": "internal",
+          "x": 648.0,
+          "y": 188.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -4428,13 +4855,13 @@
     "see4spec.core.validator": {
       "scopeId": "see4spec.core.validator",
       "bounds": {
-        "width": 696.0,
+        "width": 976.0,
         "height": 502.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 600.0,
+        "width": 880.0,
         "height": 406.0
       },
       "nodes": [
@@ -4447,7 +4874,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.core.validator.diagnostic",
+          "nodeId": "see4spec.core.validator.diagnosticdoc",
           "role": "internal",
           "x": 88.0,
           "y": 274.0,
@@ -4467,6 +4894,14 @@
           "role": "internal",
           "x": 368.0,
           "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.core.validator.diagnostic",
+          "role": "internal",
+          "x": 648.0,
+          "y": 188.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -4540,21 +4975,53 @@
     "see4spec.trace.spec_importer": {
       "scopeId": "see4spec.trace.spec_importer",
       "bounds": {
-        "width": 420.0,
-        "height": 330.0
+        "width": 976.0,
+        "height": 502.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 234.0
+        "width": 880.0,
+        "height": 406.0
       },
       "nodes": [
         {
-          "nodeId": "see4spec.trace.spec_importer.hydrate_and_import_specs",
+          "nodeId": "see4spec.trace.spec_importer.find_owning_node_for_path",
           "role": "internal",
           "x": 88.0,
           "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.spec_importer.list_markdown_headings",
+          "role": "internal",
+          "x": 88.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.spec_importer.hydrate_and_import_specs",
+          "role": "internal",
+          "x": 368.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.spec_importer.markdownheading",
+          "role": "internal",
+          "x": 368.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.spec_importer.hydrate_and_import_specs_with_overlays",
+          "role": "internal",
+          "x": 648.0,
+          "y": 188.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -4564,20 +5031,68 @@
     "see4spec.trace.ts_scanner": {
       "scopeId": "see4spec.trace.ts_scanner",
       "bounds": {
-        "width": 976.0,
+        "width": 1256.0,
         "height": 674.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
+        "width": 1160.0,
         "height": 578.0
       },
       "nodes": [
         {
-          "nodeId": "see4spec.trace.ts_scanner.danglingspecref",
+          "nodeId": "see4spec.trace.ts_scanner.codespectag",
           "role": "internal",
           "x": 88.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.goscanner",
+          "role": "internal",
+          "x": 88.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.rustscanner",
+          "role": "internal",
+          "x": 88.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.codespectagkind",
+          "role": "internal",
+          "x": 368.0,
+          "y": 102.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.is_supported_source_ext",
+          "role": "internal",
+          "x": 368.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.sourcecommentspan",
+          "role": "internal",
+          "x": 368.0,
+          "y": 446.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.trace.ts_scanner.danglingspecref",
+          "role": "internal",
+          "x": 648.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -4585,31 +5100,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.languagescanner",
           "role": "internal",
-          "x": 88.0,
-          "y": 274.0,
-          "width": 240.0,
-          "height": 140.0
-        },
-        {
-          "nodeId": "see4spec.trace.ts_scanner.scan_traces",
-          "role": "internal",
-          "x": 88.0,
-          "y": 446.0,
-          "width": 240.0,
-          "height": 140.0
-        },
-        {
-          "nodeId": "see4spec.trace.ts_scanner.fallbackcommentscanner",
-          "role": "internal",
-          "x": 368.0,
-          "y": 102.0,
-          "width": 240.0,
-          "height": 140.0
-        },
-        {
-          "nodeId": "see4spec.trace.ts_scanner.pythonscanner",
-          "role": "internal",
-          "x": 368.0,
+          "x": 648.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -4617,23 +5108,23 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.tracescanreport",
           "role": "internal",
-          "x": 368.0,
+          "x": 648.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.trace.ts_scanner.goscanner",
+          "nodeId": "see4spec.trace.ts_scanner.fallbackcommentscanner",
           "role": "internal",
-          "x": 648.0,
+          "x": 928.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.trace.ts_scanner.rustscanner",
+          "nodeId": "see4spec.trace.ts_scanner.pythonscanner",
           "role": "internal",
-          "x": 648.0,
+          "x": 928.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -4641,7 +5132,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.typescriptscanner",
           "role": "internal",
-          "x": 648.0,
+          "x": 928.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
