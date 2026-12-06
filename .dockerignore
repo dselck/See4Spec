@@ -1,0 +1,10 @@
+.git
+target
+dist
+viewer/node_modules
+viewer/dist/test-out
+viewer/dist/*.map
+editors/vscode/node_modules
+editors/vscode/out
+*.vsix
+.DS_Store

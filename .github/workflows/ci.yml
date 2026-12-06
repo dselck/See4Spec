@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Build, Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: viewer/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build and test static viewer
+        run: |
+          pnpm --dir viewer install --frozen-lockfile
+          pnpm --dir viewer run typecheck
+          pnpm --dir viewer run build
+          pnpm --dir viewer run test
+
+      - name: Clippy & Rust workspace tests
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+
+      - name: Strict dogfood check & static bundle
+        run: |
+          cargo run --locked -p see4spec-cli -- check --strict --check-traces
+          cargo run --locked -p see4spec-cli -- build --out dist --emit-json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: see4spec-dist
+          path: dist/
+
+  docker:
+    name: Static Scratch Container Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build zero-dependency scratch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: see4spec:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify scratch binary & dogfood check
+        run: |
+          docker run --rm see4spec:ci --help
+          docker run --rm -v "${{ github.workspace }}:/workspace" see4spec:ci check --strict --check-traces

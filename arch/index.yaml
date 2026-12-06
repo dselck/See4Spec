@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=./arch.schema.json
+version: "1"
+project:
+  id: see4spec
+  name: See4Spec Visual SDD Platform
+  description: Architecture-first visual specification compiler and zero-framework interactive explorer
+  theme:
+    default: dark
+source:
+  roots:
+    - crates
+    - viewer/src
+imports:
+  - ./systems/platform.yaml
+  - ./flows/build_pipeline.yaml

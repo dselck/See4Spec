@@ -1,0 +1,13 @@
+[package]
+name = "see4spec-lsp"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+see4spec-core.workspace = true
+see4spec-trace.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

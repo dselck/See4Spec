@@ -1,0 +1,9 @@
+/target
+/dist
+/viewer/node_modules
+/viewer/dist/*.map
+/viewer/dist/test-out
+/editors/vscode/node_modules
+/editors/vscode/out
+/editors/vscode/*.vsix
+.DS_Store

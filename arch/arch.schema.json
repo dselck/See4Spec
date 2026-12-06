@@ -1,0 +1,656 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ArchSchemaDocument",
+  "type": "object",
+  "properties": {
+    "flows": {
+      "description": "End-to-end or cross-cutting flows",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/FlowSchema"
+      }
+    },
+    "imports": {
+      "description": "Explicit relative YAML files imported by this file",
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "nodes": {
+      "description": "Top-level C4 nodes (actors, systems, or containers)",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/NodeSchema"
+      }
+    },
+    "project": {
+      "description": "Project metadata (required in the root arch/index.yaml file)",
+      "default": null,
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ProjectSchema"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "relations": {
+      "description": "Top-level relationships between nodes",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/RelationSchema"
+      }
+    },
+    "source": {
+      "description": "Source root configuration for code and test traceability",
+      "default": null,
+      "anyOf": [
+        {
+          "$ref": "#/definitions/SourceSchema"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "version": {
+      "description": "Schema format version (currently \"1\")",
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "ContractRefSchema": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "format": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "summary": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "FlowSchema": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "specs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SpecSchema"
+          }
+        },
+        "steps": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FlowStepSchema"
+          }
+        },
+        "summary": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "FlowStepSchema": {
+      "type": "object",
+      "required": [
+        "from",
+        "label",
+        "to"
+      ],
+      "properties": {
+        "async": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "note": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "InlineUseSchema": {
+      "type": "object",
+      "required": [
+        "label",
+        "to"
+      ],
+      "properties": {
+        "async": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "contract": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ContractRefSchema"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "docs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "protocol": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "specs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SpecSchema"
+          }
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "NodeKindSchema": {
+      "type": "string",
+      "enum": [
+        "actor",
+        "system",
+        "container",
+        "component",
+        "code"
+      ]
+    },
+    "NodeSchema": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "children": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/NodeSchema"
+          }
+        },
+        "description": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "docs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "external": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/NodeKindSchema"
+        },
+        "l4": {
+          "description": "Optional override for Level 4 extraction on components: auto | manual | off",
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "shape": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/NodeShapeSchema"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "specs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SpecSchema"
+          }
+        },
+        "summary": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tech": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uses": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InlineUseSchema"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "NodeShapeSchema": {
+      "type": "string",
+      "enum": [
+        "box",
+        "person",
+        "database",
+        "queue",
+        "browser",
+        "cli",
+        "hex"
+      ]
+    },
+    "ProjectSchema": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "description": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "theme": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ThemeSchema"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "RelationSchema": {
+      "type": "object",
+      "required": [
+        "from",
+        "label",
+        "to"
+      ],
+      "properties": {
+        "async": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "contract": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ContractRefSchema"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "docs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "from": {
+          "type": "string"
+        },
+        "id": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "protocol": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "specs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SpecSchema"
+          }
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ScenarioSchema": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "given": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "then": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "when": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SourceSchema": {
+      "type": "object",
+      "properties": {
+        "l4_default": {
+          "description": "Default Level 4 code extraction mode for L3 components: auto | manual | off",
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roots": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SpecRefSchema": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "line": {
+          "default": null,
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0.0
+        },
+        "path": {
+          "type": "string"
+        },
+        "section": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "symbol": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SpecSchema": {
+      "type": "object",
+      "required": [
+        "id",
+        "title"
+      ],
+      "properties": {
+        "criteria": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "docs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scenarios": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ScenarioSchema"
+          }
+        },
+        "spec_ref": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SpecRefSchema"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ThemeSchema": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tokens": {
+          "default": {},
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

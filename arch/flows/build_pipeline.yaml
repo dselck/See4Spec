@@ -1,0 +1,42 @@
+flows:
+  - id: build-pipeline
+    name: End-to-End Compile & Explore Flow
+    summary: How YAML architecture, code traces, and CI results compile into an interactive HTML/JS artifact
+    tags: [pipeline, e2e]
+    steps:
+      - from: architect
+        to: see4spec.cli
+        label: Invoke `see4spec build`
+        note: Entrypoint defaults to `arch/index.yaml`
+      - from: see4spec.cli
+        to: see4spec.core
+        label: Parse & validate YAML graph
+        note: Resolves explicit imports and checks C4 + referential integrity
+      - from: see4spec.cli
+        to: see4spec.trace
+        label: Scan @spec tests & CI results
+        note: Tree-sitter attaches test file/line/symbol and JUnit/CTRF status
+      - from: see4spec.cli
+        to: see4spec.layout
+        label: Compute C4 scope layouts
+        note: Lifts edges across scopes and runs 3-zone Sugiyama layout
+      - from: see4spec.cli
+        to: see4spec.bundle
+        label: Emit index.html & embed.js
+        note: Compiles docs and fuses CompiledGraph with static viewer runtime
+      - from: architect
+        to: see4spec.viewer
+        label: Fly through scopes, filters & specs
+        note: Drill down C4 levels, inspect specs/traces, and play flows
+    specs:
+      - id: FLOW-BUILD-01
+        title: End-to-end build produces a valid self-contained HTML explorer
+        kind: functional
+        scenarios:
+          - name: Compiling the dogfooded repository
+            given:
+              - Valid `arch/index.yaml` with explicit imports and `@spec` tests
+            when: "`see4spec build` executes"
+            then:
+              - Emits `dist/index.html` and `dist/embed.js` containing the compiled graph
+              - Preserves all node, edge, flow, and trace bindings

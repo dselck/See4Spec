@@ -1,0 +1,14 @@
+[package]
+name = "see4spec-bundle"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ammonia.workspace = true
+marked-yaml.workspace = true
+see4spec-core.workspace = true
+pulldown-cmark.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

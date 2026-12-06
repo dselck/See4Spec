@@ -1,0 +1,63 @@
+{
+  "name": "see4spec-vscode",
+  "displayName": "See4Spec Architecture & Specs",
+  "description": "Live diagnostics, go-to-definition, hover cards, completions, and cross-file rename for See4Spec YAML architecture & specs.",
+  "version": "0.1.0",
+  "publisher": "see4spec",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Visualization"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/arch/index.yaml",
+    "onLanguage:yaml"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "see4spec.restartServer",
+        "title": "See4Spec: Restart Language Server"
+      }
+    ],
+    "configuration": {
+      "title": "See4Spec",
+      "properties": {
+        "see4spec.binaryPath": {
+          "type": "string",
+          "default": "see4spec",
+          "description": "Path to the `see4spec` CLI executable."
+        },
+        "see4spec.entry": {
+          "type": "string",
+          "default": "arch/index.yaml",
+          "description": "Path to the architecture entrypoint YAML file (relative to workspace root)."
+        },
+        "see4spec.results": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Optional JUnit XML or CTRF JSON test result files passed via `--results`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.7.2"
+  }
+}

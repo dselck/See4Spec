@@ -1,0 +1,31 @@
+openapi: "3.1.0"
+info:
+  title: See4Spec Dev Server API
+  version: "0.1.0"
+  description: Live reload polling and optional .arch-layout.json persistence endpoints exposed by `see4spec serve`.
+paths:
+  /__reload:
+    get:
+      summary: Poll monotonic rebuild version counter
+      responses:
+        "200":
+          description: Current bundle version integer
+  /__layout:
+    post:
+      summary: Merge and save per-scope node positions into .arch-layout.json
+      responses:
+        "200":
+          description: Updated layout version JSON
+        "400":
+          description: Invalid or oversized LayoutOverrides JSON payload
+    delete:
+      summary: Clear pinned layout overrides for one scope or all scopes
+      responses:
+        "200":
+          description: Cleared overrides and rebuilt ScopeLayout JSON
+  /embed.js:
+    get:
+      summary: Serve hot-reloaded Shadow DOM ES module bundle
+      responses:
+        "200":
+          description: ES module defining <arch-viewer>

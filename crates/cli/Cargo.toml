@@ -1,0 +1,26 @@
+[package]
+name = "see4spec-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "see4spec"
+path = "src/main.rs"
+
+[dependencies]
+see4spec-bundle.workspace = true
+see4spec-core.workspace = true
+see4spec-layout.workspace = true
+see4spec-lsp.workspace = true
+see4spec-mcp.workspace = true
+see4spec-trace.workspace = true
+clap.workspace = true
+miette.workspace = true
+notify.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tiny_http.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

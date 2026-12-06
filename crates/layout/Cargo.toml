@@ -1,0 +1,12 @@
+[package]
+name = "see4spec-layout"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+see4spec-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

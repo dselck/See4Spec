@@ -1,0 +1,16 @@
+{
+  "name": "see4spec-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/index.ts --bundle --minify --format=iife --outfile=dist/viewer.min.js && esbuild src/styles/tokens.css --bundle --minify --outfile=dist/viewer.min.css",
+    "test": "esbuild src/state/store.test.ts src/canvas/filter_layout.test.ts --bundle --platform=node --format=esm --outdir=dist/test-out --out-extension:.js=.mjs && node --test dist/test-out/state/store.test.mjs dist/test-out/canvas/filter_layout.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2"
+  }
+}
