@@ -45,10 +45,10 @@ Install the `see4spec` CLI binary so it is available on `PATH` (or configure `se
 
 ### Visual Studio Marketplace & Open VSX (Recommended)
 
-Install **`see4spec.see4spec-vscode`** in VS Code or Open VSX-compatible editors (Cursor, Windsurf, VSCodium, Antigravity):
+Install **`dselck.see4spec-vscode`** in VS Code or Open VSX-compatible editors (Cursor, Windsurf, VSCodium, Antigravity):
 
 ```bash
-code --install-extension see4spec.see4spec-vscode
+code --install-extension dselck.see4spec-vscode
 ```
 
 ### GitHub Releases (`.vsix`)
@@ -56,7 +56,7 @@ code --install-extension see4spec.see4spec-vscode
 Download `see4spec-vscode-<tag>.vsix` from [GitHub Releases](https://github.com/dselck/See4Spec/releases) (or from the `release-artifacts` workflow artifact) and install it offline:
 
 ```bash
-code --install-extension see4spec-vscode-v0.1.0.vsix
+code --install-extension see4spec-vscode-v0.1.1.vsix
 ```
 
 Ensure the `see4spec` CLI binary is installed on `PATH` (via `npm install -g see4spec`, Cargo, or a prebuilt release binary) or set `see4spec.binaryPath`.

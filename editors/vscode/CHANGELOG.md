@@ -2,6 +2,11 @@
 
 All notable changes to the **See4Spec Architecture & Specs** VS Code extension will be documented in this file.
 
+## [0.1.1] - Marketplace & Open VSX Release
+
+- Bundled `vscode-languageclient` cleanly into `out/extension.js` via `esbuild` (zero runtime `node_modules` bloat inside `.vsix`).
+- Added 256×256 PNG extension icon (`icon.png`) and Marketplace/Open VSX metadata under `dselck.see4spec-vscode`.
+
 ## [0.1.0] - Initial Release
 
 - Full `see4spec lsp` Language Server integration for `arch/**/*.yaml` and source files (`Rust`, `TypeScript/TSX`, `JavaScript/JSX`, `Python`, `Go`).

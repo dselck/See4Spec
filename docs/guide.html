@@ -198,10 +198,10 @@
         </table>
 <pre class="code-block"><code><span class="tok-comment"># Verify checksum &amp; extract (macOS / Linux)</span>
 <span class="tok-cmd">sha256sum</span> -c SHA256SUMS.txt --ignore-missing
-<span class="tok-cmd">tar</span> -xzf see4spec-v0.1.0-aarch64-apple-darwin.tar.gz &amp;&amp; sudo mv see4spec /usr/local/bin/
+<span class="tok-cmd">tar</span> -xzf see4spec-v0.1.1-aarch64-apple-darwin.tar.gz &amp;&amp; sudo mv see4spec /usr/local/bin/
 
 <span class="tok-comment"># Windows PowerShell</span>
-<span class="tok-cmd">Expand-Archive</span> see4spec-v0.1.0-x86_64-pc-windows-msvc.zip -DestinationPath "$HOME\bin"</code></pre>
+<span class="tok-cmd">Expand-Archive</span> see4spec-v0.1.1-x86_64-pc-windows-msvc.zip -DestinationPath "$HOME\bin"</code></pre>
 
         <h3>Docker via GHCR (<code class="inline-code">ghcr.io/dselck/see4spec</code>) &amp; local build</h3>
         <p>
@@ -249,19 +249,19 @@
 
         <h3>VS Code &amp; Open VSX extension</h3>
         <p>
-          Install <code class="inline-code">see4spec.see4spec-vscode</code> from the
-          <a href="https://marketplace.visualstudio.com/items?itemName=see4spec.see4spec-vscode" target="_blank" rel="noopener noreferrer">Visual Studio Marketplace</a>
-          or <a href="https://open-vsx.org/extension/see4spec/see4spec-vscode" target="_blank" rel="noopener noreferrer">Open VSX Registry</a>
+          Install <code class="inline-code">dselck.see4spec-vscode</code> from the
+          <a href="https://marketplace.visualstudio.com/items?itemName=dselck.see4spec-vscode" target="_blank" rel="noopener noreferrer">Visual Studio Marketplace</a>
+          or <a href="https://open-vsx.org/extension/dselck/see4spec-vscode" target="_blank" rel="noopener noreferrer">Open VSX Registry</a>
           (for Cursor, Windsurf, VSCodium, and Antigravity), download <code class="inline-code">see4spec-vscode-&lt;tag&gt;.vsix</code>
           from GitHub Releases, or compile locally from <code class="inline-code">editors/vscode/</code>.
           Ensure <code class="inline-code">see4spec</code> is on <code class="inline-code">PATH</code>
           (or configure <code class="inline-code">see4spec.binaryPath</code>).
         </p>
 <pre class="code-block"><code><span class="tok-comment"># Marketplace / Open VSX</span>
-<span class="tok-cmd">code</span> --install-extension see4spec.see4spec-vscode
+<span class="tok-cmd">code</span> --install-extension dselck.see4spec-vscode
 
 <span class="tok-comment"># Or offline .vsix bundle from GitHub Releases</span>
-<span class="tok-cmd">code</span> --install-extension see4spec-vscode-v0.1.0.vsix</code></pre>
+<span class="tok-cmd">code</span> --install-extension see4spec-vscode-v0.1.1.vsix</code></pre>
 
         <h3>AI agent skills (<code class="inline-code">skills.sh</code>)</h3>
         <p>
@@ -351,7 +351,7 @@
       <section class="docs-section" id="lsp-agents">
         <h2>LSP, MCP server, and AI coding agents</h2>
         <p>
-          Install the editor extension with <code class="inline-code">code --install-extension see4spec.see4spec-vscode</code>,
+          Install the editor extension with <code class="inline-code">code --install-extension dselck.see4spec-vscode</code>,
           or point any editor to <code class="inline-code">see4spec lsp --entry arch/index.yaml</code> for
           live unsaved-buffer diagnostics, go-to-definition, references, Markdown hover with live
           <code class="inline-code">@spec</code> trace locations, inlay hints, code lenses, quick fixes, and

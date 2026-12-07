@@ -20,5 +20,5 @@ Architecture validation and CI gating must run identically across developer lapt
 ## Consequences
 
 - Single-binary execution anywhere (`npx see4spec`, GitHub Release archive, `ghcr.io/dselck/see4spec`, or `cargo`).
-- Zero-bloat IDE extension (`see4spec.see4spec-vscode`) and `skills.sh` workflow pack stay synchronized with releases.
+- Zero-bloat IDE extension (`dselck.see4spec-vscode`) and `skills.sh` workflow pack stay synchronized with releases.
 - CLI flags, YAML schema keys, diagnostic codes, and MCP tools stay synchronized with the static docs site.

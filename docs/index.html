@@ -441,7 +441,7 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
               <li><strong>Cross-file rename</strong> updating YAML definitions, references, and <code class="inline-code">@spec</code> source comments together.</li>
             </ul>
 <pre class="code-block"><code><span class="tok-comment"># VS Code Marketplace &amp; Open VSX (Cursor, Windsurf, Antigravity)</span>
-<span class="tok-cmd">code</span> --install-extension see4spec.see4spec-vscode
+<span class="tok-cmd">code</span> --install-extension dselck.see4spec-vscode
 
 <span class="tok-comment"># Or point Helix (.helix/languages.toml) / Neovim to stdio LSP</span>
 [language-server.see4spec]
@@ -546,18 +546,18 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
 
           <div class="tab-panel" id="qs-binaries" role="tabpanel" hidden>
 <pre class="code-block"><code><span class="tok-comment"># Standalone macOS, Linux, Windows archives + VS Code .vsix + SHA256SUMS.txt on GitHub Releases:</span>
-<span class="tok-comment">#   see4spec-v0.1.0-aarch64-apple-darwin.tar.gz   (macOS Apple Silicon)</span>
-<span class="tok-comment">#   see4spec-v0.1.0-x86_64-apple-darwin.tar.gz    (macOS Intel)</span>
-<span class="tok-comment">#   see4spec-v0.1.0-x86_64-unknown-linux-musl.tar.gz / aarch64-unknown-linux-musl.tar.gz</span>
-<span class="tok-comment">#   see4spec-v0.1.0-x86_64-pc-windows-msvc.zip    (Windows x64)</span>
-<span class="tok-comment">#   see4spec-vscode-v0.1.0.vsix                   (VS Code LSP extension)</span>
+<span class="tok-comment">#   see4spec-v0.1.1-aarch64-apple-darwin.tar.gz   (macOS Apple Silicon)</span>
+<span class="tok-comment">#   see4spec-v0.1.1-x86_64-apple-darwin.tar.gz    (macOS Intel)</span>
+<span class="tok-comment">#   see4spec-v0.1.1-x86_64-unknown-linux-musl.tar.gz / aarch64-unknown-linux-musl.tar.gz</span>
+<span class="tok-comment">#   see4spec-v0.1.1-x86_64-pc-windows-msvc.zip    (Windows x64)</span>
+<span class="tok-comment">#   see4spec-vscode-v0.1.1.vsix                   (VS Code LSP extension)</span>
 
 <span class="tok-comment"># Example (macOS Apple Silicon / Linux)</span>
-<span class="tok-cmd">curl</span> -fsSL -O https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.0-aarch64-apple-darwin.tar.gz
-<span class="tok-cmd">tar</span> -xzf see4spec-v0.1.0-aarch64-apple-darwin.tar.gz &amp;&amp; sudo mv see4spec /usr/local/bin/
+<span class="tok-cmd">curl</span> -fsSL -O https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.1-aarch64-apple-darwin.tar.gz
+<span class="tok-cmd">tar</span> -xzf see4spec-v0.1.1-aarch64-apple-darwin.tar.gz &amp;&amp; sudo mv see4spec /usr/local/bin/
 
 <span class="tok-comment"># Example (Windows PowerShell)</span>
-<span class="tok-cmd">Invoke-WebRequest</span> -Uri "https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.0-x86_64-pc-windows-msvc.zip" -OutFile see4spec.zip
+<span class="tok-cmd">Invoke-WebRequest</span> -Uri "https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.1-x86_64-pc-windows-msvc.zip" -OutFile see4spec.zip
 <span class="tok-cmd">Expand-Archive</span> see4spec.zip -DestinationPath "$HOME\bin"</code></pre>
           </div>
 
@@ -576,10 +576,10 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
 
           <div class="tab-panel" id="qs-editor-skills" role="tabpanel" hidden>
 <pre class="code-block"><code><span class="tok-comment"># 1. Install VS Code / Open VSX extension (VS Code, Cursor, Windsurf, Antigravity)</span>
-<span class="tok-cmd">code</span> --install-extension see4spec.see4spec-vscode
+<span class="tok-cmd">code</span> --install-extension dselck.see4spec-vscode
 
 <span class="tok-comment"># Or install the bundled .vsix directly from GitHub Releases</span>
-<span class="tok-cmd">code</span> --install-extension see4spec-vscode-v0.1.0.vsix
+<span class="tok-cmd">code</span> --install-extension see4spec-vscode-v0.1.1.vsix
 
 <span class="tok-comment"># 2. Install the 6 AI agent workflow skills via skills.sh</span>
 <span class="tok-cmd">npx</span> skills add dselck/See4Spec --list

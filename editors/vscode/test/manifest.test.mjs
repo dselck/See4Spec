@@ -14,7 +14,7 @@ describe("VS Code extension manifest and snippets", () => {
     );
 
     assert.equal(pkg.name, "see4spec-vscode");
-    assert.equal(pkg.publisher, "see4spec");
+    assert.equal(pkg.publisher, "dselck");
     assert.equal(pkg.main, "./out/extension.js");
     assert.equal(pkg.icon, "icon.png");
     assert.ok(pkg.activationEvents.includes("workspaceContains:**/arch/index.yaml"));
