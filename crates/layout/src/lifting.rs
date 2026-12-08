@@ -22,12 +22,54 @@ pub struct LiftedEdge {
 
 impl LiftedEdge {
     pub fn merged_label(&self) -> String {
-        if self.labels.len() == 1 {
-            self.labels[0].clone()
+        let first = self.labels.first().map(String::as_str).unwrap_or("");
+        if self.underlying_edge_ids.len() <= 1 {
+            first.to_string()
         } else {
-            format!("{} (+{})", self.labels[0], self.labels.len() - 1)
+            format!("{first} (+{})", self.underlying_edge_ids.len() - 1)
         }
     }
+}
+
+pub fn format_pill_label(label: &str, underlying_count: usize) -> String {
+    if underlying_count > 1 {
+        let suffix = format!(" (+{})", underlying_count - 1);
+        let base = strip_trailing_count_suffix(label);
+        let max_base = 24usize.saturating_sub(suffix.chars().count()).max(10);
+        let base_chars: Vec<char> = base.chars().collect();
+        if base_chars.len() > max_base {
+            let take = max_base.saturating_sub(1);
+            let prefix: String = base_chars.into_iter().take(take).collect();
+            format!("{}…{suffix}", prefix.trim_end())
+        } else {
+            format!("{base}{suffix}")
+        }
+    } else {
+        let chars: Vec<char> = label.chars().collect();
+        if chars.len() > 24 {
+            let prefix: String = chars.into_iter().take(22).collect();
+            format!("{}…", prefix.trim_end())
+        } else {
+            label.to_string()
+        }
+    }
+}
+
+pub fn estimate_pill_width(label: &str, underlying_count: usize) -> f64 {
+    let display = format_pill_label(label, underlying_count);
+    (display.chars().count() as f64 * 6.3 + 26.0).max(58.0)
+}
+
+fn strip_trailing_count_suffix(label: &str) -> &str {
+    if let Some(idx) = label.rfind(" (+") {
+        let tail = &label[idx + 3..];
+        if let Some(digits) = tail.strip_suffix(')') {
+            if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+                return label[..idx].trim_end();
+            }
+        }
+    }
+    label
 }
 
 fn is_ancestor_or_self(graph: &CompiledGraph, ancestor: &str, node_id: &str) -> bool {
@@ -108,12 +150,19 @@ pub fn build_lifted_scope_graph(graph: &CompiledGraph, scope_id: &str) -> Lifted
     let mut ghost_in_nodes = BTreeSet::new();
     let mut ghost_out_nodes = BTreeSet::new();
 
-    type GroupKey = (String, String, Option<String>, bool);
-    let mut grouped: BTreeMap<GroupKey, Vec<(String, String)>> = BTreeMap::new();
+    type GroupKey = (String, String);
+    type GroupItem = (String, String, Option<String>, bool);
+    let mut grouped: BTreeMap<GroupKey, Vec<GroupItem>> = BTreeMap::new();
 
     for edge in graph.edges.values() {
         let from_in = direct_child_in_scope(graph, scope_id, &edge.from);
         let to_in = direct_child_in_scope(graph, scope_id, &edge.to);
+        let item = (
+            edge.id.clone(),
+            edge.label.clone(),
+            edge.protocol.clone(),
+            edge.r#async.unwrap_or(false),
+        );
 
         match (from_in, to_in) {
             (Some(f), Some(t)) => {
@@ -121,45 +170,21 @@ pub fn build_lifted_scope_graph(graph: &CompiledGraph, scope_id: &str) -> Lifted
                     // Internal to a single child scope; rendered inside child scope
                     continue;
                 }
-                let key = (
-                    f.to_string(),
-                    t.to_string(),
-                    edge.protocol.clone(),
-                    edge.r#async.unwrap_or(false),
-                );
-                grouped
-                    .entry(key)
-                    .or_default()
-                    .push((edge.id.clone(), edge.label.clone()));
+                let key = (f.to_string(), t.to_string());
+                grouped.entry(key).or_default().push(item);
             }
             (None, Some(t)) if scope_id != "root" => {
                 if let Some(ext) = external_representative(graph, scope_id, &edge.from) {
                     ghost_in_nodes.insert(ext.to_string());
-                    let key = (
-                        ext.to_string(),
-                        t.to_string(),
-                        edge.protocol.clone(),
-                        edge.r#async.unwrap_or(false),
-                    );
-                    grouped
-                        .entry(key)
-                        .or_default()
-                        .push((edge.id.clone(), edge.label.clone()));
+                    let key = (ext.to_string(), t.to_string());
+                    grouped.entry(key).or_default().push(item);
                 }
             }
             (Some(f), None) if scope_id != "root" => {
                 if let Some(ext) = external_representative(graph, scope_id, &edge.to) {
                     ghost_out_nodes.insert(ext.to_string());
-                    let key = (
-                        f.to_string(),
-                        ext.to_string(),
-                        edge.protocol.clone(),
-                        edge.r#async.unwrap_or(false),
-                    );
-                    grouped
-                        .entry(key)
-                        .or_default()
-                        .push((edge.id.clone(), edge.label.clone()));
+                    let key = (f.to_string(), ext.to_string());
+                    grouped.entry(key).or_default().push(item);
                 }
             }
             _ => {}
@@ -172,15 +197,30 @@ pub fn build_lifted_scope_graph(graph: &CompiledGraph, scope_id: &str) -> Lifted
     }
 
     let mut edges = Vec::with_capacity(grouped.len());
-    for (idx, ((from, to, protocol, is_async), items)) in grouped.into_iter().enumerate() {
+    for (idx, ((from, to), items)) in grouped.into_iter().enumerate() {
         let mut underlying_edge_ids = Vec::with_capacity(items.len());
         let mut labels = Vec::new();
-        for (eid, lbl) in items {
+        let mut unique_protocols = Vec::new();
+        let all_async = !items.is_empty() && items.iter().all(|(_, _, _, is_async)| *is_async);
+
+        for (eid, lbl, proto, _) in items {
             underlying_edge_ids.push(eid);
             if !labels.contains(&lbl) {
                 labels.push(lbl);
             }
+            if let Some(p) = proto {
+                let trimmed = p.trim();
+                if !trimmed.is_empty() && !unique_protocols.iter().any(|up| up == trimmed) {
+                    unique_protocols.push(trimmed.to_string());
+                }
+            }
         }
+        let protocol = if unique_protocols.len() == 1 {
+            Some(unique_protocols.remove(0))
+        } else {
+            None
+        };
+
         edges.push(LiftedEdge {
             id: format!("scope:{scope_id}:e{idx}"),
             from,
@@ -188,7 +228,7 @@ pub fn build_lifted_scope_graph(graph: &CompiledGraph, scope_id: &str) -> Lifted
             underlying_edge_ids,
             labels,
             protocol,
-            r#async: is_async,
+            r#async: all_async,
         });
     }
 

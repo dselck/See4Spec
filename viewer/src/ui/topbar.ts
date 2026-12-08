@@ -1,6 +1,7 @@
 import type { CompiledGraph, ThemeName } from "../model/types.ts";
 import {
   countActiveFilters,
+  type EdgeLabelMode,
   getBreadcrumbs,
   type ViewerState,
 } from "../state/store.ts";
@@ -12,6 +13,7 @@ export interface TopbarCallbacks {
   onToggleFilterPopover: () => void;
   onToggleChangesOnly: () => void;
   onSelectFlow: (flowId: string | null) => void;
+  onCycleEdgeLabels: () => void;
   onCycleTheme: () => void;
 }
 
@@ -19,6 +21,12 @@ const THEME_LABELS: Record<ThemeName, string> = {
   dark: "Dark",
   light: "Light",
   blueprint: "Blueprint",
+};
+
+const EDGE_LABEL_TEXT: Record<EdgeLabelMode, string> = {
+  auto: "Labels: Auto",
+  always: "Labels: On",
+  hover: "Labels: Hover",
 };
 
 export function createTopbar(cb: TopbarCallbacks) {
@@ -72,13 +80,20 @@ export function createTopbar(cb: TopbarCallbacks) {
     cb.onToggleFilterPopover();
   });
 
+  const labelsBtn = document.createElement("button");
+  labelsBtn.className = "btn";
+  labelsBtn.type = "button";
+  labelsBtn.setAttribute("data-action", "cycle-edge-labels");
+  labelsBtn.title = "Cycle edge label visibility (Auto / Always / Hover)";
+  labelsBtn.addEventListener("click", cb.onCycleEdgeLabels);
+
   const themeBtn = document.createElement("button");
   themeBtn.className = "btn";
   themeBtn.type = "button";
   themeBtn.title = "Cycle theme";
   themeBtn.addEventListener("click", cb.onCycleTheme);
 
-  actions.append(diffBtn, searchBtn, flowSelect, filterBtn, themeBtn);
+  actions.append(diffBtn, searchBtn, flowSelect, filterBtn, labelsBtn, themeBtn);
   el.append(left, actions);
 
   function update(graph: CompiledGraph, state: ViewerState): void {
@@ -136,6 +151,7 @@ export function createTopbar(cb: TopbarCallbacks) {
       state.filterPopoverOpen || activeCount > 0,
     );
 
+    labelsBtn.textContent = EDGE_LABEL_TEXT[state.edgeLabelMode];
     themeBtn.textContent = THEME_LABELS[state.theme];
   }
 

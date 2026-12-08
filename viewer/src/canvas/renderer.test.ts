@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { CompiledGraph, NodeShape, VerificationRollup } from "../model/types.ts";
 import {
   findNodeDiffStatus,
+  formatEdgePillText,
   healthLabel,
   healthStatusClass,
   isEdgeSelected,
@@ -17,6 +18,13 @@ describe("canvas renderer helpers", () => {
     const wrapped = wrapText("See4Spec Visual Architecture Platform Explorer", 16, 2);
     assert.equal(wrapped.length, 2);
     assert.ok(wrapped[1].endsWith("…"));
+
+    const peerWrapped = wrapText("Authorized laptops, desktops, and mobile devices", 32, 2);
+    assert.deepEqual(peerWrapped, ["Authorized laptops, desktops,", "and mobile devices"]);
+
+    const pillText = formatEdgePillText("Stores hardware-bound keys in OS enclave (+3)", 4);
+    assert.ok(pillText.endsWith("(+3)"));
+    assert.ok(pillText.length <= 24);
 
     const straight = pointsToRoundedOrthogonalPath(
       [

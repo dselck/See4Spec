@@ -384,5 +384,9 @@ describe("viewer store navigation and filtering", () => {
 
     const flowHits = searchGraph(graph, "Request Flow");
     assert.equal(flowHits[0]?.kind, "flow");
+
+    assert.equal(store.getState().edgeLabelMode, "auto");
+    store.setState({ edgeLabelMode: "hover" });
+    assert.equal(store.getState().edgeLabelMode, "hover");
   });
 });

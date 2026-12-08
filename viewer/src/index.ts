@@ -12,6 +12,7 @@ import {
   buildLayoutOverridesPayload,
   computeVisibleSubgraph,
   createInitialState,
+  type EdgeLabelMode,
   findSpecTargetScope,
   hasActiveFilters,
   Store,
@@ -33,6 +34,7 @@ declare global {
 }
 
 const THEMES: ThemeName[] = ["dark", "light", "blueprint"];
+const EDGE_LABEL_MODES: EdgeLabelMode[] = ["auto", "always", "hover"];
 
 export class ArchViewerElement extends HTMLElement {
   private readonly shadow: ShadowRoot;
@@ -138,6 +140,12 @@ export class ArchViewerElement extends HTMLElement {
           selection: flowId ? { type: "flow", id: flowId } : s.selection,
           filterPopoverOpen: false,
         }));
+      },
+      onCycleEdgeLabels: () => {
+        const curr = this.store.getState().edgeLabelMode;
+        const next =
+          EDGE_LABEL_MODES[(EDGE_LABEL_MODES.indexOf(curr) + 1) % EDGE_LABEL_MODES.length];
+        this.store.setState({ edgeLabelMode: next });
       },
       onCycleTheme: () => {
         const curr = this.store.getState().theme;

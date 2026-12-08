@@ -2,6 +2,10 @@
 
 All notable changes to the **See4Spec Architecture & Specs** VS Code extension will be documented in this file.
 
+## [0.1.2] - Autolayout, Edge Bundling & Viewer Readability
+
+- Updated companion `see4spec` release to `v0.1.2` with bundled lifted edges, balanced ghost-aware Sugiyama autolayout, global channel autowiring, and viewer label/text-wrap fixes.
+
 ## [0.1.1] - Marketplace & Open VSX Release
 
 - Bundled `vscode-languageclient` cleanly into `out/extension.js` via `esbuild` (zero runtime `node_modules` bloat inside `.vsix`).

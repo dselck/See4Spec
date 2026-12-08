@@ -25,6 +25,7 @@ export interface LayoutOverridesPayload {
 }
 
 export type VerifyFilter = "all" | "failing" | "untraced" | "passed";
+export type EdgeLabelMode = "auto" | "always" | "hover";
 
 export type Selection =
   | { type: "node"; id: string; highlightSpecId?: string }
@@ -53,6 +54,7 @@ export interface ViewerState {
   filters: FilterState;
   flow: FlowPlaybackState;
   theme: ThemeName;
+  edgeLabelMode: EdgeLabelMode;
   paletteOpen: boolean;
   filterPopoverOpen: boolean;
   inspectorTab: "overview" | "specs" | "docs";
@@ -104,6 +106,7 @@ export function createInitialState(defaultTheme: ThemeName = "dark"): ViewerStat
       playing: false,
     },
     theme: defaultTheme,
+    edgeLabelMode: "auto",
     paletteOpen: false,
     filterPopoverOpen: false,
     inspectorTab: "overview",
@@ -509,6 +512,7 @@ export function applyLayoutDraftToScope(
   let nextFrame = base.frame;
   if (base.frame) {
     const internals = nextNodes.filter((n) => n.role === "internal");
+    const internalIds = new Set(internals.map((n) => n.nodeId));
     if (internals.length > 0) {
       let minX = Infinity;
       let minY = Infinity;
@@ -520,11 +524,26 @@ export function applyLayoutDraftToScope(
         if (n.x + n.width > maxX) maxX = n.x + n.width;
         if (n.y + n.height > maxY) maxY = n.y + n.height;
       }
+      for (const e of nextEdges) {
+        if (internalIds.has(e.from) && internalIds.has(e.to)) {
+          for (const p of e.points) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+          }
+          const hw = Math.max(58, Math.min(24, e.label.length) * 6.3 + 26) / 2 + 4;
+          if (e.labelPos.x - hw < minX) minX = e.labelPos.x - hw;
+          if (e.labelPos.x + hw > maxX) maxX = e.labelPos.x + hw;
+          if (e.labelPos.y - 14 < minY) minY = e.labelPos.y - 14;
+          if (e.labelPos.y + 14 > maxY) maxY = e.labelPos.y + 14;
+        }
+      }
       nextFrame = {
-        x: minX - 40,
+        x: minX - 36,
         y: minY - 54,
-        width: maxX - minX + 80,
-        height: maxY - minY + 94,
+        width: maxX - minX + 72,
+        height: maxY - minY + 90,
       };
     }
   }
@@ -544,6 +563,9 @@ export function applyLayoutDraftToScope(
       if (p.x > maxRight) maxRight = p.x;
       if (p.y > maxBottom) maxBottom = p.y;
     }
+    const hw = Math.max(58, Math.min(24, e.label.length) * 6.3 + 26) / 2 + 4;
+    if (e.labelPos.x + hw > maxRight) maxRight = e.labelPos.x + hw;
+    if (e.labelPos.y + 14 > maxBottom) maxBottom = e.labelPos.y + 14;
   }
 
   return {

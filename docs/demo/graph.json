@@ -144,10 +144,10 @@
       ],
       "health": {
         "total": 49,
-        "passed": 49,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 49,
         "untraced": 0
       }
     },
@@ -178,10 +178,10 @@
       "specIds": [],
       "health": {
         "total": 5,
-        "passed": 5,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 5,
         "untraced": 0
       }
     },
@@ -209,10 +209,10 @@
       ],
       "health": {
         "total": 2,
-        "passed": 2,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 2,
         "untraced": 0
       }
     },
@@ -328,10 +328,10 @@
       ],
       "health": {
         "total": 3,
-        "passed": 3,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 3,
         "untraced": 0
       }
     },
@@ -533,10 +533,10 @@
       "specIds": [],
       "health": {
         "total": 6,
-        "passed": 6,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 6,
         "untraced": 0
       }
     },
@@ -562,10 +562,10 @@
       ],
       "health": {
         "total": 4,
-        "passed": 4,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 4,
         "untraced": 0
       }
     },
@@ -587,10 +587,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -625,10 +625,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -995,10 +995,10 @@
       "specIds": [],
       "health": {
         "total": 9,
-        "passed": 9,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 9,
         "untraced": 0
       }
     },
@@ -1025,10 +1025,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -1138,10 +1138,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -1226,10 +1226,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -1405,10 +1405,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -1776,10 +1776,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -2034,10 +2034,10 @@
       ],
       "health": {
         "total": 4,
-        "passed": 4,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 4,
         "untraced": 0
       }
     },
@@ -2063,10 +2063,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -2210,10 +2210,10 @@
       "specIds": [],
       "health": {
         "total": 3,
-        "passed": 3,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 3,
         "untraced": 0
       }
     },
@@ -2239,10 +2239,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -2327,10 +2327,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -2493,10 +2493,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -2527,10 +2527,10 @@
       "specIds": [],
       "health": {
         "total": 4,
-        "passed": 4,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 4,
         "untraced": 0
       }
     },
@@ -2540,6 +2540,8 @@
       "children": [
         "see4spec.layout.lifting.liftedscopegraph",
         "see4spec.layout.lifting.liftededge",
+        "see4spec.layout.lifting.format_pill_label",
+        "see4spec.layout.lifting.estimate_pill_width",
         "see4spec.layout.lifting.build_lifted_scope_graph"
       ],
       "kind": "component",
@@ -2557,10 +2559,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -2571,14 +2573,70 @@
       "kind": "code",
       "shape": "hex",
       "name": "build_lifted_scope_graph",
-      "summary": "fn in crates/layout/src/lifting.rs:95",
+      "summary": "fn in crates/layout/src/lifting.rs:137",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/layout/src/lifting.rs:95"
+        "crates/layout/src/lifting.rs:137"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.layout.lifting.estimate_pill_width": {
+      "id": "see4spec.layout.lifting.estimate_pill_width",
+      "parent": "see4spec.layout.lifting",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "estimate_pill_width",
+      "summary": "fn in crates/layout/src/lifting.rs:58",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/layout/src/lifting.rs:58"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.layout.lifting.format_pill_label": {
+      "id": "see4spec.layout.lifting.format_pill_label",
+      "parent": "see4spec.layout.lifting",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "format_pill_label",
+      "summary": "fn in crates/layout/src/lifting.rs:34",
+      "tech": [
+        "Rust",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "crates/layout/src/lifting.rs:34"
       ],
       "docIds": [],
       "specIds": [],
@@ -2681,14 +2739,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "measure_node",
-      "summary": "fn in crates/layout/src/metrics.rs:7",
+      "summary": "fn in crates/layout/src/metrics.rs:8",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/layout/src/metrics.rs:7"
+        "crates/layout/src/metrics.rs:8"
       ],
       "docIds": [],
       "specIds": [],
@@ -2728,10 +2786,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -2928,10 +2986,10 @@
       ],
       "health": {
         "total": 2,
-        "passed": 2,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 2,
         "untraced": 0
       }
     },
@@ -2942,14 +3000,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "layout_graph",
-      "summary": "fn in crates/layout/src/sugiyama.rs:18",
+      "summary": "fn in crates/layout/src/sugiyama.rs:19",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/layout/src/sugiyama.rs:18"
+        "crates/layout/src/sugiyama.rs:19"
       ],
       "docIds": [],
       "specIds": [],
@@ -2970,14 +3028,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "layout_graph_with_overrides",
-      "summary": "fn in crates/layout/src/sugiyama.rs:22",
+      "summary": "fn in crates/layout/src/sugiyama.rs:23",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/layout/src/sugiyama.rs:22"
+        "crates/layout/src/sugiyama.rs:23"
       ],
       "docIds": [],
       "specIds": [],
@@ -2998,14 +3056,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "layout_scope",
-      "summary": "fn in crates/layout/src/sugiyama.rs:42",
+      "summary": "fn in crates/layout/src/sugiyama.rs:43",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/layout/src/sugiyama.rs:42"
+        "crates/layout/src/sugiyama.rs:43"
       ],
       "docIds": [],
       "specIds": [],
@@ -3026,14 +3084,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "layout_scope_with_overrides",
-      "summary": "fn in crates/layout/src/sugiyama.rs:46",
+      "summary": "fn in crates/layout/src/sugiyama.rs:47",
       "tech": [
         "Rust",
         "fn"
       ],
       "tags": [],
       "source": [
-        "crates/layout/src/sugiyama.rs:46"
+        "crates/layout/src/sugiyama.rs:47"
       ],
       "docIds": [],
       "specIds": [],
@@ -3077,10 +3135,10 @@
       "specIds": [],
       "health": {
         "total": 7,
-        "passed": 7,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 7,
         "untraced": 0
       }
     },
@@ -3112,10 +3170,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -3371,10 +3429,10 @@
       ],
       "health": {
         "total": 2,
-        "passed": 2,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 2,
         "untraced": 0
       }
     },
@@ -3585,10 +3643,10 @@
       ],
       "health": {
         "total": 3,
-        "passed": 3,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 3,
         "untraced": 0
       }
     },
@@ -3962,10 +4020,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -4334,10 +4392,10 @@
       ],
       "health": {
         "total": 2,
-        "passed": 2,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 2,
         "untraced": 0
       }
     },
@@ -4370,10 +4428,10 @@
       "specIds": [],
       "health": {
         "total": 5,
-        "passed": 5,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 5,
         "untraced": 0
       }
     },
@@ -4398,10 +4456,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -4599,10 +4657,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -4780,10 +4838,10 @@
       ],
       "health": {
         "total": 3,
-        "passed": 3,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 3,
         "untraced": 0
       }
     },
@@ -5153,10 +5211,10 @@
       "specIds": [],
       "health": {
         "total": 6,
-        "passed": 6,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 6,
         "untraced": 0
       }
     },
@@ -5171,11 +5229,11 @@
         "see4spec.viewer.canvas.routescopeedges",
         "see4spec.viewer.canvas.computefilteredlayout",
         "see4spec.viewer.canvas.wraptext",
+        "see4spec.viewer.canvas.formatedgepilltext",
         "see4spec.viewer.canvas.healthstatusclass",
         "see4spec.viewer.canvas.healthlabel",
         "see4spec.viewer.canvas.shapeiconpath",
-        "see4spec.viewer.canvas.renderscopecanvas",
-        "see4spec.viewer.canvas.findnodediffstatus"
+        "see4spec.viewer.canvas.renderscopecanvas"
       ],
       "kind": "component",
       "shape": "box",
@@ -5194,10 +5252,10 @@
       ],
       "health": {
         "total": 3,
-        "passed": 3,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 3,
         "untraced": 0
       }
     },
@@ -5208,14 +5266,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "computeFilteredLayout",
-      "summary": "fn in viewer/src/canvas/filter_layout.ts:248",
+      "summary": "fn in viewer/src/canvas/filter_layout.ts:867",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/filter_layout.ts:248"
+        "viewer/src/canvas/filter_layout.ts:867"
       ],
       "docIds": [],
       "specIds": [],
@@ -5236,14 +5294,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "EdgeRouteInput",
-      "summary": "interface in viewer/src/canvas/filter_layout.ts:45",
+      "summary": "interface in viewer/src/canvas/filter_layout.ts:501",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/filter_layout.ts:45"
+        "viewer/src/canvas/filter_layout.ts:501"
       ],
       "docIds": [],
       "specIds": [],
@@ -5257,21 +5315,21 @@
       },
       "autoExtracted": true
     },
-    "see4spec.viewer.canvas.findnodediffstatus": {
-      "id": "see4spec.viewer.canvas.findnodediffstatus",
+    "see4spec.viewer.canvas.formatedgepilltext": {
+      "id": "see4spec.viewer.canvas.formatedgepilltext",
       "parent": "see4spec.viewer.canvas",
       "children": [],
       "kind": "code",
       "shape": "hex",
-      "name": "findNodeDiffStatus",
-      "summary": "fn in viewer/src/canvas/renderer.ts:485",
+      "name": "formatEdgePillText",
+      "summary": "fn in viewer/src/canvas/renderer.ts:70",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:485"
+        "viewer/src/canvas/renderer.ts:70"
       ],
       "docIds": [],
       "specIds": [],
@@ -5292,14 +5350,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "healthLabel",
-      "summary": "fn in viewer/src/canvas/renderer.ts:62",
+      "summary": "fn in viewer/src/canvas/renderer.ts:94",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:62"
+        "viewer/src/canvas/renderer.ts:94"
       ],
       "docIds": [],
       "specIds": [],
@@ -5320,14 +5378,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "healthStatusClass",
-      "summary": "fn in viewer/src/canvas/renderer.ts:54",
+      "summary": "fn in viewer/src/canvas/renderer.ts:86",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:54"
+        "viewer/src/canvas/renderer.ts:86"
       ],
       "docIds": [],
       "specIds": [],
@@ -5348,14 +5406,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "RenderCallbacks",
-      "summary": "interface in viewer/src/canvas/renderer.ts:89",
+      "summary": "interface in viewer/src/canvas/renderer.ts:121",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:89"
+        "viewer/src/canvas/renderer.ts:121"
       ],
       "docIds": [],
       "specIds": [],
@@ -5376,14 +5434,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "renderScopeCanvas",
-      "summary": "fn in viewer/src/canvas/renderer.ts:99",
+      "summary": "fn in viewer/src/canvas/renderer.ts:131",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:99"
+        "viewer/src/canvas/renderer.ts:131"
       ],
       "docIds": [],
       "specIds": [],
@@ -5404,14 +5462,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "routeScopeEdges",
-      "summary": "fn in viewer/src/canvas/filter_layout.ts:58",
+      "summary": "fn in viewer/src/canvas/filter_layout.ts:528",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/filter_layout.ts:58"
+        "viewer/src/canvas/filter_layout.ts:528"
       ],
       "docIds": [],
       "specIds": [],
@@ -5432,14 +5490,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "shapeIconPath",
-      "summary": "fn in viewer/src/canvas/renderer.ts:70",
+      "summary": "fn in viewer/src/canvas/renderer.ts:102",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:70"
+        "viewer/src/canvas/renderer.ts:102"
       ],
       "docIds": [],
       "specIds": [],
@@ -5570,14 +5628,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "ArchViewerElement",
-      "summary": "class in viewer/src/index.ts:37",
+      "summary": "class in viewer/src/index.ts:39",
       "tech": [
         "TypeScript",
         "class"
       ],
       "tags": [],
       "source": [
-        "viewer/src/index.ts:37"
+        "viewer/src/index.ts:39"
       ],
       "docIds": [],
       "specIds": [],
@@ -5598,6 +5656,7 @@
         "see4spec.viewer.store.nodepositionoverride",
         "see4spec.viewer.store.layoutoverridespayload",
         "see4spec.viewer.store.verifyfilter",
+        "see4spec.viewer.store.edgelabelmode",
         "see4spec.viewer.store.selection",
         "see4spec.viewer.store.filterstate",
         "see4spec.viewer.store.flowplaybackstate",
@@ -5605,8 +5664,7 @@
         "see4spec.viewer.store.breadcrumbitem",
         "see4spec.viewer.store.visiblesubgraph",
         "see4spec.viewer.store.searchhit",
-        "see4spec.viewer.store.storelistener",
-        "see4spec.viewer.store.store"
+        "see4spec.viewer.store.storelistener"
       ],
       "kind": "component",
       "shape": "box",
@@ -5624,10 +5682,10 @@
       ],
       "health": {
         "total": 2,
-        "passed": 2,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 2,
         "untraced": 0
       }
     },
@@ -5638,14 +5696,42 @@
       "kind": "code",
       "shape": "hex",
       "name": "BreadcrumbItem",
-      "summary": "interface in viewer/src/state/store.ts:65",
+      "summary": "interface in viewer/src/state/store.ts:67",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:65"
+        "viewer/src/state/store.ts:67"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.edgelabelmode": {
+      "id": "see4spec.viewer.store.edgelabelmode",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "EdgeLabelMode",
+      "summary": "type in viewer/src/state/store.ts:28",
+      "tech": [
+        "TypeScript",
+        "type"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:28"
       ],
       "docIds": [],
       "specIds": [],
@@ -5666,14 +5752,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "FilterState",
-      "summary": "interface in viewer/src/state/store.ts:35",
+      "summary": "interface in viewer/src/state/store.ts:36",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:35"
+        "viewer/src/state/store.ts:36"
       ],
       "docIds": [],
       "specIds": [],
@@ -5694,14 +5780,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "FlowPlaybackState",
-      "summary": "interface in viewer/src/state/store.ts:44",
+      "summary": "interface in viewer/src/state/store.ts:45",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:44"
+        "viewer/src/state/store.ts:45"
       ],
       "docIds": [],
       "specIds": [],
@@ -5778,14 +5864,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "SearchHit",
-      "summary": "interface in viewer/src/state/store.ts:78",
+      "summary": "interface in viewer/src/state/store.ts:80",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:78"
+        "viewer/src/state/store.ts:80"
       ],
       "docIds": [],
       "specIds": [],
@@ -5806,42 +5892,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "Selection",
-      "summary": "type in viewer/src/state/store.ts:29",
+      "summary": "type in viewer/src/state/store.ts:30",
       "tech": [
         "TypeScript",
         "type"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:29"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.store.store": {
-      "id": "see4spec.viewer.store.store",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "Store",
-      "summary": "class in viewer/src/state/store.ts:117",
-      "tech": [
-        "TypeScript",
-        "class"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:117"
+        "viewer/src/state/store.ts:30"
       ],
       "docIds": [],
       "specIds": [],
@@ -5862,14 +5920,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "StoreListener",
-      "summary": "type in viewer/src/state/store.ts:87",
+      "summary": "type in viewer/src/state/store.ts:89",
       "tech": [
         "TypeScript",
         "type"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:87"
+        "viewer/src/state/store.ts:89"
       ],
       "docIds": [],
       "specIds": [],
@@ -5918,14 +5976,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "ViewerState",
-      "summary": "interface in viewer/src/state/store.ts:50",
+      "summary": "interface in viewer/src/state/store.ts:51",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:50"
+        "viewer/src/state/store.ts:51"
       ],
       "docIds": [],
       "specIds": [],
@@ -5946,14 +6004,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "VisibleSubgraph",
-      "summary": "interface in viewer/src/state/store.ts:70",
+      "summary": "interface in viewer/src/state/store.ts:72",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:70"
+        "viewer/src/state/store.ts:72"
       ],
       "docIds": [],
       "specIds": [],
@@ -5997,10 +6055,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -6123,14 +6181,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "createTopbar",
-      "summary": "fn in viewer/src/ui/topbar.ts:24",
+      "summary": "fn in viewer/src/ui/topbar.ts:32",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/ui/topbar.ts:24"
+        "viewer/src/ui/topbar.ts:32"
       ],
       "docIds": [],
       "specIds": [],
@@ -6263,14 +6321,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "TopbarCallbacks",
-      "summary": "interface in viewer/src/ui/topbar.ts:8",
+      "summary": "interface in viewer/src/ui/topbar.ts:9",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/ui/topbar.ts:8"
+        "viewer/src/ui/topbar.ts:9"
       ],
       "docIds": [],
       "specIds": [],
@@ -6311,10 +6369,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -6872,10 +6930,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -6969,10 +7027,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -6994,10 +7052,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -7093,13 +7151,10 @@
           "file": "crates/bundle/src/lib.rs",
           "line": 90,
           "symbol": "renders_sanitized_openapi_and_asyncapi_contract_previews",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "BND-DOC-01": {
       "id": "BND-DOC-01",
@@ -7118,13 +7173,10 @@
           "file": "crates/bundle/src/lib.rs",
           "line": 53,
           "symbol": "compiles_markdown_docs_and_strips_unsafe_scripts",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "BND-EMB-01": {
       "id": "BND-EMB-01",
@@ -7146,13 +7198,10 @@
           "file": "crates/bundle/src/lib.rs",
           "line": 75,
           "symbol": "emits_self_contained_index_html_and_embed_js_bundle",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "BND-HTML-01": {
       "id": "BND-HTML-01",
@@ -7171,13 +7220,10 @@
           "file": "crates/bundle/src/lib.rs",
           "line": 64,
           "symbol": "escapes_inline_script_closing_tags_in_standalone_html",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "BND-NFR-01": {
       "id": "BND-NFR-01",
@@ -7196,13 +7242,10 @@
           "file": "crates/bundle/src/lib.rs",
           "line": 155,
           "symbol": "emitted_bundle_is_offline_self_contained_and_escapes_unicode_separators",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CLI-CHECK-01": {
       "id": "CLI-CHECK-01",
@@ -7233,13 +7276,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 10,
           "symbol": "strict_check_fails_on_dangling_spec_tags",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CLI-CTX-01": {
       "id": "CLI-CTX-01",
@@ -7258,13 +7298,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 321,
           "symbol": "cli_trace_context_and_check_modes_work_end_to_end",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CLI-DOCS-01": {
       "id": "CLI-DOCS-01",
@@ -7295,13 +7332,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 238,
           "symbol": "cli_docs_exports_clap_docstrings_schema_and_mcp_reference",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CLI-INIT-01": {
       "id": "CLI-INIT-01",
@@ -7320,13 +7354,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 296,
           "symbol": "cli_init_is_idempotent_and_preserves_existing_files",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CLI-SERVE-01": {
       "id": "CLI-SERVE-01",
@@ -7351,13 +7382,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 525,
           "symbol": "cli_serve_handles_reload_and_layout_persistence_over_http",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CLI-TRACE-01": {
       "id": "CLI-TRACE-01",
@@ -7376,13 +7404,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 320,
           "symbol": "cli_trace_context_and_check_modes_work_end_to_end",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-COMP-01": {
       "id": "CORE-COMP-01",
@@ -7401,13 +7426,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 472,
           "symbol": "validator_enforces_enums_nesting_relations_rollups_and_manual_l4_nodes",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-CTX-01": {
       "id": "CORE-CTX-01",
@@ -7426,13 +7448,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 138,
           "symbol": "extracts_architectural_context_slice_for_node_and_spec",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-DIFF-01": {
       "id": "CORE-DIFF-01",
@@ -7468,13 +7487,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 181,
           "symbol": "computes_deterministic_graph_diff_for_added_modified_and_removed_entities",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-IMP-01": {
       "id": "CORE-IMP-01",
@@ -7505,13 +7521,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 16,
           "symbol": "explicit_imports_reject_cycles_with_chain",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-SCH-01": {
       "id": "CORE-SCH-01",
@@ -7542,13 +7555,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 619,
           "symbol": "schema_export_produces_valid_arch_json_schema",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-SYM-01": {
       "id": "CORE-SYM-01",
@@ -7567,13 +7577,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 271,
           "symbol": "symbol_index_resolves_overlays_spans_and_multi_file_renames",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-VAL-01": {
       "id": "CORE-VAL-01",
@@ -7603,13 +7610,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 33,
           "symbol": "rejects_unresolved_relationship_target",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-VAL-02": {
       "id": "CORE-VAL-02",
@@ -7628,13 +7632,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 64,
           "symbol": "rejects_invalid_c4_nesting",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "CORE-VAL-03": {
       "id": "CORE-VAL-03",
@@ -7656,13 +7657,10 @@
           "file": "crates/core/src/lib.rs",
           "line": 93,
           "symbol": "validates_duplicate_ids_and_flow_topology_mismatch",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "DIST-CTRF-01": {
       "id": "DIST-CTRF-01",
@@ -7693,14 +7691,10 @@
           "file": "scripts/test_scripts.py",
           "line": 25,
           "symbol": "test_cargo_test_to_ctrf_converts_statuses",
-          "language": "python",
-          "result": {
-            "status": "passed",
-            "durationMs": 1
-          }
+          "language": "python"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "DIST-NPM-01": {
       "id": "DIST-NPM-01",
@@ -7734,14 +7728,10 @@
           "file": "scripts/test_scripts.py",
           "line": 58,
           "symbol": "test_stage_npm_packages_stages_binaries_and_pins_versions",
-          "language": "python",
-          "result": {
-            "status": "passed",
-            "durationMs": 2
-          }
+          "language": "python"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "DIST-WRAP-01": {
       "id": "DIST-WRAP-01",
@@ -7765,14 +7755,10 @@
           "file": "npm/see4spec/bin/see4spec.test.js",
           "line": 13,
           "symbol": "resolves SEE4SPEC_BINARY_PATH, forwards args, propagates exit codes, and reports missing binaries",
-          "language": "typescript",
-          "result": {
-            "status": "passed",
-            "durationMs": 77
-          }
+          "language": "typescript"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "EDGE-LSP-01": {
       "id": "EDGE-LSP-01",
@@ -7813,13 +7799,10 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 1675,
           "symbol": "publishes_live_diagnostics_for_unsaved_yaml_overlays_and_clears_on_fix",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "EDGE-MCP-01": {
       "id": "EDGE-MCP-01",
@@ -7840,13 +7823,10 @@
           "file": "crates/mcp/src/lib.rs",
           "line": 726,
           "symbol": "handles_ping_doc_resources_parse_errors_and_invalid_tool_requests",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "FLOW-AGENT-01": {
       "id": "FLOW-AGENT-01",
@@ -7865,13 +7845,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 614,
           "symbol": "end_to_end_agent_sdd_context_and_mcp_flow",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "FLOW-BUILD-01": {
       "id": "FLOW-BUILD-01",
@@ -7902,13 +7879,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 53,
           "symbol": "end_to_end_build_emits_standalone_html_and_embed_js",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "FLOW-CI-01": {
       "id": "FLOW-CI-01",
@@ -7927,13 +7901,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 653,
           "symbol": "end_to_end_ci_verification_build_and_diff_flow",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "FLOW-LSP-01": {
       "id": "FLOW-LSP-01",
@@ -7952,13 +7923,10 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 1674,
           "symbol": "publishes_live_diagnostics_for_unsaved_yaml_overlays_and_clears_on_fix",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "FLOW-SERVE-01": {
       "id": "FLOW-SERVE-01",
@@ -7977,13 +7945,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 526,
           "symbol": "cli_serve_handles_reload_and_layout_persistence_over_http",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LAY-LIFT-01": {
       "id": "LAY-LIFT-01",
@@ -8002,13 +7967,10 @@
           "file": "crates/layout/src/lib.rs",
           "line": 109,
           "symbol": "lifts_deep_edges_across_c4_scopes_and_places_boundary_ghosts",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LAY-OVLP-01": {
       "id": "LAY-OVLP-01",
@@ -8027,13 +7989,10 @@
           "file": "crates/layout/src/lib.rs",
           "line": 141,
           "symbol": "guarantees_zero_overlapping_cards_in_every_scope",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LAY-OVR-01": {
       "id": "LAY-OVR-01",
@@ -8052,13 +8011,10 @@
           "file": "crates/layout/src/lib.rs",
           "line": 194,
           "symbol": "applies_layout_overrides_reroutes_wires_orthogonally_and_ignores_stale_ids",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LAY-SUG-01": {
       "id": "LAY-SUG-01",
@@ -8077,13 +8033,10 @@
           "file": "crates/layout/src/lib.rs",
           "line": 128,
           "symbol": "sugiyama_layout_is_deterministic_even_with_cycles",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LSP-ADV-01": {
       "id": "LSP-ADV-01",
@@ -8102,13 +8055,10 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 3148,
           "symbol": "provides_document_highlights_folding_ranges_call_hierarchy_and_live_status",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LSP-CODE-01": {
       "id": "LSP-CODE-01",
@@ -8127,22 +8077,16 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 2714,
           "symbol": "provides_bidirectional_code_spec_navigation_completion_hover_rename_lenses_hints_and_live_overlays",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         },
         {
           "file": "crates/trace/src/lib.rs",
           "line": 376,
           "symbol": "extracts_code_comments_tags_columns_and_scans_live_overlays",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LSP-COMP-01": {
       "id": "LSP-COMP-01",
@@ -8161,13 +8105,10 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 1954,
           "symbol": "context_aware_completions_respect_spec_kinds_c4_hierarchy_anchors_and_scoping",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LSP-DIAG-01": {
       "id": "LSP-DIAG-01",
@@ -8186,13 +8127,10 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 1673,
           "symbol": "publishes_live_diagnostics_for_unsaved_yaml_overlays_and_clears_on_fix",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LSP-ERG-01": {
       "id": "LSP-ERG-01",
@@ -8211,13 +8149,10 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 2392,
           "symbol": "provides_symbols_schema_hover_links_codelens_inlay_hints_and_semantic_tokens",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LSP-FIX-01": {
       "id": "LSP-FIX-01",
@@ -8236,13 +8171,10 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 2132,
           "symbol": "fault_tolerant_full_token_diagnostics_see4spec_lints_and_quick_fixes",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "LSP-NAV-01": {
       "id": "LSP-NAV-01",
@@ -8261,13 +8193,10 @@
           "file": "crates/lsp/src/lib.rs",
           "line": 1779,
           "symbol": "provides_definition_references_hover_completion_and_multi_file_rename",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "MCP-PROTO-01": {
       "id": "MCP-PROTO-01",
@@ -8286,13 +8215,10 @@
           "file": "crates/mcp/src/lib.rs",
           "line": 639,
           "symbol": "handles_json_rpc_stdio_handshake_resources_and_errors",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "MCP-TOOLS-01": {
       "id": "MCP-TOOLS-01",
@@ -8313,13 +8239,10 @@
           "file": "crates/mcp/src/lib.rs",
           "line": 682,
           "symbol": "executes_all_five_mcp_tools_with_accurate_compiled_data",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "SYS-PLAT-01": {
       "id": "SYS-PLAT-01",
@@ -8343,13 +8266,10 @@
           "file": "crates/cli/tests/e2e.rs",
           "line": 714,
           "symbol": "dogfood_repository_compiles_cleanly_with_full_feature_coverage",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "TRC-IMP-01": {
       "id": "TRC-IMP-01",
@@ -8368,13 +8288,10 @@
           "file": "crates/trace/src/lib.rs",
           "line": 314,
           "symbol": "hydrates_openspec_markdown_and_imports_code_spec_defs",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "TRC-L4-01": {
       "id": "TRC-L4-01",
@@ -8406,13 +8323,10 @@
           "file": "crates/trace/src/lib.rs",
           "line": 226,
           "symbol": "extracts_l4_code_nodes_from_component_sources_and_preserves_manual",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "TRC-PYGO-01": {
       "id": "TRC-PYGO-01",
@@ -8431,13 +8345,10 @@
           "file": "crates/trace/src/lib.rs",
           "line": 187,
           "symbol": "tree_sitter_scans_python_and_go_comments_while_ignoring_strings",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "TRC-RES-01": {
       "id": "TRC-RES-01",
@@ -8468,13 +8379,10 @@
           "file": "crates/trace/src/lib.rs",
           "line": 153,
           "symbol": "ingests_junit_xml_and_ctrf_json_and_rolls_up_status",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "TRC-SCAN-01": {
       "id": "TRC-SCAN-01",
@@ -8493,13 +8401,10 @@
           "file": "crates/trace/src/lib.rs",
           "line": 101,
           "symbol": "tree_sitter_scans_rust_and_ts_comments_while_ignoring_string_literals",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "TRC-SCAN-02": {
       "id": "TRC-SCAN-02",
@@ -8518,13 +8423,10 @@
           "file": "crates/trace/src/lib.rs",
           "line": 138,
           "symbol": "detects_dangling_spec_annotations_in_source",
-          "language": "rust",
-          "result": {
-            "status": "passed"
-          }
+          "language": "rust"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "VSC-EXT-01": {
       "id": "VSC-EXT-01",
@@ -8546,14 +8448,10 @@
           "file": "editors/vscode/test/manifest.test.mjs",
           "line": 10,
           "symbol": "declares valid commands, settings, activationEvents, and snippet files",
-          "language": "typescript",
-          "result": {
-            "status": "passed",
-            "durationMs": 2
-          }
+          "language": "typescript"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "VWR-EDIT-01": {
       "id": "VWR-EDIT-01",
@@ -8572,14 +8470,10 @@
           "file": "viewer/src/state/store.test.ts",
           "line": 239,
           "symbol": "applies layout draft overrides cleanly and serializes .arch-layout.json payloads",
-          "language": "typescript",
-          "result": {
-            "status": "passed",
-            "durationMs": 1
-          }
+          "language": "typescript"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "VWR-FILT-01": {
       "id": "VWR-FILT-01",
@@ -8598,14 +8492,10 @@
           "file": "viewer/src/state/store.test.ts",
           "line": 187,
           "symbol": "filters nodes by tag/verification and slices 1-hop blast radius",
-          "language": "typescript",
-          "result": {
-            "status": "passed",
-            "durationMs": 1
-          }
+          "language": "typescript"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "VWR-LAY-01": {
       "id": "VWR-LAY-01",
@@ -8624,14 +8514,10 @@
           "file": "viewer/src/canvas/filter_layout.test.ts",
           "line": 16,
           "symbol": "packs filtered cyclic subgraphs without overlapping node bounding boxes",
-          "language": "typescript",
-          "result": {
-            "status": "passed",
-            "durationMs": 2
-          }
+          "language": "typescript"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "VWR-NAV-01": {
       "id": "VWR-NAV-01",
@@ -8650,14 +8536,10 @@
           "file": "viewer/src/state/store.test.ts",
           "line": 169,
           "symbol": "computes C4 breadcrumb hierarchy and resolves spec target scopes",
-          "language": "typescript",
-          "result": {
-            "status": "passed",
-            "durationMs": 1
-          }
+          "language": "typescript"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "VWR-UI-01": {
       "id": "VWR-UI-01",
@@ -8695,16 +8577,12 @@
       "traces": [
         {
           "file": "viewer/src/canvas/renderer.test.ts",
-          "line": 15,
+          "line": 16,
           "symbol": "wraps text, formats rounded orthogonal paths, and maps shapes, health, and diff status",
-          "language": "typescript",
-          "result": {
-            "status": "passed",
-            "durationMs": 2
-          }
+          "language": "typescript"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     },
     "VWR-VIEW-01": {
       "id": "VWR-VIEW-01",
@@ -8738,14 +8616,10 @@
           "file": "viewer/src/canvas/viewport.test.ts",
           "line": 36,
           "symbol": "clamps zoom bounds and preserves cursor focal point during zoomAt and fitBounds",
-          "language": "typescript",
-          "result": {
-            "status": "passed",
-            "durationMs": 1
-          }
+          "language": "typescript"
         }
       ],
-      "verifyState": "passed"
+      "verifyState": "linked"
     }
   },
   "flows": {
@@ -8797,10 +8671,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -8875,10 +8749,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -8946,10 +8820,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -9011,10 +8885,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     },
@@ -9075,10 +8949,10 @@
       ],
       "health": {
         "total": 1,
-        "passed": 1,
+        "passed": 0,
         "failed": 0,
         "skipped": 0,
-        "linked": 0,
+        "linked": 1,
         "untraced": 0
       }
     }
@@ -9113,8 +8987,8 @@
     "root": {
       "scopeId": "root",
       "bounds": {
-        "width": 1328.0,
-        "height": 600.0
+        "width": 1388.1,
+        "height": 590.0
       },
       "nodes": [
         {
@@ -9172,291 +9046,102 @@
           "from": "architect",
           "to": "see4spec",
           "underlyingEdgeIds": [
-            "edge:architect->see4spec.viewer"
+            "edge:architect->see4spec.cli",
+            "edge:architect->see4spec.cli.dev_server",
+            "edge:architect->see4spec.lsp",
+            "edge:architect->see4spec.viewer",
+            "edge:architect->see4spec.vscode"
           ],
-          "label": "Explores interactive architecture & specs",
-          "protocol": "Browser",
+          "label": "Runs check, build, serve, trace (+4)",
           "points": [
             {
               "x": 288.0,
-              "y": 68.0
+              "y": 109.0
             },
             {
               "x": 494.0,
-              "y": 68.0
+              "y": 109.0
             },
             {
               "x": 494.0,
-              "y": 228.0
+              "y": 226.0
             },
             {
               "x": 520.0,
-              "y": 228.0
+              "y": 226.0
             }
           ],
           "labelPos": {
             "x": 391.0,
-            "y": 68.0
-          }
-        },
-        {
-          "id": "scope:root:e1",
-          "from": "architect",
-          "to": "see4spec",
-          "underlyingEdgeIds": [
-            "edge:architect->see4spec.cli.dev_server"
-          ],
-          "label": "Drags cards & saves layout pins",
-          "protocol": "Browser / HTTP",
-          "points": [
-            {
-              "x": 288.0,
-              "y": 88.5
-            },
-            {
-              "x": 482.0,
-              "y": 88.5
-            },
-            {
-              "x": 482.0,
-              "y": 240.5
-            },
-            {
-              "x": 520.0,
-              "y": 240.5
-            }
-          ],
-          "labelPos": {
-            "x": 525.0,
-            "y": 88.5
-          }
-        },
-        {
-          "id": "scope:root:e2",
-          "from": "architect",
-          "to": "see4spec",
-          "underlyingEdgeIds": [
-            "edge:architect->see4spec.cli"
-          ],
-          "label": "Runs check, build, serve, trace",
-          "protocol": "CLI",
-          "points": [
-            {
-              "x": 288.0,
-              "y": 109.0
-            },
-            {
-              "x": 470.0,
-              "y": 109.0
-            },
-            {
-              "x": 470.0,
-              "y": 253.0
-            },
-            {
-              "x": 520.0,
-              "y": 253.0
-            }
-          ],
-          "labelPos": {
-            "x": 379.0,
             "y": 109.0
           }
         },
         {
-          "id": "scope:root:e3",
-          "from": "architect",
-          "to": "see4spec",
-          "underlyingEdgeIds": [
-            "edge:architect->see4spec.lsp"
-          ],
-          "label": "Gets live YAML diagnostics, hover & rename",
-          "protocol": "LSP / stdio",
-          "points": [
-            {
-              "x": 288.0,
-              "y": 129.5
-            },
-            {
-              "x": 458.0,
-              "y": 129.5
-            },
-            {
-              "x": 458.0,
-              "y": 265.5
-            },
-            {
-              "x": 520.0,
-              "y": 265.5
-            }
-          ],
-          "labelPos": {
-            "x": 513.0,
-            "y": 129.5
-          }
-        },
-        {
-          "id": "scope:root:e4",
-          "from": "architect",
-          "to": "see4spec",
-          "underlyingEdgeIds": [
-            "edge:architect->see4spec.vscode"
-          ],
-          "label": "Edits arch YAML & @spec code in IDE",
-          "protocol": "VS Code",
-          "points": [
-            {
-              "x": 288.0,
-              "y": 150.0
-            },
-            {
-              "x": 456.0,
-              "y": 150.0
-            },
-            {
-              "x": 456.0,
-              "y": 278.0
-            },
-            {
-              "x": 520.0,
-              "y": 278.0
-            }
-          ],
-          "labelPos": {
-            "x": 372.0,
-            "y": 150.0
-          }
-        },
-        {
-          "id": "scope:root:e5",
+          "id": "scope:root:e1",
           "from": "ci_pipeline",
           "to": "see4spec",
           "underlyingEdgeIds": [
-            "edge:ci_pipeline->see4spec.cli"
-          ],
-          "label": "Runs strict check, build & PR diff",
-          "protocol": "CLI",
-          "points": [
-            {
-              "x": 288.0,
-              "y": 244.0
-            },
-            {
-              "x": 456.0,
-              "y": 244.0
-            },
-            {
-              "x": 456.0,
-              "y": 290.5
-            },
-            {
-              "x": 520.0,
-              "y": 290.5
-            }
-          ],
-          "labelPos": {
-            "x": 372.0,
-            "y": 244.0
-          }
-        },
-        {
-          "id": "scope:root:e6",
-          "from": "ci_pipeline",
-          "to": "see4spec",
-          "underlyingEdgeIds": [
+            "edge:ci_pipeline->see4spec.cli",
             "edge:ci_pipeline->see4spec.trace"
           ],
-          "label": "Feeds JUnit / CTRF results",
-          "protocol": "File / Artifact",
+          "label": "Runs strict check, build & PR diff (+1)",
           "points": [
             {
               "x": 288.0,
-              "y": 326.0
+              "y": 285.0
             },
             {
-              "x": 456.0,
-              "y": 326.0
+              "x": 494.0,
+              "y": 285.0
             },
             {
-              "x": 456.0,
-              "y": 303.0
-            },
-            {
-              "x": 520.0,
-              "y": 303.0
-            }
-          ],
-          "labelPos": {
-            "x": 372.0,
-            "y": 326.0
-          }
-        },
-        {
-          "id": "scope:root:e7",
-          "from": "coding_agent",
-          "to": "see4spec",
-          "underlyingEdgeIds": [
-            "edge:coding_agent->see4spec.cli"
-          ],
-          "label": "Fetches local context & trace coverage",
-          "protocol": "CLI / JSON",
-          "points": [
-            {
-              "x": 288.0,
-              "y": 420.0
-            },
-            {
-              "x": 456.0,
-              "y": 420.0
-            },
-            {
-              "x": 456.0,
-              "y": 315.5
+              "x": 494.0,
+              "y": 278.0
             },
             {
               "x": 520.0,
-              "y": 315.5
+              "y": 278.0
             }
           ],
           "labelPos": {
-            "x": 372.0,
-            "y": 420.0
+            "x": 391.0,
+            "y": 285.0
           }
         },
         {
-          "id": "scope:root:e8",
+          "id": "scope:root:e2",
           "from": "coding_agent",
           "to": "see4spec",
           "underlyingEdgeIds": [
+            "edge:coding_agent->see4spec.cli",
             "rel-agent-mcp"
           ],
-          "label": "Queries live architecture & specs",
-          "protocol": "MCP / JSON-RPC",
+          "label": "Fetches local context & trace coverage (+1)",
           "points": [
             {
               "x": 288.0,
-              "y": 502.0
+              "y": 461.0
             },
             {
-              "x": 456.0,
-              "y": 502.0
+              "x": 494.0,
+              "y": 461.0
             },
             {
-              "x": 456.0,
-              "y": 328.0
+              "x": 494.0,
+              "y": 330.0
             },
             {
               "x": 520.0,
-              "y": 328.0
+              "y": 330.0
             }
           ],
           "labelPos": {
-            "x": 372.0,
-            "y": 502.0
+            "x": 391.0,
+            "y": 461.0
           }
         },
         {
-          "id": "scope:root:e9",
+          "id": "scope:root:e3",
           "from": "see4spec",
           "to": "github_pages",
           "underlyingEdgeIds": [
@@ -9467,11 +9152,11 @@
           "points": [
             {
               "x": 760.0,
-              "y": 228.0
+              "y": 226.0
             },
             {
               "x": 786.0,
-              "y": 228.0
+              "y": 226.0
             },
             {
               "x": 786.0,
@@ -9488,7 +9173,7 @@
           }
         },
         {
-          "id": "scope:root:e10",
+          "id": "scope:root:e4",
           "from": "see4spec",
           "to": "workspace_fs",
           "underlyingEdgeIds": [
@@ -9499,28 +9184,28 @@
           "points": [
             {
               "x": 760.0,
-              "y": 328.0
+              "y": 278.0
             },
             {
-              "x": 798.0,
-              "y": 328.0
+              "x": 786.0,
+              "y": 278.0
             },
             {
-              "x": 798.0,
-              "y": 366.0
+              "x": 786.0,
+              "y": 314.0
             },
             {
               "x": 992.0,
-              "y": 366.0
+              "y": 314.0
             }
           ],
           "labelPos": {
-            "x": 895.0,
-            "y": 366.0
+            "x": 889.0,
+            "y": 314.0
           }
         },
         {
-          "id": "scope:root:e11",
+          "id": "scope:root:e5",
           "from": "workspace_fs",
           "to": "see4spec",
           "underlyingEdgeIds": [
@@ -9532,32 +9217,24 @@
           "points": [
             {
               "x": 992.0,
-              "y": 396.8
+              "y": 418.0
             },
             {
-              "x": 964.0,
-              "y": 396.8
+              "x": 786.0,
+              "y": 418.0
             },
             {
-              "x": 964.0,
-              "y": 552.0
-            },
-            {
-              "x": 788.0,
-              "y": 552.0
-            },
-            {
-              "x": 788.0,
-              "y": 308.8
+              "x": 786.0,
+              "y": 330.0
             },
             {
               "x": 760.0,
-              "y": 308.8
+              "y": 330.0
             }
           ],
           "labelPos": {
-            "x": 876.0,
-            "y": 552.0
+            "x": 889.0,
+            "y": 418.0
           }
         }
       ]
@@ -9565,21 +9242,21 @@
     "see4spec": {
       "scopeId": "see4spec",
       "bounds": {
-        "width": 3792.0,
-        "height": 808.0
+        "width": 2511.0,
+        "height": 1242.0
       },
       "frame": {
-        "x": 496.0,
+        "x": 613.2,
         "y": 48.0,
-        "width": 2800.0,
-        "height": 622.0
+        "width": 1421.8,
+        "height": 1146.0
       },
       "nodes": [
         {
           "nodeId": "architect",
           "role": "ghost_in",
           "x": 48.0,
-          "y": 142.25,
+          "y": 399.29999999999995,
           "width": 200.0,
           "height": 78.0
         },
@@ -9587,7 +9264,7 @@
           "nodeId": "ci_pipeline",
           "role": "ghost_in",
           "x": 48.0,
-          "y": 260.75,
+          "y": 515.0999999999999,
           "width": 200.0,
           "height": 78.0
         },
@@ -9595,7 +9272,7 @@
           "nodeId": "coding_agent",
           "role": "ghost_in",
           "x": 48.0,
-          "y": 379.25,
+          "y": 630.8999999999999,
           "width": 200.0,
           "height": 78.0
         },
@@ -9603,97 +9280,97 @@
           "nodeId": "workspace_fs",
           "role": "ghost_in",
           "x": 48.0,
-          "y": 497.75,
+          "y": 746.6999999999998,
           "width": 200.0,
-          "height": 78.0
+          "height": 96.0
         },
         {
-          "nodeId": "see4spec.bundle",
+          "nodeId": "see4spec.lsp",
           "role": "internal",
-          "x": 536.0,
+          "x": 649.2,
           "y": 102.0,
+          "width": 240.0,
+          "height": 158.0
+        },
+        {
+          "nodeId": "see4spec.vscode",
+          "role": "internal",
+          "x": 649.2,
+          "y": 336.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.distribution",
+          "nodeId": "see4spec.trace",
           "role": "internal",
-          "x": 536.0,
-          "y": 296.0,
+          "x": 649.2,
+          "y": 552.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.mcp",
           "role": "internal",
-          "x": 536.0,
-          "y": 490.0,
+          "x": 649.2,
+          "y": 768.0,
           "width": 240.0,
           "height": 140.0
-        },
-        {
-          "nodeId": "see4spec.viewer",
-          "role": "internal",
-          "x": 1032.0,
-          "y": 287.0,
-          "width": 240.0,
-          "height": 158.0
         },
         {
           "nodeId": "see4spec.cli",
           "role": "internal",
-          "x": 1528.0,
-          "y": 296.0,
+          "x": 649.2,
+          "y": 984.0,
           "width": 240.0,
-          "height": 140.0
+          "height": 174.0
         },
         {
-          "nodeId": "see4spec.lsp",
+          "nodeId": "see4spec.distribution",
           "role": "internal",
-          "x": 2024.0,
-          "y": 181.0,
-          "width": 240.0,
-          "height": 158.0
-        },
-        {
-          "nodeId": "see4spec.layout",
-          "role": "internal",
-          "x": 2024.0,
-          "y": 393.0,
-          "width": 240.0,
-          "height": 158.0
-        },
-        {
-          "nodeId": "see4spec.trace",
-          "role": "internal",
-          "x": 2520.0,
-          "y": 199.0,
-          "width": 240.0,
-          "height": 140.0
-        },
-        {
-          "nodeId": "see4spec.vscode",
-          "role": "internal",
-          "x": 2520.0,
-          "y": 393.0,
+          "x": 1252.1,
+          "y": 218.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.core",
           "role": "internal",
-          "x": 3016.0,
-          "y": 296.0,
+          "x": 1252.1,
+          "y": 434.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.viewer",
+          "role": "internal",
+          "x": 1252.1,
+          "y": 650.0,
+          "width": 240.0,
+          "height": 158.0
+        },
+        {
+          "nodeId": "see4spec.layout",
+          "role": "internal",
+          "x": 1252.1,
+          "y": 884.0,
+          "width": 240.0,
+          "height": 158.0
+        },
+        {
+          "nodeId": "see4spec.bundle",
+          "role": "internal",
+          "x": 1759.0,
+          "y": 560.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "github_pages",
           "role": "ghost_out",
-          "x": 3544.0,
-          "y": 320.0,
+          "x": 2263.0,
+          "y": 573.0,
           "width": 200.0,
-          "height": 78.0
+          "height": 96.0
         }
       ],
       "edges": [
@@ -9702,83 +9379,35 @@
           "from": "architect",
           "to": "see4spec.cli",
           "underlyingEdgeIds": [
+            "edge:architect->see4spec.cli",
             "edge:architect->see4spec.cli.dev_server"
           ],
-          "label": "Drags cards & saves layout pins",
-          "protocol": "Browser / HTTP",
+          "label": "Runs check, build, serve, trace (+1)",
           "points": [
             {
               "x": 248.0,
-              "y": 170.32999999999998
+              "y": 460.13999999999993
             },
             {
-              "x": 284.0,
-              "y": 170.32999999999998
+              "x": 623.2,
+              "y": 460.13999999999993
             },
             {
-              "x": 284.0,
-              "y": 76.0
+              "x": 623.2,
+              "y": 1002.0
             },
             {
-              "x": 1502.0,
-              "y": 76.0
-            },
-            {
-              "x": 1502.0,
-              "y": 316.0
-            },
-            {
-              "x": 1528.0,
-              "y": 316.0
+              "x": 649.2,
+              "y": 1002.0
             }
           ],
           "labelPos": {
-            "x": 893.0,
-            "y": 76.0
+            "x": 435.6,
+            "y": 460.13999999999993
           }
         },
         {
           "id": "scope:see4spec:e1",
-          "from": "architect",
-          "to": "see4spec.cli",
-          "underlyingEdgeIds": [
-            "edge:architect->see4spec.cli"
-          ],
-          "label": "Runs check, build, serve, trace",
-          "protocol": "CLI",
-          "points": [
-            {
-              "x": 248.0,
-              "y": 181.25
-            },
-            {
-              "x": 294.0,
-              "y": 181.25
-            },
-            {
-              "x": 294.0,
-              "y": 50.0
-            },
-            {
-              "x": 1492.0,
-              "y": 50.0
-            },
-            {
-              "x": 1492.0,
-              "y": 336.0
-            },
-            {
-              "x": 1528.0,
-              "y": 336.0
-            }
-          ],
-          "labelPos": {
-            "x": 893.0,
-            "y": 50.0
-          }
-        },
-        {
-          "id": "scope:see4spec:e2",
           "from": "architect",
           "to": "see4spec.lsp",
           "underlyingEdgeIds": [
@@ -9789,36 +9418,28 @@
           "points": [
             {
               "x": 248.0,
-              "y": 159.41
+              "y": 416.46
             },
             {
               "x": 274.0,
-              "y": 159.41
+              "y": 416.46
             },
             {
               "x": 274.0,
-              "y": 24.0
+              "y": 181.0
             },
             {
-              "x": 1998.0,
-              "y": 24.0
-            },
-            {
-              "x": 1998.0,
-              "y": 201.0
-            },
-            {
-              "x": 2024.0,
-              "y": 201.0
+              "x": 649.2,
+              "y": 181.0
             }
           ],
           "labelPos": {
-            "x": 1136.0,
-            "y": 24.0
+            "x": 461.6,
+            "y": 181.0
           }
         },
         {
-          "id": "scope:see4spec:e3",
+          "id": "scope:see4spec:e2",
           "from": "architect",
           "to": "see4spec.viewer",
           "underlyingEdgeIds": [
@@ -9829,36 +9450,36 @@
           "points": [
             {
               "x": 248.0,
-              "y": 192.17000000000002
+              "y": 445.5799999999999
             },
             {
-              "x": 304.0,
-              "y": 192.17000000000002
+              "x": 290.0,
+              "y": 445.5799999999999
             },
             {
-              "x": 304.0,
-              "y": -2.0
+              "x": 290.0,
+              "y": 730.0
             },
             {
-              "x": 996.0,
-              "y": -2.0
+              "x": 1210.1,
+              "y": 730.0
             },
             {
-              "x": 996.0,
-              "y": 425.0
+              "x": 1210.1,
+              "y": 668.0
             },
             {
-              "x": 1032.0,
-              "y": 425.0
+              "x": 1252.1,
+              "y": 668.0
             }
           ],
           "labelPos": {
-            "x": 650.0,
-            "y": -2.0
+            "x": 750.05,
+            "y": 730.0
           }
         },
         {
-          "id": "scope:see4spec:e4",
+          "id": "scope:see4spec:e3",
           "from": "architect",
           "to": "see4spec.vscode",
           "underlyingEdgeIds": [
@@ -9869,36 +9490,28 @@
           "points": [
             {
               "x": 248.0,
-              "y": 203.09
+              "y": 431.02
             },
             {
-              "x": 314.0,
-              "y": 203.09
+              "x": 290.0,
+              "y": 431.02
             },
             {
-              "x": 314.0,
-              "y": -28.0
+              "x": 290.0,
+              "y": 406.0
             },
             {
-              "x": 2494.0,
-              "y": -28.0
-            },
-            {
-              "x": 2494.0,
-              "y": 413.0
-            },
-            {
-              "x": 2520.0,
-              "y": 413.0
+              "x": 649.2,
+              "y": 406.0
             }
           ],
           "labelPos": {
-            "x": 1404.0,
-            "y": -28.0
+            "x": 469.6,
+            "y": 406.0
           }
         },
         {
-          "id": "scope:see4spec:e5",
+          "id": "scope:see4spec:e4",
           "from": "ci_pipeline",
           "to": "see4spec.cli",
           "underlyingEdgeIds": [
@@ -9909,36 +9522,28 @@
           "points": [
             {
               "x": 248.0,
-              "y": 321.59
+              "y": 575.9399999999999
             },
             {
-              "x": 284.0,
-              "y": 321.59
+              "x": 607.2,
+              "y": 575.9399999999999
             },
             {
-              "x": 284.0,
-              "y": -54.0
+              "x": 607.2,
+              "y": 1036.5
             },
             {
-              "x": 1482.0,
-              "y": -54.0
-            },
-            {
-              "x": 1482.0,
-              "y": 356.0
-            },
-            {
-              "x": 1528.0,
-              "y": 356.0
+              "x": 649.2,
+              "y": 1036.5
             }
           ],
           "labelPos": {
-            "x": 883.0,
-            "y": -54.0
+            "x": 427.6,
+            "y": 575.9399999999999
           }
         },
         {
-          "id": "scope:see4spec:e6",
+          "id": "scope:see4spec:e5",
           "from": "ci_pipeline",
           "to": "see4spec.trace",
           "underlyingEdgeIds": [
@@ -9949,36 +9554,28 @@
           "points": [
             {
               "x": 248.0,
-              "y": 277.91
+              "y": 532.2599999999999
             },
             {
               "x": 274.0,
-              "y": 277.91
+              "y": 532.2599999999999
             },
             {
               "x": 274.0,
-              "y": -80.0
+              "y": 622.0
             },
             {
-              "x": 2484.0,
-              "y": -80.0
-            },
-            {
-              "x": 2484.0,
-              "y": 252.33333333333334
-            },
-            {
-              "x": 2520.0,
-              "y": 252.33333333333334
+              "x": 649.2,
+              "y": 622.0
             }
           ],
           "labelPos": {
-            "x": 1379.0,
-            "y": -80.0
+            "x": 461.6,
+            "y": 622.0
           }
         },
         {
-          "id": "scope:see4spec:e7",
+          "id": "scope:see4spec:e6",
           "from": "coding_agent",
           "to": "see4spec.cli",
           "underlyingEdgeIds": [
@@ -9989,36 +9586,28 @@
           "points": [
             {
               "x": 248.0,
-              "y": 396.41
+              "y": 691.7399999999999
             },
             {
-              "x": 274.0,
-              "y": 396.41
+              "x": 591.2,
+              "y": 691.7399999999999
             },
             {
-              "x": 274.0,
-              "y": 656.0
+              "x": 591.2,
+              "y": 1071.0
             },
             {
-              "x": 1462.0,
-              "y": 656.0
-            },
-            {
-              "x": 1462.0,
-              "y": 396.0
-            },
-            {
-              "x": 1528.0,
-              "y": 396.0
+              "x": 649.2,
+              "y": 1071.0
             }
           ],
           "labelPos": {
-            "x": 868.0,
-            "y": 656.0
+            "x": 419.6,
+            "y": 691.7399999999999
           }
         },
         {
-          "id": "scope:see4spec:e8",
+          "id": "scope:see4spec:e7",
           "from": "coding_agent",
           "to": "see4spec.mcp",
           "underlyingEdgeIds": [
@@ -10029,28 +9618,28 @@
           "points": [
             {
               "x": 248.0,
-              "y": 440.09
+              "y": 648.0599999999998
             },
             {
-              "x": 286.0,
-              "y": 440.09
+              "x": 274.0,
+              "y": 648.0599999999998
             },
             {
-              "x": 286.0,
-              "y": 560.0
+              "x": 274.0,
+              "y": 838.0
             },
             {
-              "x": 536.0,
-              "y": 560.0
+              "x": 649.2,
+              "y": 838.0
             }
           ],
           "labelPos": {
-            "x": 411.0,
-            "y": 560.0
+            "x": 461.6,
+            "y": 838.0
           }
         },
         {
-          "id": "scope:see4spec:e9",
+          "id": "scope:see4spec:e8",
           "from": "see4spec.bundle",
           "to": "github_pages",
           "underlyingEdgeIds": [
@@ -10060,37 +9649,29 @@
           "protocol": "Static HTML/JS",
           "points": [
             {
-              "x": 776.0,
-              "y": 122.0
+              "x": 1999.0,
+              "y": 630.0
             },
             {
-              "x": 802.0,
-              "y": 122.0
+              "x": 2025.0,
+              "y": 630.0
             },
             {
-              "x": 802.0,
-              "y": -106.0
+              "x": 2025.0,
+              "y": 621.0
             },
             {
-              "x": 3518.0,
-              "y": -106.0
-            },
-            {
-              "x": 3518.0,
-              "y": 359.0
-            },
-            {
-              "x": 3544.0,
-              "y": 359.0
+              "x": 2263.0,
+              "y": 621.0
             }
           ],
           "labelPos": {
-            "x": 2160.0,
-            "y": -106.0
+            "x": 2144.0,
+            "y": 621.0
           }
         },
         {
-          "id": "scope:see4spec:e10",
+          "id": "scope:see4spec:e9",
           "from": "see4spec.bundle",
           "to": "see4spec.viewer",
           "underlyingEdgeIds": [
@@ -10100,29 +9681,29 @@
           "protocol": "Compiled JS/HTML",
           "points": [
             {
-              "x": 776.0,
-              "y": 222.0
+              "x": 1759.0,
+              "y": 578.0
             },
             {
-              "x": 912.0,
-              "y": 222.0
+              "x": 1733.0,
+              "y": 578.0
             },
             {
-              "x": 912.0,
-              "y": 307.0
+              "x": 1733.0,
+              "y": 729.0
             },
             {
-              "x": 1032.0,
-              "y": 307.0
+              "x": 1492.1,
+              "y": 729.0
             }
           ],
           "labelPos": {
-            "x": 844.0,
-            "y": 222.0
+            "x": 1612.55,
+            "y": 729.0
           }
         },
         {
-          "id": "scope:see4spec:e11",
+          "id": "scope:see4spec:e10",
           "from": "see4spec.cli",
           "to": "see4spec.bundle",
           "underlyingEdgeIds": [
@@ -10132,37 +9713,37 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 1528.0,
-              "y": 396.8
+              "x": 889.2,
+              "y": 1084.8
             },
             {
-              "x": 1500.0,
-              "y": 396.8
+              "x": 915.2,
+              "y": 1084.8
             },
             {
-              "x": 1500.0,
-              "y": 660.0
+              "x": 915.2,
+              "y": 1088.0
             },
             {
-              "x": 804.0,
-              "y": 660.0
+              "x": 1717.0,
+              "y": 1088.0
             },
             {
-              "x": 804.0,
-              "y": 202.8
+              "x": 1717.0,
+              "y": 682.0
             },
             {
-              "x": 776.0,
-              "y": 202.8
+              "x": 1759.0,
+              "y": 682.0
             }
           ],
           "labelPos": {
-            "x": 1152.0,
-            "y": 660.0
+            "x": 1316.1,
+            "y": 1088.0
           }
         },
         {
-          "id": "scope:see4spec:e12",
+          "id": "scope:see4spec:e11",
           "from": "see4spec.cli",
           "to": "see4spec.core",
           "underlyingEdgeIds": [
@@ -10173,37 +9754,29 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 1768.0,
-              "y": 382.6666666666667
+              "x": 889.2,
+              "y": 1029.6
             },
             {
-              "x": 1814.0,
-              "y": 382.6666666666667
+              "x": 915.2,
+              "y": 1029.6
             },
             {
-              "x": 1814.0,
-              "y": 682.0
+              "x": 915.2,
+              "y": 556.0
             },
             {
-              "x": 2970.0,
-              "y": 682.0
-            },
-            {
-              "x": 2970.0,
-              "y": 366.0
-            },
-            {
-              "x": 3016.0,
-              "y": 366.0
+              "x": 1252.1,
+              "y": 556.0
             }
           ],
           "labelPos": {
-            "x": 2392.0,
-            "y": 682.0
+            "x": 1083.65,
+            "y": 556.0
           }
         },
         {
-          "id": "scope:see4spec:e13",
+          "id": "scope:see4spec:e12",
           "from": "see4spec.cli",
           "to": "see4spec.layout",
           "underlyingEdgeIds": [
@@ -10213,29 +9786,29 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 1768.0,
-              "y": 416.0
+              "x": 889.2,
+              "y": 1140.0
             },
             {
-              "x": 1830.0,
-              "y": 416.0
+              "x": 931.2,
+              "y": 1140.0
             },
             {
-              "x": 1830.0,
-              "y": 472.0
+              "x": 931.2,
+              "y": 963.0
             },
             {
-              "x": 2024.0,
-              "y": 472.0
+              "x": 1252.1,
+              "y": 963.0
             }
           ],
           "labelPos": {
-            "x": 1927.0,
-            "y": 472.0
+            "x": 1091.65,
+            "y": 963.0
           }
         },
         {
-          "id": "scope:see4spec:e14",
+          "id": "scope:see4spec:e13",
           "from": "see4spec.cli",
           "to": "see4spec.lsp",
           "underlyingEdgeIds": [
@@ -10245,29 +9818,29 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 1768.0,
-              "y": 316.0
+              "x": 889.2,
+              "y": 1002.0
             },
             {
-              "x": 1794.0,
-              "y": 316.0
+              "x": 959.2,
+              "y": 1002.0
             },
             {
-              "x": 1794.0,
-              "y": 319.0
+              "x": 959.2,
+              "y": 242.0
             },
             {
-              "x": 2024.0,
-              "y": 319.0
+              "x": 889.2,
+              "y": 242.0
             }
           ],
           "labelPos": {
-            "x": 1909.0,
-            "y": 319.0
+            "x": 1054.65,
+            "y": 622.0
           }
         },
         {
-          "id": "scope:see4spec:e15",
+          "id": "scope:see4spec:e14",
           "from": "see4spec.cli",
           "to": "see4spec.trace",
           "underlyingEdgeIds": [
@@ -10277,37 +9850,29 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 1768.0,
-              "y": 349.3333333333333
+              "x": 889.2,
+              "y": 1057.2
             },
             {
-              "x": 1804.0,
-              "y": 349.3333333333333
+              "x": 975.2,
+              "y": 1057.2
             },
             {
-              "x": 1804.0,
-              "y": -132.0
+              "x": 975.2,
+              "y": 674.0
             },
             {
-              "x": 2474.0,
-              "y": -132.0
-            },
-            {
-              "x": 2474.0,
-              "y": 285.6666666666667
-            },
-            {
-              "x": 2520.0,
-              "y": 285.6666666666667
+              "x": 889.2,
+              "y": 674.0
             }
           ],
           "labelPos": {
-            "x": 2139.0,
-            "y": -132.0
+            "x": 1070.65,
+            "y": 865.6
           }
         },
         {
-          "id": "scope:see4spec:e16",
+          "id": "scope:see4spec:e15",
           "from": "see4spec.cli",
           "to": "workspace_fs",
           "underlyingEdgeIds": [
@@ -10317,37 +9882,29 @@
           "protocol": "File I/O",
           "points": [
             {
-              "x": 1528.0,
-              "y": 396.8
+              "x": 649.2,
+              "y": 1140.0
             },
             {
-              "x": 1488.0,
-              "y": 396.8
+              "x": 559.2,
+              "y": 1140.0
             },
             {
-              "x": 1488.0,
-              "y": 688.0
-            },
-            {
-              "x": 288.0,
-              "y": 688.0
-            },
-            {
-              "x": 288.0,
-              "y": 553.91
+              "x": 559.2,
+              "y": 824.6999999999998
             },
             {
               "x": 248.0,
-              "y": 553.91
+              "y": 824.6999999999998
             }
           ],
           "labelPos": {
-            "x": 888.0,
-            "y": 688.0
+            "x": 463.75000000000006,
+            "y": 982.3499999999999
           }
         },
         {
-          "id": "scope:see4spec:e17",
+          "id": "scope:see4spec:e16",
           "from": "see4spec.layout",
           "to": "see4spec.core",
           "underlyingEdgeIds": [
@@ -10357,37 +9914,29 @@
           "protocol": "Graph IR",
           "points": [
             {
-              "x": 2264.0,
-              "y": 472.0
+              "x": 1492.1,
+              "y": 963.0
             },
             {
-              "x": 2290.0,
-              "y": 472.0
+              "x": 1546.1,
+              "y": 963.0
             },
             {
-              "x": 2290.0,
-              "y": 708.0
+              "x": 1546.1,
+              "y": 504.0
             },
             {
-              "x": 2960.0,
-              "y": 708.0
-            },
-            {
-              "x": 2960.0,
-              "y": 391.0
-            },
-            {
-              "x": 3016.0,
-              "y": 391.0
+              "x": 1492.1,
+              "y": 504.0
             }
           ],
           "labelPos": {
-            "x": 2625.0,
-            "y": 708.0
+            "x": 1638.3999999999999,
+            "y": 757.5
           }
         },
         {
-          "id": "scope:see4spec:e18",
+          "id": "scope:see4spec:e17",
           "from": "see4spec.lsp",
           "to": "see4spec.core",
           "underlyingEdgeIds": [
@@ -10397,37 +9946,29 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 2264.0,
-              "y": 260.0
+              "x": 889.2,
+              "y": 181.0
             },
             {
-              "x": 2300.0,
-              "y": 260.0
+              "x": 915.2,
+              "y": 181.0
             },
             {
-              "x": 2300.0,
-              "y": -158.0
+              "x": 915.2,
+              "y": 452.0
             },
             {
-              "x": 2990.0,
-              "y": -158.0
-            },
-            {
-              "x": 2990.0,
-              "y": 316.0
-            },
-            {
-              "x": 3016.0,
-              "y": 316.0
+              "x": 1252.1,
+              "y": 452.0
             }
           ],
           "labelPos": {
-            "x": 2645.0,
-            "y": -158.0
+            "x": 1083.65,
+            "y": 452.0
           }
         },
         {
-          "id": "scope:see4spec:e19",
+          "id": "scope:see4spec:e18",
           "from": "see4spec.lsp",
           "to": "see4spec.trace",
           "underlyingEdgeIds": [
@@ -10437,29 +9978,29 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 2264.0,
-              "y": 201.0
+              "x": 889.2,
+              "y": 211.5
             },
             {
-              "x": 2494.0,
-              "y": 201.0
+              "x": 943.2,
+              "y": 211.5
             },
             {
-              "x": 2494.0,
-              "y": 219.0
+              "x": 943.2,
+              "y": 570.0
             },
             {
-              "x": 2520.0,
-              "y": 219.0
+              "x": 889.2,
+              "y": 570.0
             }
           ],
           "labelPos": {
-            "x": 2379.0,
-            "y": 201.0
+            "x": 1038.65,
+            "y": 390.75
           }
         },
         {
-          "id": "scope:see4spec:e20",
+          "id": "scope:see4spec:e19",
           "from": "see4spec.lsp",
           "to": "see4spec.vscode",
           "underlyingEdgeIds": [
@@ -10470,29 +10011,29 @@
           "async": true,
           "points": [
             {
-              "x": 2264.0,
-              "y": 319.0
+              "x": 889.2,
+              "y": 120.0
             },
             {
-              "x": 2314.0,
-              "y": 319.0
+              "x": 975.2,
+              "y": 120.0
             },
             {
-              "x": 2314.0,
-              "y": 513.0
+              "x": 975.2,
+              "y": 354.0
             },
             {
-              "x": 2520.0,
-              "y": 513.0
+              "x": 889.2,
+              "y": 354.0
             }
           ],
           "labelPos": {
-            "x": 2417.0,
-            "y": 513.0
+            "x": 1070.65,
+            "y": 237.0
           }
         },
         {
-          "id": "scope:see4spec:e21",
+          "id": "scope:see4spec:e20",
           "from": "see4spec.mcp",
           "to": "see4spec.core",
           "underlyingEdgeIds": [
@@ -10502,29 +10043,29 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 776.0,
-              "y": 610.0
+              "x": 889.2,
+              "y": 786.0
             },
             {
-              "x": 2952.0,
-              "y": 610.0
+              "x": 1226.1,
+              "y": 786.0
             },
             {
-              "x": 2952.0,
-              "y": 416.0
+              "x": 1226.1,
+              "y": 521.3333333333334
             },
             {
-              "x": 3016.0,
-              "y": 416.0
+              "x": 1252.1,
+              "y": 521.3333333333334
             }
           ],
           "labelPos": {
-            "x": 1864.0,
-            "y": 610.0
+            "x": 1057.65,
+            "y": 786.0
           }
         },
         {
-          "id": "scope:see4spec:e22",
+          "id": "scope:see4spec:e21",
           "from": "see4spec.mcp",
           "to": "see4spec.trace",
           "underlyingEdgeIds": [
@@ -10534,37 +10075,29 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 776.0,
-              "y": 510.0
+              "x": 889.2,
+              "y": 890.0
             },
             {
-              "x": 802.0,
-              "y": 510.0
+              "x": 991.2,
+              "y": 890.0
             },
             {
-              "x": 802.0,
-              "y": 734.0
+              "x": 991.2,
+              "y": 639.3333333333334
             },
             {
-              "x": 2464.0,
-              "y": 734.0
-            },
-            {
-              "x": 2464.0,
-              "y": 319.0
-            },
-            {
-              "x": 2520.0,
-              "y": 319.0
+              "x": 889.2,
+              "y": 639.3333333333334
             }
           ],
           "labelPos": {
-            "x": 1633.0,
-            "y": 734.0
+            "x": 991.2,
+            "y": 740.6666666666667
           }
         },
         {
-          "id": "scope:see4spec:e23",
+          "id": "scope:see4spec:e22",
           "from": "see4spec.trace",
           "to": "see4spec.core",
           "underlyingEdgeIds": [
@@ -10574,29 +10107,29 @@
           "protocol": "Graph IR",
           "points": [
             {
-              "x": 2760.0,
-              "y": 269.0
+              "x": 889.2,
+              "y": 604.6666666666666
             },
             {
-              "x": 2978.0,
-              "y": 269.0
+              "x": 931.2,
+              "y": 604.6666666666666
             },
             {
-              "x": 2978.0,
-              "y": 341.0
+              "x": 931.2,
+              "y": 486.6666666666667
             },
             {
-              "x": 3016.0,
-              "y": 341.0
+              "x": 1252.1,
+              "y": 486.6666666666667
             }
           ],
           "labelPos": {
-            "x": 2869.0,
-            "y": 269.0
+            "x": 1091.65,
+            "y": 486.6666666666667
           }
         },
         {
-          "id": "scope:see4spec:e24",
+          "id": "scope:see4spec:e23",
           "from": "see4spec.viewer",
           "to": "see4spec.cli",
           "underlyingEdgeIds": [
@@ -10606,29 +10139,29 @@
           "protocol": "HTTP/JSON",
           "points": [
             {
-              "x": 1272.0,
-              "y": 366.0
+              "x": 1252.1,
+              "y": 790.0
             },
             {
-              "x": 1466.0,
-              "y": 366.0
+              "x": 947.2,
+              "y": 790.0
             },
             {
-              "x": 1466.0,
-              "y": 376.0
+              "x": 947.2,
+              "y": 1112.4
             },
             {
-              "x": 1528.0,
-              "y": 376.0
+              "x": 889.2,
+              "y": 1112.4
             }
           ],
           "labelPos": {
-            "x": 1369.0,
-            "y": 366.0
+            "x": 851.75,
+            "y": 951.2
           }
         },
         {
-          "id": "scope:see4spec:e25",
+          "id": "scope:see4spec:e24",
           "from": "see4spec.vscode",
           "to": "see4spec.lsp",
           "underlyingEdgeIds": [
@@ -10638,37 +10171,29 @@
           "protocol": "LSP / stdio",
           "points": [
             {
-              "x": 2520.0,
-              "y": 493.8
+              "x": 889.2,
+              "y": 458.0
             },
             {
-              "x": 2468.0,
-              "y": 493.8
+              "x": 991.2,
+              "y": 458.0
             },
             {
-              "x": 2468.0,
-              "y": 716.0
+              "x": 991.2,
+              "y": 150.5
             },
             {
-              "x": 2316.0,
-              "y": 716.0
-            },
-            {
-              "x": 2316.0,
-              "y": 294.76
-            },
-            {
-              "x": 2264.0,
-              "y": 294.76
+              "x": 889.2,
+              "y": 150.5
             }
           ],
           "labelPos": {
-            "x": 2392.0,
-            "y": 716.0
+            "x": 991.2,
+            "y": 304.25
           }
         },
         {
-          "id": "scope:see4spec:e26",
+          "id": "scope:see4spec:e25",
           "from": "workspace_fs",
           "to": "see4spec.cli",
           "underlyingEdgeIds": [
@@ -10680,32 +10205,24 @@
           "points": [
             {
               "x": 248.0,
-              "y": 536.75
+              "y": 764.6999999999998
             },
             {
-              "x": 274.0,
-              "y": 536.75
+              "x": 575.2,
+              "y": 764.6999999999998
             },
             {
-              "x": 274.0,
-              "y": 760.0
+              "x": 575.2,
+              "y": 1105.5
             },
             {
-              "x": 1452.0,
-              "y": 760.0
-            },
-            {
-              "x": 1452.0,
-              "y": 416.0
-            },
-            {
-              "x": 1528.0,
-              "y": 416.0
+              "x": 649.2,
+              "y": 1105.5
             }
           ],
           "labelPos": {
-            "x": 863.0,
-            "y": 760.0
+            "x": 411.6,
+            "y": 764.6999999999998
           }
         }
       ]
@@ -10714,19 +10231,19 @@
       "scopeId": "see4spec.bundle",
       "bounds": {
         "width": 420.0,
-        "height": 524.0
+        "height": 530.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 428.0
+        "width": 312.0,
+        "height": 434.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.bundle.doc_compiler",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -10734,8 +10251,8 @@
         {
           "nodeId": "see4spec.bundle.emitter",
           "role": "internal",
-          "x": 88.0,
-          "y": 296.0,
+          "x": 84.0,
+          "y": 306.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -10746,19 +10263,19 @@
       "scopeId": "see4spec.bundle.doc_compiler",
       "bounds": {
         "width": 420.0,
-        "height": 718.0
+        "height": 734.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 622.0
+        "width": 312.0,
+        "height": 638.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.bundle.doc_compiler.compile_all_docs",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -10766,16 +10283,16 @@
         {
           "nodeId": "see4spec.bundle.doc_compiler.render_contract_preview_safe",
           "role": "internal",
-          "x": 88.0,
-          "y": 296.0,
+          "x": 84.0,
+          "y": 306.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.bundle.doc_compiler.render_markdown_safe",
           "role": "internal",
-          "x": 88.0,
-          "y": 490.0,
+          "x": 84.0,
+          "y": 510.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -10785,20 +10302,20 @@
     "see4spec.bundle.emitter": {
       "scopeId": "see4spec.bundle.emitter",
       "bounds": {
-        "width": 976.0,
-        "height": 502.0
+        "width": 968.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 406.0
+        "width": 872.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.bundle.emitter.bundlesummary",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -10806,7 +10323,7 @@
         {
           "nodeId": "see4spec.bundle.emitter.render_standalone_html",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -10814,7 +10331,7 @@
         {
           "nodeId": "see4spec.bundle.emitter.escape_for_inline_script",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -10822,7 +10339,7 @@
         {
           "nodeId": "see4spec.bundle.emitter.serialize_graph_js_literal",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -10830,7 +10347,7 @@
         {
           "nodeId": "see4spec.bundle.emitter.render_embed_js",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -10838,7 +10355,7 @@
         {
           "nodeId": "see4spec.bundle.emitter.write_bundle",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -10849,21 +10366,21 @@
     "see4spec.cli": {
       "scopeId": "see4spec.cli",
       "bounds": {
-        "width": 1360.0,
-        "height": 718.0
+        "width": 1377.8,
+        "height": 734.0
       },
       "frame": {
-        "x": 496.0,
+        "x": 494.9,
         "y": 48.0,
-        "width": 816.0,
-        "height": 622.0
+        "width": 834.9,
+        "height": 638.0
       },
       "nodes": [
         {
           "nodeId": "architect",
           "role": "ghost_in",
           "x": 48.0,
-          "y": 260.75,
+          "y": 261.1,
           "width": 200.0,
           "height": 78.0
         },
@@ -10871,39 +10388,39 @@
           "nodeId": "workspace_fs",
           "role": "ghost_in",
           "x": 48.0,
-          "y": 379.25,
+          "y": 376.90000000000003,
           "width": 200.0,
-          "height": 78.0
-        },
-        {
-          "nodeId": "see4spec.cli.watcher",
-          "role": "internal",
-          "x": 536.0,
-          "y": 102.0,
-          "width": 240.0,
-          "height": 122.0
+          "height": 96.0
         },
         {
           "nodeId": "see4spec.cli.commands",
           "role": "internal",
-          "x": 536.0,
-          "y": 278.0,
+          "x": 530.9,
+          "y": 102.0,
           "width": 240.0,
           "height": 140.0
         },
         {
+          "nodeId": "see4spec.cli.watcher",
+          "role": "internal",
+          "x": 530.9,
+          "y": 306.0,
+          "width": 240.0,
+          "height": 122.0
+        },
+        {
           "nodeId": "see4spec.cli.doc_exporter",
           "role": "internal",
-          "x": 536.0,
-          "y": 472.0,
+          "x": 530.9,
+          "y": 492.0,
           "width": 240.0,
           "height": 158.0
         },
         {
           "nodeId": "see4spec.cli.dev_server",
           "role": "internal",
-          "x": 1032.0,
-          "y": 296.0,
+          "x": 1053.8,
+          "y": 306.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -10921,32 +10438,32 @@
           "points": [
             {
               "x": 248.0,
-              "y": 299.75
+              "y": 300.1
             },
             {
               "x": 274.0,
-              "y": 299.75
+              "y": 300.1
             },
             {
               "x": 274.0,
-              "y": 76.0
+              "y": 274.0
             },
             {
-              "x": 996.0,
-              "y": 76.0
+              "x": 1027.8,
+              "y": 274.0
             },
             {
-              "x": 996.0,
-              "y": 416.0
+              "x": 1027.8,
+              "y": 324.0
             },
             {
-              "x": 1032.0,
-              "y": 416.0
+              "x": 1053.8,
+              "y": 324.0
             }
           ],
           "labelPos": {
-            "x": 635.0,
-            "y": 76.0
+            "x": 650.9,
+            "y": 274.0
           }
         },
         {
@@ -10960,33 +10477,33 @@
           "protocol": "File I/O",
           "points": [
             {
-              "x": 1032.0,
-              "y": 396.8
+              "x": 1053.8,
+              "y": 428.0
             },
             {
-              "x": 1004.0,
-              "y": 396.8
+              "x": 1027.8,
+              "y": 428.0
             },
             {
-              "x": 1004.0,
-              "y": 660.0
+              "x": 1027.8,
+              "y": 460.0
             },
             {
-              "x": 276.0,
-              "y": 660.0
+              "x": 274.0,
+              "y": 460.0
             },
             {
-              "x": 276.0,
-              "y": 435.40999999999997
+              "x": 274.0,
+              "y": 454.90000000000003
             },
             {
               "x": 248.0,
-              "y": 435.40999999999997
+              "y": 454.90000000000003
             }
           ],
           "labelPos": {
-            "x": 640.0,
-            "y": 660.0
+            "x": 650.9,
+            "y": 460.0
           }
         },
         {
@@ -11001,25 +10518,25 @@
           "async": true,
           "points": [
             {
-              "x": 776.0,
-              "y": 163.0
+              "x": 770.9,
+              "y": 367.0
             },
             {
-              "x": 1006.0,
-              "y": 163.0
+              "x": 1027.8,
+              "y": 367.0
             },
             {
-              "x": 1006.0,
-              "y": 316.0
+              "x": 1027.8,
+              "y": 376.0
             },
             {
-              "x": 1032.0,
-              "y": 316.0
+              "x": 1053.8,
+              "y": 376.0
             }
           ],
           "labelPos": {
-            "x": 891.0,
-            "y": 163.0
+            "x": 899.3499999999999,
+            "y": 367.0
           }
         },
         {
@@ -11035,24 +10552,24 @@
           "points": [
             {
               "x": 248.0,
-              "y": 418.25
+              "y": 394.90000000000003
             },
             {
-              "x": 392.0,
-              "y": 418.25
+              "x": 274.0,
+              "y": 394.90000000000003
             },
             {
-              "x": 392.0,
-              "y": 163.0
+              "x": 274.0,
+              "y": 367.0
             },
             {
-              "x": 536.0,
-              "y": 163.0
+              "x": 530.9,
+              "y": 367.0
             }
           ],
           "labelPos": {
-            "x": 320.0,
-            "y": 418.25
+            "x": 402.45,
+            "y": 367.0
           }
         }
       ]
@@ -11060,20 +10577,20 @@
     "see4spec.cli.doc_exporter": {
       "scopeId": "see4spec.cli.doc_exporter",
       "bounds": {
-        "width": 1256.0,
-        "height": 674.0
+        "width": 1248.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1160.0,
-        "height": 578.0
+        "width": 1152.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.cli.doc_exporter.argdoc",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11081,7 +10598,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.enumvaluedoc",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11089,7 +10606,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.schemaenumdoc",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -11097,7 +10614,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.build_reference_doc",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 109.5,
           "width": 240.0,
           "height": 125.0
@@ -11105,7 +10622,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.mcpdoc",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 266.5,
           "width": 240.0,
           "height": 140.0
@@ -11113,7 +10630,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.schemakeydoc",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 438.5,
           "width": 240.0,
           "height": 140.0
@@ -11121,7 +10638,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.clidoc",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11129,7 +10646,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.referencedoc",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11137,7 +10654,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.schemasectiondoc",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -11145,7 +10662,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.commanddoc",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 195.5,
           "width": 240.0,
           "height": 140.0
@@ -11153,7 +10670,7 @@
         {
           "nodeId": "see4spec.cli.doc_exporter.render_reference_markdown",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 367.5,
           "width": 240.0,
           "height": 125.0
@@ -11164,28 +10681,28 @@
     "see4spec.core": {
       "scopeId": "see4spec.core",
       "bounds": {
-        "width": 1856.0,
-        "height": 930.0
+        "width": 1862.9,
+        "height": 956.0
       },
       "frame": {
-        "x": 496.0,
+        "x": 476.0,
         "y": 48.0,
-        "width": 1312.0,
-        "height": 834.0
+        "width": 1338.9,
+        "height": 860.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.cli",
           "role": "ghost_in",
           "x": 48.0,
-          "y": 426.0,
+          "y": 439.0,
           "width": 200.0,
           "height": 78.0
         },
         {
           "nodeId": "see4spec.core.context_slicer",
           "role": "internal",
-          "x": 536.0,
+          "x": 512.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11193,40 +10710,40 @@
         {
           "nodeId": "see4spec.core.diff",
           "role": "internal",
-          "x": 536.0,
-          "y": 296.0,
+          "x": 512.0,
+          "y": 306.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.core.symbols",
           "role": "internal",
-          "x": 536.0,
-          "y": 490.0,
+          "x": 512.0,
+          "y": 510.0,
           "width": 240.0,
           "height": 158.0
         },
         {
           "nodeId": "see4spec.core.schema_gen",
           "role": "internal",
-          "x": 536.0,
-          "y": 702.0,
+          "x": 512.0,
+          "y": 732.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.core.validator",
           "role": "internal",
-          "x": 1032.0,
-          "y": 402.0,
+          "x": 1034.9,
+          "y": 417.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.core.loader",
           "role": "internal",
-          "x": 1528.0,
-          "y": 402.0,
+          "x": 1538.9,
+          "y": 417.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -11244,24 +10761,24 @@
           "points": [
             {
               "x": 248.0,
-              "y": 465.0
+              "y": 478.0
             },
             {
-              "x": 392.0,
-              "y": 465.0
+              "x": 274.0,
+              "y": 478.0
             },
             {
-              "x": 392.0,
-              "y": 366.0
+              "x": 274.0,
+              "y": 376.0
             },
             {
-              "x": 536.0,
-              "y": 366.0
+              "x": 512.0,
+              "y": 376.0
             }
           ],
           "labelPos": {
-            "x": 320.0,
-            "y": 465.0
+            "x": 393.0,
+            "y": 376.0
           }
         },
         {
@@ -11275,24 +10792,24 @@
           "protocol": "Graph IR",
           "points": [
             {
-              "x": 776.0,
+              "x": 752.0,
               "y": 172.0
             },
             {
-              "x": 1006.0,
+              "x": 1008.9000000000001,
               "y": 172.0
             },
             {
-              "x": 1006.0,
-              "y": 422.0
+              "x": 1008.9000000000001,
+              "y": 435.0
             },
             {
-              "x": 1032.0,
-              "y": 422.0
+              "x": 1034.9,
+              "y": 435.0
             }
           ],
           "labelPos": {
-            "x": 891.0,
+            "x": 880.45,
             "y": 172.0
           }
         },
@@ -11307,25 +10824,25 @@
           "protocol": "Graph IR",
           "points": [
             {
-              "x": 776.0,
-              "y": 366.0
+              "x": 752.0,
+              "y": 376.0
             },
             {
-              "x": 994.0,
-              "y": 366.0
+              "x": 992.9000000000001,
+              "y": 376.0
             },
             {
-              "x": 994.0,
-              "y": 472.0
+              "x": 992.9000000000001,
+              "y": 487.0
             },
             {
-              "x": 1032.0,
-              "y": 472.0
+              "x": 1034.9,
+              "y": 487.0
             }
           ],
           "labelPos": {
-            "x": 885.0,
-            "y": 366.0
+            "x": 872.45,
+            "y": 376.0
           }
         },
         {
@@ -11339,25 +10856,25 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 776.0,
-              "y": 569.0
+              "x": 752.0,
+              "y": 589.0
             },
             {
-              "x": 982.0,
-              "y": 569.0
+              "x": 1008.9000000000001,
+              "y": 589.0
             },
             {
-              "x": 982.0,
-              "y": 522.0
+              "x": 1008.9000000000001,
+              "y": 539.0
             },
             {
-              "x": 1032.0,
-              "y": 522.0
+              "x": 1034.9,
+              "y": 539.0
             }
           ],
           "labelPos": {
-            "x": 879.0,
-            "y": 569.0
+            "x": 880.45,
+            "y": 589.0
           }
         },
         {
@@ -11371,17 +10888,17 @@
           "protocol": "Rust AST",
           "points": [
             {
-              "x": 1272.0,
-              "y": 472.0
+              "x": 1274.9,
+              "y": 487.0
             },
             {
-              "x": 1528.0,
-              "y": 472.0
+              "x": 1538.9,
+              "y": 487.0
             }
           ],
           "labelPos": {
-            "x": 1400.0,
-            "y": 472.0
+            "x": 1406.9,
+            "y": 487.0
           }
         }
       ]
@@ -11390,19 +10907,19 @@
       "scopeId": "see4spec.core.context_slicer",
       "bounds": {
         "width": 420.0,
-        "height": 718.0
+        "height": 734.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 622.0
+        "width": 312.0,
+        "height": 638.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.core.context_slicer.contextslice",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11410,16 +10927,16 @@
         {
           "nodeId": "see4spec.core.context_slicer.extract_context",
           "role": "internal",
-          "x": 88.0,
-          "y": 296.0,
+          "x": 84.0,
+          "y": 306.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.core.context_slicer.render_context_markdown",
           "role": "internal",
-          "x": 88.0,
-          "y": 490.0,
+          "x": 84.0,
+          "y": 510.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -11430,19 +10947,19 @@
       "scopeId": "see4spec.core.diff",
       "bounds": {
         "width": 420.0,
-        "height": 509.0
+        "height": 515.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 413.0
+        "width": 312.0,
+        "height": 419.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.core.diff.compute_graph_diff",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 125.0
@@ -11450,8 +10967,8 @@
         {
           "nodeId": "see4spec.core.diff.render_diff_markdown",
           "role": "internal",
-          "x": 88.0,
-          "y": 281.0,
+          "x": 84.0,
+          "y": 291.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -11461,20 +10978,20 @@
     "see4spec.core.loader": {
       "scopeId": "see4spec.core.loader",
       "bounds": {
-        "width": 976.0,
-        "height": 502.0
+        "width": 968.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 406.0
+        "width": 872.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.core.loader.load_project",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11482,7 +10999,7 @@
         {
           "nodeId": "see4spec.core.loader.loaddiagnostic",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11490,7 +11007,7 @@
         {
           "nodeId": "see4spec.core.loader.load_project_tolerant",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11498,7 +11015,7 @@
         {
           "nodeId": "see4spec.core.loader.tolerantloadresult",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11506,7 +11023,7 @@
         {
           "nodeId": "see4spec.core.loader.load_project_with_overlays",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 188.0,
           "width": 240.0,
           "height": 140.0
@@ -11517,20 +11034,20 @@
     "see4spec.core.schema_gen": {
       "scopeId": "see4spec.core.schema_gen",
       "bounds": {
-        "width": 1256.0,
-        "height": 674.0
+        "width": 1248.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1160.0,
-        "height": 578.0
+        "width": 1152.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.core.schema_gen.archschemadocument",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11538,7 +11055,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.nodeschema",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11546,7 +11063,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.sourceschema",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -11554,7 +11071,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.contractrefschema",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11562,7 +11079,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.nodeshapeschema",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11570,7 +11087,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.specrefschema",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -11578,7 +11095,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.inlineuseschema",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11586,7 +11103,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.projectschema",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11594,7 +11111,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.specschema",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -11602,7 +11119,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.nodekindschema",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11610,7 +11127,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.relationschema",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11618,7 +11135,7 @@
         {
           "nodeId": "see4spec.core.schema_gen.themeschema",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -11629,20 +11146,20 @@
     "see4spec.core.symbols": {
       "scopeId": "see4spec.core.symbols",
       "bounds": {
-        "width": 976.0,
-        "height": 674.0
+        "width": 968.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 578.0
+        "width": 872.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.core.symbols.filerefkind",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11650,7 +11167,7 @@
         {
           "nodeId": "see4spec.core.symbols.nodedefsymbol",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11658,7 +11175,7 @@
         {
           "nodeId": "see4spec.core.symbols.symbolspan",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -11666,7 +11183,7 @@
         {
           "nodeId": "see4spec.core.symbols.filerefsymbol",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11674,7 +11191,7 @@
         {
           "nodeId": "see4spec.core.symbols.symbolhit",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11682,7 +11199,7 @@
         {
           "nodeId": "see4spec.core.symbols.texteditplan",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -11690,7 +11207,7 @@
         {
           "nodeId": "see4spec.core.symbols.locate_token_span",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 188.0,
           "width": 240.0,
           "height": 140.0
@@ -11698,7 +11215,7 @@
         {
           "nodeId": "see4spec.core.symbols.symbolindex",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 360.0,
           "width": 240.0,
           "height": 140.0
@@ -11709,20 +11226,20 @@
     "see4spec.core.validator": {
       "scopeId": "see4spec.core.validator",
       "bounds": {
-        "width": 976.0,
-        "height": 502.0
+        "width": 968.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 406.0
+        "width": 872.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.core.validator.compile_project",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11730,7 +11247,7 @@
         {
           "nodeId": "see4spec.core.validator.diagnosticdoc",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11738,7 +11255,7 @@
         {
           "nodeId": "see4spec.core.validator.compileoutput",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11746,7 +11263,7 @@
         {
           "nodeId": "see4spec.core.validator.diagnosticseverity",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11754,7 +11271,7 @@
         {
           "nodeId": "see4spec.core.validator.diagnostic",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 188.0,
           "width": 240.0,
           "height": 140.0
@@ -11766,19 +11283,19 @@
       "scopeId": "see4spec.distribution",
       "bounds": {
         "width": 420.0,
-        "height": 718.0
+        "height": 734.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 622.0
+        "width": 312.0,
+        "height": 638.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.distribution.ctrf_converter",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11786,16 +11303,16 @@
         {
           "nodeId": "see4spec.distribution.npm_stager",
           "role": "internal",
-          "x": 88.0,
-          "y": 296.0,
+          "x": 84.0,
+          "y": 306.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.distribution.npm_wrapper",
           "role": "internal",
-          "x": 88.0,
-          "y": 490.0,
+          "x": 84.0,
+          "y": 510.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -11806,19 +11323,19 @@
       "scopeId": "see4spec.distribution.ctrf_converter",
       "bounds": {
         "width": 420.0,
-        "height": 524.0
+        "height": 530.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 428.0
+        "width": 312.0,
+        "height": 434.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.distribution.ctrf_converter.main",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11826,8 +11343,8 @@
         {
           "nodeId": "see4spec.distribution.ctrf_converter.parse_cargo_test_output",
           "role": "internal",
-          "x": 88.0,
-          "y": 296.0,
+          "x": 84.0,
+          "y": 306.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -11837,20 +11354,20 @@
     "see4spec.distribution.npm_stager": {
       "scopeId": "see4spec.distribution.npm_stager",
       "bounds": {
-        "width": 976.0,
-        "height": 502.0
+        "width": 968.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 406.0
+        "width": 872.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.distribution.npm_stager.main",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11858,7 +11375,7 @@
         {
           "nodeId": "see4spec.distribution.npm_stager.stage_main_package",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11866,7 +11383,7 @@
         {
           "nodeId": "see4spec.distribution.npm_stager.normalize_version",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -11874,7 +11391,7 @@
         {
           "nodeId": "see4spec.distribution.npm_stager.stage_platform_package",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -11882,7 +11399,7 @@
         {
           "nodeId": "see4spec.distribution.npm_stager.parse_platforms",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 188.0,
           "width": 240.0,
           "height": 140.0
@@ -11893,45 +11410,45 @@
     "see4spec.layout": {
       "scopeId": "see4spec.layout",
       "bounds": {
-        "width": 1408.0,
-        "height": 506.0
+        "width": 1416.0,
+        "height": 512.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1312.0,
-        "height": 410.0
+        "width": 1320.0,
+        "height": 416.0
       },
       "nodes": [
         {
-          "nodeId": "see4spec.layout.overrides",
-          "role": "internal",
-          "x": 88.0,
-          "y": 102.0,
-          "width": 240.0,
-          "height": 140.0
-        },
-        {
           "nodeId": "see4spec.layout.metrics",
           "role": "internal",
-          "x": 88.0,
-          "y": 296.0,
+          "x": 84.0,
+          "y": 102.0,
           "width": 240.0,
           "height": 122.0
         },
         {
+          "nodeId": "see4spec.layout.overrides",
+          "role": "internal",
+          "x": 84.0,
+          "y": 288.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
           "nodeId": "see4spec.layout.sugiyama",
           "role": "internal",
-          "x": 584.0,
-          "y": 190.0,
+          "x": 588.0,
+          "y": 195.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.layout.lifting",
           "role": "internal",
-          "x": 1080.0,
-          "y": 190.0,
+          "x": 1092.0,
+          "y": 195.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -11948,25 +11465,25 @@
           "protocol": "Rust API",
           "points": [
             {
-              "x": 328.0,
-              "y": 172.0
+              "x": 324.0,
+              "y": 358.0
             },
             {
-              "x": 456.0,
-              "y": 172.0
+              "x": 350.0,
+              "y": 358.0
             },
             {
-              "x": 456.0,
-              "y": 260.0
+              "x": 350.0,
+              "y": 265.0
             },
             {
-              "x": 584.0,
-              "y": 260.0
+              "x": 588.0,
+              "y": 265.0
             }
           ],
           "labelPos": {
-            "x": 392.0,
-            "y": 172.0
+            "x": 469.0,
+            "y": 265.0
           }
         },
         {
@@ -11980,17 +11497,17 @@
           "protocol": "Rust Struct",
           "points": [
             {
-              "x": 824.0,
-              "y": 260.0
+              "x": 828.0,
+              "y": 265.0
             },
             {
-              "x": 1080.0,
-              "y": 260.0
+              "x": 1092.0,
+              "y": 265.0
             }
           ],
           "labelPos": {
-            "x": 952.0,
-            "y": 260.0
+            "x": 960.0,
+            "y": 265.0
           }
         }
       ]
@@ -11998,20 +11515,20 @@
     "see4spec.layout.lifting": {
       "scopeId": "see4spec.layout.lifting",
       "bounds": {
-        "width": 420.0,
-        "height": 718.0
+        "width": 968.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 622.0
+        "width": 872.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.layout.lifting.build_lifted_scope_graph",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12019,16 +11536,32 @@
         {
           "nodeId": "see4spec.layout.lifting.liftededge",
           "role": "internal",
-          "x": 88.0,
-          "y": 296.0,
+          "x": 84.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.layout.lifting.estimate_pill_width",
+          "role": "internal",
+          "x": 364.0,
+          "y": 102.0,
           "width": 240.0,
           "height": 140.0
         },
         {
           "nodeId": "see4spec.layout.lifting.liftedscopegraph",
           "role": "internal",
-          "x": 88.0,
-          "y": 490.0,
+          "x": 364.0,
+          "y": 274.0,
+          "width": 240.0,
+          "height": 140.0
+        },
+        {
+          "nodeId": "see4spec.layout.lifting.format_pill_label",
+          "role": "internal",
+          "x": 644.0,
+          "y": 188.0,
           "width": 240.0,
           "height": 140.0
         }
@@ -12039,19 +11572,19 @@
       "scopeId": "see4spec.layout.metrics",
       "bounds": {
         "width": 420.0,
-        "height": 330.0
+        "height": 326.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 234.0
+        "width": 312.0,
+        "height": 230.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.layout.metrics.measure_node",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12062,20 +11595,20 @@
     "see4spec.layout.overrides": {
       "scopeId": "see4spec.layout.overrides",
       "bounds": {
-        "width": 976.0,
-        "height": 502.0
+        "width": 968.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 406.0
+        "width": 872.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.layout.overrides.layoutoverrides",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12083,7 +11616,7 @@
         {
           "nodeId": "see4spec.layout.overrides.nodepositionoverride",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12091,7 +11624,7 @@
         {
           "nodeId": "see4spec.layout.overrides.load_layout_overrides",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12099,7 +11632,7 @@
         {
           "nodeId": "see4spec.layout.overrides.save_layout_overrides",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12107,7 +11640,7 @@
         {
           "nodeId": "see4spec.layout.overrides.merge_scope_overrides",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12115,7 +11648,7 @@
         {
           "nodeId": "see4spec.layout.overrides.scopelayoutoverride",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12126,20 +11659,20 @@
     "see4spec.layout.sugiyama": {
       "scopeId": "see4spec.layout.sugiyama",
       "bounds": {
-        "width": 696.0,
-        "height": 502.0
+        "width": 688.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 600.0,
-        "height": 406.0
+        "width": 592.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.layout.sugiyama.layout_graph",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12147,7 +11680,7 @@
         {
           "nodeId": "see4spec.layout.sugiyama.layout_scope",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12155,7 +11688,7 @@
         {
           "nodeId": "see4spec.layout.sugiyama.layout_graph_with_overrides",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12163,7 +11696,7 @@
         {
           "nodeId": "see4spec.layout.sugiyama.layout_scope_with_overrides",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12174,20 +11707,20 @@
     "see4spec.lsp": {
       "scopeId": "see4spec.lsp",
       "bounds": {
-        "width": 696.0,
-        "height": 538.0
+        "width": 688.0,
+        "height": 534.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 600.0,
-        "height": 442.0
+        "width": 592.0,
+        "height": 438.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.lsp.code_bridge",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 158.0
@@ -12195,7 +11728,7 @@
         {
           "nodeId": "see4spec.lsp.navigation",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 292.0,
           "width": 240.0,
           "height": 158.0
@@ -12203,7 +11736,7 @@
         {
           "nodeId": "see4spec.lsp.diag_actions",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 158.0
@@ -12211,7 +11744,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 292.0,
           "width": 240.0,
           "height": 158.0
@@ -12222,20 +11755,20 @@
     "see4spec.lsp.code_bridge": {
       "scopeId": "see4spec.lsp.code_bridge",
       "bounds": {
-        "width": 976.0,
-        "height": 674.0
+        "width": 968.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 578.0
+        "width": 872.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.lsp.code_bridge.collect_spec_references",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12243,7 +11776,7 @@
         {
           "nodeId": "see4spec.lsp.code_bridge.provide_code_definition",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12251,7 +11784,7 @@
         {
           "nodeId": "see4spec.lsp.code_bridge.provide_inlay_hints_for_source",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12259,7 +11792,7 @@
         {
           "nodeId": "see4spec.lsp.code_bridge.plan_spec_rename",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12267,7 +11800,7 @@
         {
           "nodeId": "see4spec.lsp.code_bridge.provide_code_hover",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12275,7 +11808,7 @@
         {
           "nodeId": "see4spec.lsp.code_bridge.tag_at_position",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12283,7 +11816,7 @@
         {
           "nodeId": "see4spec.lsp.code_bridge.provide_code_completions",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 188.0,
           "width": 240.0,
           "height": 140.0
@@ -12291,7 +11824,7 @@
         {
           "nodeId": "see4spec.lsp.code_bridge.provide_code_lenses_for_source",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 360.0,
           "width": 240.0,
           "height": 140.0
@@ -12302,20 +11835,20 @@
     "see4spec.lsp.diag_actions": {
       "scopeId": "see4spec.lsp.diag_actions",
       "bounds": {
-        "width": 976.0,
-        "height": 502.0
+        "width": 968.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 406.0
+        "width": 872.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.lsp.diag_actions.collect_see4spec_lints",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12323,7 +11856,7 @@
         {
           "nodeId": "see4spec.lsp.diag_actions.lintconfig",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12331,7 +11864,7 @@
         {
           "nodeId": "see4spec.lsp.diag_actions.compile_diag_to_lsp",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12339,7 +11872,7 @@
         {
           "nodeId": "see4spec.lsp.diag_actions.load_diag_to_lsp",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12347,7 +11880,7 @@
         {
           "nodeId": "see4spec.lsp.diag_actions.compute_token_range",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12355,7 +11888,7 @@
         {
           "nodeId": "see4spec.lsp.diag_actions.provide_code_actions",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12366,20 +11899,20 @@
     "see4spec.lsp.navigation": {
       "scopeId": "see4spec.lsp.navigation",
       "bounds": {
-        "width": 1256.0,
-        "height": 674.0
+        "width": 1248.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1160.0,
-        "height": 578.0
+        "width": 1152.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.lsp.navigation.compute_yaml_block_bounds",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12387,7 +11920,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.provide_code_highlights",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12395,7 +11928,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.provide_folding_ranges",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12403,7 +11936,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.incoming_calls",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 109.5,
           "width": 240.0,
           "height": 140.0
@@ -12411,7 +11944,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.provide_code_lenses",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 281.5,
           "width": 240.0,
           "height": 140.0
@@ -12419,7 +11952,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.provide_inlay_hints",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 453.5,
           "width": 240.0,
           "height": 125.0
@@ -12427,7 +11960,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.outgoing_calls",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 109.5,
           "width": 240.0,
           "height": 140.0
@@ -12435,7 +11968,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.provide_document_links",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 281.5,
           "width": 240.0,
           "height": 125.0
@@ -12443,7 +11976,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.provide_semantic_tokens_full",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 438.5,
           "width": 240.0,
           "height": 140.0
@@ -12451,7 +11984,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.prepare_call_hierarchy",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12459,7 +11992,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.provide_document_symbols",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12467,7 +12000,7 @@
         {
           "nodeId": "see4spec.lsp.navigation.provide_yaml_highlights",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12478,20 +12011,20 @@
     "see4spec.lsp.yaml_intel": {
       "scopeId": "see4spec.lsp.yaml_intel",
       "bounds": {
-        "width": 1256.0,
-        "height": 674.0
+        "width": 1248.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1160.0,
-        "height": 578.0
+        "width": 1152.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.lsp.yaml_intel.allowed_child_kinds",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12499,7 +12032,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.edit_distance",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12507,7 +12040,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.keys_for_scope",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12515,7 +12048,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.closest_matches",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12523,7 +12056,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.enumspec",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12531,7 +12064,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.keyspec",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12539,7 +12072,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.cursorcontext",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12547,7 +12080,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.find_enum_spec",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12555,7 +12088,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.objectscope",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12563,7 +12096,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.cursorkind",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12571,7 +12104,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.find_key_spec",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12579,7 +12112,7 @@
         {
           "nodeId": "see4spec.lsp.yaml_intel.provide_completions",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12590,20 +12123,20 @@
     "see4spec.trace": {
       "scopeId": "see4spec.trace",
       "bounds": {
-        "width": 696.0,
-        "height": 502.0
+        "width": 688.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 600.0,
-        "height": 406.0
+        "width": 592.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.trace.l4_extractor",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12611,7 +12144,7 @@
         {
           "nodeId": "see4spec.trace.spec_importer",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12619,7 +12152,7 @@
         {
           "nodeId": "see4spec.trace.result_ingestor",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 111.0,
           "width": 240.0,
           "height": 122.0
@@ -12627,7 +12160,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 265.0,
           "width": 240.0,
           "height": 140.0
@@ -12639,19 +12172,19 @@
       "scopeId": "see4spec.trace.l4_extractor",
       "bounds": {
         "width": 420.0,
-        "height": 315.0
+        "height": 311.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 219.0
+        "width": 312.0,
+        "height": 215.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.trace.l4_extractor.extract_l4_nodes",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 125.0
@@ -12662,20 +12195,20 @@
     "see4spec.trace.result_ingestor": {
       "scopeId": "see4spec.trace.result_ingestor",
       "bounds": {
-        "width": 696.0,
-        "height": 502.0
+        "width": 688.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 600.0,
-        "height": 406.0
+        "width": 592.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.trace.result_ingestor.executedtestcase",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12683,7 +12216,7 @@
         {
           "nodeId": "see4spec.trace.result_ingestor.parse_ctrf_json",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12691,7 +12224,7 @@
         {
           "nodeId": "see4spec.trace.result_ingestor.ingest_results",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12699,7 +12232,7 @@
         {
           "nodeId": "see4spec.trace.result_ingestor.parse_junit_xml",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12710,20 +12243,20 @@
     "see4spec.trace.spec_importer": {
       "scopeId": "see4spec.trace.spec_importer",
       "bounds": {
-        "width": 976.0,
-        "height": 502.0
+        "width": 968.0,
+        "height": 498.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 880.0,
-        "height": 406.0
+        "width": 872.0,
+        "height": 402.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.trace.spec_importer.find_owning_node_for_path",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12731,7 +12264,7 @@
         {
           "nodeId": "see4spec.trace.spec_importer.list_markdown_headings",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12739,7 +12272,7 @@
         {
           "nodeId": "see4spec.trace.spec_importer.hydrate_and_import_specs",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12747,7 +12280,7 @@
         {
           "nodeId": "see4spec.trace.spec_importer.markdownheading",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12755,7 +12288,7 @@
         {
           "nodeId": "see4spec.trace.spec_importer.hydrate_and_import_specs_with_overlays",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 188.0,
           "width": 240.0,
           "height": 140.0
@@ -12766,20 +12299,20 @@
     "see4spec.trace.ts_scanner": {
       "scopeId": "see4spec.trace.ts_scanner",
       "bounds": {
-        "width": 1256.0,
-        "height": 674.0
+        "width": 1248.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1160.0,
-        "height": 578.0
+        "width": 1152.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.trace.ts_scanner.codespectag",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12787,7 +12320,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.goscanner",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12795,7 +12328,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.rustscanner",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12803,7 +12336,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.codespectagkind",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12811,7 +12344,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.is_supported_source_ext",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12819,7 +12352,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.sourcecommentspan",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12827,7 +12360,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.danglingspecref",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12835,7 +12368,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.languagescanner",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12843,7 +12376,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.tracescanreport",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12851,7 +12384,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.fallbackcommentscanner",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -12859,7 +12392,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.pythonscanner",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -12867,7 +12400,7 @@
         {
           "nodeId": "see4spec.trace.ts_scanner.typescriptscanner",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -12878,20 +12411,20 @@
     "see4spec.viewer": {
       "scopeId": "see4spec.viewer",
       "bounds": {
-        "width": 912.0,
-        "height": 736.0
+        "width": 914.9,
+        "height": 752.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 816.0,
-        "height": 640.0
+        "width": 818.9,
+        "height": 656.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.viewer.canvas",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 158.0
@@ -12899,24 +12432,24 @@
         {
           "nodeId": "see4spec.viewer.ui",
           "role": "internal",
-          "x": 88.0,
-          "y": 314.0,
+          "x": 84.0,
+          "y": 324.0,
           "width": 240.0,
           "height": 158.0
         },
         {
           "nodeId": "see4spec.viewer.element",
           "role": "internal",
-          "x": 88.0,
-          "y": 526.0,
+          "x": 84.0,
+          "y": 546.0,
           "width": 240.0,
           "height": 122.0
         },
         {
           "nodeId": "see4spec.viewer.store",
           "role": "internal",
-          "x": 584.0,
-          "y": 296.0,
+          "x": 590.9,
+          "y": 306.0,
           "width": 240.0,
           "height": 158.0
         }
@@ -12933,24 +12466,24 @@
           "protocol": "Reactive Store",
           "points": [
             {
-              "x": 328.0,
+              "x": 324.0,
               "y": 181.0
             },
             {
-              "x": 558.0,
+              "x": 564.9,
               "y": 181.0
             },
             {
-              "x": 558.0,
-              "y": 316.0
+              "x": 564.9,
+              "y": 324.0
             },
             {
-              "x": 584.0,
-              "y": 316.0
+              "x": 590.9,
+              "y": 324.0
             }
           ],
           "labelPos": {
-            "x": 443.0,
+            "x": 444.45,
             "y": 181.0
           }
         },
@@ -12965,25 +12498,25 @@
           "protocol": "Reactive Store",
           "points": [
             {
-              "x": 328.0,
-              "y": 393.0
+              "x": 324.0,
+              "y": 403.0
             },
             {
-              "x": 546.0,
-              "y": 393.0
+              "x": 564.9,
+              "y": 403.0
             },
             {
-              "x": 546.0,
-              "y": 434.0
+              "x": 564.9,
+              "y": 446.0
             },
             {
-              "x": 584.0,
-              "y": 434.0
+              "x": 590.9,
+              "y": 446.0
             }
           ],
           "labelPos": {
-            "x": 437.0,
-            "y": 393.0
+            "x": 444.45,
+            "y": 403.0
           }
         }
       ]
@@ -12991,20 +12524,20 @@
     "see4spec.viewer.canvas": {
       "scopeId": "see4spec.viewer.canvas",
       "bounds": {
-        "width": 1256.0,
-        "height": 674.0
+        "width": 1248.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1160.0,
-        "height": 578.0
+        "width": 1152.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.viewer.canvas.computefilteredlayout",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -13012,7 +12545,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.healthstatusclass",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13020,7 +12553,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.shapeiconpath",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -13028,7 +12561,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.edgerouteinput",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -13036,7 +12569,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.rendercallbacks",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13044,15 +12577,15 @@
         {
           "nodeId": "see4spec.viewer.canvas.transform",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.findnodediffstatus",
+          "nodeId": "see4spec.viewer.canvas.formatedgepilltext",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -13060,7 +12593,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.renderscopecanvas",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13068,7 +12601,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.viewportcontroller",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -13076,7 +12609,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.healthlabel",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -13084,7 +12617,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.routescopeedges",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13092,7 +12625,7 @@
         {
           "nodeId": "see4spec.viewer.canvas.wraptext",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -13104,19 +12637,19 @@
       "scopeId": "see4spec.viewer.element",
       "bounds": {
         "width": 420.0,
-        "height": 315.0
+        "height": 311.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 320.0,
-        "height": 219.0
+        "width": 312.0,
+        "height": 215.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.viewer.element.archviewerelement",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 125.0
@@ -13127,28 +12660,28 @@
     "see4spec.viewer.store": {
       "scopeId": "see4spec.viewer.store",
       "bounds": {
-        "width": 1256.0,
-        "height": 674.0
+        "width": 1248.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1160.0,
-        "height": 578.0
+        "width": 1152.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.viewer.store.breadcrumbitem",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.nodepositionoverride",
+          "nodeId": "see4spec.viewer.store.layoutoverridespayload",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13156,23 +12689,23 @@
         {
           "nodeId": "see4spec.viewer.store.storelistener",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.filterstate",
+          "nodeId": "see4spec.viewer.store.edgelabelmode",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.searchhit",
+          "nodeId": "see4spec.viewer.store.nodepositionoverride",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13180,23 +12713,23 @@
         {
           "nodeId": "see4spec.viewer.store.verifyfilter",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.flowplaybackstate",
+          "nodeId": "see4spec.viewer.store.filterstate",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.selection",
+          "nodeId": "see4spec.viewer.store.searchhit",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13204,23 +12737,23 @@
         {
           "nodeId": "see4spec.viewer.store.viewerstate",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.layoutoverridespayload",
+          "nodeId": "see4spec.viewer.store.flowplaybackstate",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.store",
+          "nodeId": "see4spec.viewer.store.selection",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13228,7 +12761,7 @@
         {
           "nodeId": "see4spec.viewer.store.visiblesubgraph",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -13239,20 +12772,20 @@
     "see4spec.viewer.ui": {
       "scopeId": "see4spec.viewer.ui",
       "bounds": {
-        "width": 1256.0,
-        "height": 674.0
+        "width": 1248.0,
+        "height": 670.0
       },
       "frame": {
         "x": 48.0,
         "y": 48.0,
-        "width": 1160.0,
-        "height": 578.0
+        "width": 1152.0,
+        "height": 574.0
       },
       "nodes": [
         {
           "nodeId": "see4spec.viewer.ui.createcommandpalette",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 109.5,
           "width": 240.0,
           "height": 140.0
@@ -13260,7 +12793,7 @@
         {
           "nodeId": "see4spec.viewer.ui.createtopbar",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 281.5,
           "width": 240.0,
           "height": 125.0
@@ -13268,7 +12801,7 @@
         {
           "nodeId": "see4spec.viewer.ui.palettecallbacks",
           "role": "internal",
-          "x": 88.0,
+          "x": 84.0,
           "y": 438.5,
           "width": 240.0,
           "height": 140.0
@@ -13276,7 +12809,7 @@
         {
           "nodeId": "see4spec.viewer.ui.createfilteroverlay",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 102.0,
           "width": 240.0,
           "height": 140.0
@@ -13284,7 +12817,7 @@
         {
           "nodeId": "see4spec.viewer.ui.filterbarcallbacks",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 274.0,
           "width": 240.0,
           "height": 140.0
@@ -13292,7 +12825,7 @@
         {
           "nodeId": "see4spec.viewer.ui.topbarcallbacks",
           "role": "internal",
-          "x": 368.0,
+          "x": 364.0,
           "y": 446.0,
           "width": 240.0,
           "height": 140.0
@@ -13300,7 +12833,7 @@
         {
           "nodeId": "see4spec.viewer.ui.createflowplayer",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 188.0,
           "width": 240.0,
           "height": 140.0
@@ -13308,7 +12841,7 @@
         {
           "nodeId": "see4spec.viewer.ui.flowplayercallbacks",
           "role": "internal",
-          "x": 648.0,
+          "x": 644.0,
           "y": 360.0,
           "width": 240.0,
           "height": 140.0
@@ -13316,7 +12849,7 @@
         {
           "nodeId": "see4spec.viewer.ui.createinspector",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 188.0,
           "width": 240.0,
           "height": 140.0
@@ -13324,7 +12857,7 @@
         {
           "nodeId": "see4spec.viewer.ui.inspectorcallbacks",
           "role": "internal",
-          "x": 928.0,
+          "x": 924.0,
           "y": 360.0,
           "width": 240.0,
           "height": 140.0

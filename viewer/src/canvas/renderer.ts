@@ -27,28 +27,60 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
 }
 
 export function wrapText(text: string, maxChars: number, maxLines: number): string[] {
-  const words = text.trim().split(/\s+/);
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0 || maxLines <= 0) return [];
   const lines: string[] = [];
   let line = "";
+  let truncated = false;
   for (const word of words) {
     if (!line) {
       line = word;
     } else if (line.length + 1 + word.length <= maxChars) {
       line += " " + word;
-    } else {
+    } else if (lines.length + 1 < maxLines) {
       lines.push(line);
       line = word;
-      if (lines.length === maxLines - 1) break;
+    } else {
+      truncated = true;
+      break;
     }
   }
   if (line && lines.length < maxLines) {
     lines.push(line);
   }
-  if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length) {
+  if (truncated && lines.length === maxLines) {
     const last = lines[maxLines - 1];
-    lines[maxLines - 1] = last.length > 3 ? last.slice(0, maxChars - 1) + "…" : last;
+    const trimmed =
+      last.length >= maxChars
+        ? last.slice(0, Math.max(1, maxChars - 1)).trimEnd()
+        : last.replace(/[.,;:!?-]+$/, "");
+    lines[maxLines - 1] = trimmed + "…";
+  } else if (lines.length === maxLines && lines[maxLines - 1].length > maxChars) {
+    const last = lines[maxLines - 1];
+    lines[maxLines - 1] = last.slice(0, Math.max(1, maxChars - 1)).trimEnd() + "…";
   }
   return lines;
+}
+
+function stripTrailingCountSuffix(label: string): string {
+  const match = label.match(/^(.*?)\s+\(\+\d+\)$/);
+  return match ? match[1].trimEnd() : label;
+}
+
+export function formatEdgePillText(label: string, underlyingCount: number): string {
+  if (underlyingCount > 1) {
+    const suffix = ` (+${underlyingCount - 1})`;
+    const base = stripTrailingCountSuffix(label);
+    const maxBase = Math.max(10, 24 - suffix.length);
+    if (base.length > maxBase) {
+      return base.slice(0, Math.max(1, maxBase - 1)).trimEnd() + "…" + suffix;
+    }
+    return base + suffix;
+  }
+  if (label.length > 24) {
+    return label.slice(0, 22).trimEnd() + "…";
+  }
+  return label;
 }
 
 export function healthStatusClass(h: VerificationRollup): string {
@@ -106,6 +138,10 @@ export function renderScopeCanvas(
   stage.replaceChildren();
   stage.classList.remove("has-hover");
   stage.classList.toggle("layout-edit-mode", state.layoutEditMode);
+  const hideLabelsAtRest =
+    state.edgeLabelMode === "hover" ||
+    (state.edgeLabelMode === "auto" && layout.edges.length > 24);
+  stage.classList.toggle("labels-on-hover", hideLabelsAtRest);
 
   if (layout.frame) {
     const scopeNode = graph.nodes[layout.scopeId];
@@ -292,8 +328,7 @@ export function renderScopeCanvas(
     });
     labelG.appendChild(svgEl("title", {}, tooltip));
 
-    const trimmed =
-      edge.label.length > 24 ? edge.label.slice(0, 22) + "…" : edge.label;
+    const trimmed = formatEdgePillText(edge.label, edge.underlyingEdgeIds.length);
     const pillW = Math.max(58, trimmed.length * 6.3 + 26);
     const pillH = 22;
     const px = edge.labelPos.x - pillW / 2;

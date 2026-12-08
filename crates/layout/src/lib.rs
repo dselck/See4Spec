@@ -260,14 +260,28 @@ mod tests {
         let merged = root_lifted
             .edges
             .iter()
-            .find(|e| e.from == "actor" && e.to == "sys" && !e.r#async)
+            .find(|e| e.from == "actor" && e.to == "sys")
             .unwrap();
-        assert_eq!(merged.underlying_edge_ids.len(), 2);
-        assert!(merged.merged_label().contains("(+1)"));
-        assert!(root_lifted
+        assert_eq!(merged.underlying_edge_ids.len(), 3);
+        assert!(merged.merged_label().contains("(+2)"));
+        assert!(!merged.r#async);
+
+        // Separate purely-async pair retains async = true
+        let mut g2 = demo_graph();
+        let mut async_only = make_edge("e_async_only", "actor", "ext_db");
+        async_only.r#async = Some(true);
+        g2.nodes.insert(
+            "ext_db".into(),
+            make_node("ext_db", None, NodeKind::Container, vec![]),
+        );
+        g2.edges.insert("e_async_only".into(), async_only);
+        let root_lifted_2 = lifting::build_lifted_scope_graph(&g2, "root");
+        let async_edge = root_lifted_2
             .edges
             .iter()
-            .any(|e| e.from == "actor" && e.to == "sys" && e.r#async));
+            .find(|e| e.from == "actor" && e.to == "ext_db")
+            .unwrap();
+        assert!(async_edge.r#async);
     }
 
     #[test]
@@ -349,11 +363,368 @@ mod tests {
         // Metrics sizing
         let ghost = make_node("g", None, NodeKind::Actor, vec![]);
         assert_eq!(metrics::measure_node(&ghost, ScopeNodeRole::GhostIn), (200.0, 78.0));
+        let mut long_ghost = make_node("long_ghost", None, NodeKind::System, vec![]);
+        long_ghost.name = "Local Disk (fs://) & OS Enclaves".into();
+        assert_eq!(
+            metrics::measure_node(&long_ghost, ScopeNodeRole::GhostOut),
+            (200.0, 96.0)
+        );
         let mut long_node = make_node("long", None, NodeKind::Container, vec![]);
         long_node.name = "Very Long Service Name That Wraps Across Two Lines".into();
         long_node.summary = Some("Detailed summary that also wraps across multiple lines inside the card".into());
         let (w, h) = metrics::measure_node(&long_node, ScopeNodeRole::Internal);
         assert_eq!(w, 240.0);
         assert!(h > 120.0);
+    }
+
+    fn pill_rect(edge: &see4spec_core::ir::ScopeEdgeLayout) -> (f64, f64, f64, f64) {
+        let hw = lifting::estimate_pill_width(&edge.label, edge.underlying_edge_ids.len()) / 2.0;
+        let hh = 11.0;
+        (
+            edge.label_pos.x - hw,
+            edge.label_pos.y - hh,
+            edge.label_pos.x + hw,
+            edge.label_pos.y + hh,
+        )
+    }
+
+    fn rects_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> bool {
+        a.0 < b.2 && a.2 > b.0 && a.1 < b.3 && a.3 > b.1
+    }
+
+    fn assert_no_fused_vertical_wires(scope: &see4spec_core::ir::ScopeLayout) {
+        let mut vsegs: Vec<(usize, f64, f64, f64)> = Vec::new();
+        for (ei, edge) in scope.edges.iter().enumerate() {
+            for pair in edge.points.windows(2) {
+                if (pair[0].x - pair[1].x).abs() < 1e-3
+                    && (pair[0].y - pair[1].y).abs() > 1.0
+                {
+                    vsegs.push((
+                        ei,
+                        pair[0].x,
+                        pair[0].y.min(pair[1].y),
+                        pair[0].y.max(pair[1].y),
+                    ));
+                }
+            }
+        }
+        for i in 0..vsegs.len() {
+            for j in (i + 1)..vsegs.len() {
+                if vsegs[i].0 == vsegs[j].0 {
+                    continue;
+                }
+                let y_ov = vsegs[i].3 > vsegs[j].2 + 1.0 && vsegs[i].2 < vsegs[j].3 - 1.0;
+                if y_ov {
+                    assert!(
+                        (vsegs[i].1 - vsegs[j].1).abs() >= 6.0,
+                        "Fused vertical wires in `{}`: edge {} at x={:.2} and edge {} at x={:.2}",
+                        scope.scope_id,
+                        vsegs[i].0,
+                        vsegs[i].1,
+                        vsegs[j].0,
+                        vsegs[j].1
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn offshore_root_bundles_edges_and_avoids_wire_and_pill_collisions() {
+        let mut nodes = BTreeMap::new();
+        nodes.insert("household_user".into(), make_node("household_user", None, NodeKind::Actor, vec![]));
+        nodes.insert("self_hosting_operator".into(), make_node("self_hosting_operator", None, NodeKind::Actor, vec![]));
+        let mut relays = make_node("relays", None, NodeKind::System, vec![]);
+        relays.external = Some(true);
+        nodes.insert("relays".into(), relays);
+
+        nodes.insert("offshore_client".into(), make_node("offshore_client", None, NodeKind::System, vec!["offshore_client.ui", "offshore_client.sync", "offshore_client.storage"]));
+        nodes.insert("offshore_client.ui".into(), make_node("offshore_client.ui", Some("offshore_client"), NodeKind::Container, vec![]));
+        nodes.insert("offshore_client.sync".into(), make_node("offshore_client.sync", Some("offshore_client"), NodeKind::Container, vec![]));
+        nodes.insert("offshore_client.storage".into(), make_node("offshore_client.storage", Some("offshore_client"), NodeKind::Container, vec![]));
+
+        nodes.insert("offshore_server".into(), make_node("offshore_server", None, NodeKind::System, vec!["offshore_server.relay", "offshore_server.conn"]));
+        nodes.insert("offshore_server.relay".into(), make_node("offshore_server.relay", Some("offshore_server"), NodeKind::Container, vec![]));
+        nodes.insert("offshore_server.conn".into(), make_node("offshore_server.conn", Some("offshore_server"), NodeKind::Container, vec![]));
+
+        for ext_id in ["paired_peers", "local_disk", "ai_providers", "banks", "s3_object_store"] {
+            let mut ext = make_node(ext_id, None, NodeKind::System, vec![]);
+            ext.external = Some(true);
+            nodes.insert(ext_id.into(), ext);
+        }
+
+        let raw_edges = [
+            ("e01", "household_user", "offshore_client.ui", "Unlocks vault, triggers sync", "UI", false),
+            ("e02", "household_user", "offshore_client.ui", "Asks Q&A, scans receipts", "UI", false),
+            ("e03", "household_user", "offshore_client.ui", "Enters splits, imports CSV", "UI2", false),
+            ("e04", "self_hosting_operator", "offshore_server.conn", "Enrolls external connectors", "CLI", false),
+            ("e05", "self_hosting_operator", "offshore_server.conn", "Pairs Server Core via TLS", "mTLS", false),
+            ("e06", "relays", "offshore_client.sync", "Delivers inbound E2EE frames", "QUIC", true),
+            ("e07", "relays", "offshore_server.relay", "Relays E2EE wakeups, sync", "QUIC", true),
+            ("e08", "relays", "offshore_server.relay", "Routes opt-in Tier 2 requests", "HTTPS", false),
+            ("e09", "relays", "offshore_server.relay", "Executes interactive Q&A", "gRPC", false),
+            ("e10", "relays", "paired_peers", "Delivers encrypted sync frames", "QUIC", true),
+            ("e11", "offshore_client.sync", "relays", "Sends E2EE frames over relay", "QUIC", true),
+            ("e12", "offshore_server.relay", "relays", "Broadcasts HPKE+Ed25519 beacons", "QUIC", true),
+            ("e13", "offshore_client.storage", "local_disk", "Stores hardware-bound keys", "OS Keystore", false),
+            ("e14", "offshore_client.ui", "local_disk", "Loads on-device llama.cpp", "Model I/O", false),
+            ("e15", "offshore_client.ui", "local_disk", "Loads PaddleOCR/Tesseract", "OCR I/O", false),
+            ("e16", "offshore_client.storage", "local_disk", "Persists crash-safe WAL", "POSIX fs", false),
+            ("e17", "offshore_server.conn", "local_disk", "Accesses TPM 2.0 / systemd", "TPM2", false),
+            ("e18", "offshore_server.conn", "local_disk", "Persists outside-vault leases", "POSIX fs", false),
+            ("e19", "offshore_client.ui", "ai_providers", "Sends pseudonymized prompts", "HTTPS", false),
+            ("e20", "offshore_server.relay", "ai_providers", "Forwards stateless Privacy Q&A", "HTTPS2", false),
+            ("e21", "offshore_client.ui", "banks", "Fetches bank/brokerage feeds", "OFX", false),
+            ("e22", "offshore_server.conn", "banks", "Runs unattended 24/7 sync", "OAuth2", false),
+            ("e23", "offshore_client.storage", "s3_object_store", "Executes conditional S3 writes", "s3:// CAS", false),
+            ("e24", "offshore_server.relay", "s3_object_store", "Fetches encrypted segments", "s3:// Read", false),
+            ("e25", "offshore_server.conn", "s3_object_store", "Acquires/renews multi-lease", "s3:// Lease", false),
+            ("e26", "offshore_server.conn", "s3_object_store", "Stages write-once HPKE inbox", "s3:// IAM", true),
+            ("e27", "offshore_server.relay", "s3_object_store", "Publishes OSH1 flags=0x01", "s3:// Put", false),
+            ("e28", "offshore_server.relay", "s3_object_store", "Range-reads table_dek_wrapped", "s3:// Range", false),
+            ("e29", "paired_peers", "s3_object_store", "Pulls segments, object index", "s3:// Read", false),
+        ];
+
+        let mut edges = BTreeMap::new();
+        for (id, from, to, label, proto, is_async) in raw_edges {
+            let mut e = make_edge(id, from, to);
+            e.label = label.to_string();
+            e.protocol = Some(proto.to_string());
+            if is_async {
+                e.r#async = Some(true);
+            }
+            edges.insert(id.to_string(), e);
+        }
+
+        let mut g = CompiledGraph {
+            v: 1,
+            meta: GraphMeta {
+                id: "offshore".into(),
+                name: "Offshore".into(),
+                description: None,
+                generated_at: "".into(),
+                theme: ThemeConfig {
+                    default: ThemeName::Dark,
+                    tokens: None,
+                },
+            },
+            nodes,
+            edges,
+            specs: BTreeMap::new(),
+            flows: BTreeMap::new(),
+            docs: BTreeMap::new(),
+            scopes: BTreeMap::new(),
+            facets: GraphFacets::default(),
+            diff: None,
+        };
+
+        layout_graph(&mut g);
+        let root = &g.scopes["root"];
+        assert_eq!(root.edges.len(), 16);
+
+        let min_node_y = root.nodes.iter().map(|n| n.y).fold(f64::INFINITY, f64::min);
+        let max_node_y = root.nodes.iter().map(|n| n.y + n.height).fold(0.0_f64, f64::max);
+
+        for i in 0..root.nodes.len() {
+            for j in (i + 1)..root.nodes.len() {
+                assert!(!overlaps(&root.nodes[i], &root.nodes[j]));
+            }
+        }
+        for (i, e) in root.edges.iter().enumerate() {
+            let pr = pill_rect(e);
+            for n in &root.nodes {
+                assert!(
+                    !rects_overlap(pr, (n.x, n.y, n.x + n.width, n.y + n.height)),
+                    "Pill `{}` overlapped node `{}`",
+                    e.label,
+                    n.node_id
+                );
+            }
+            for j in (i + 1)..root.edges.len() {
+                assert!(
+                    !rects_overlap(pr, pill_rect(&root.edges[j])),
+                    "Pill `{}` overlapped pill `{}`",
+                    e.label,
+                    root.edges[j].label
+                );
+            }
+            for pair in e.points.windows(2) {
+                let dx = (pair[0].x - pair[1].x).abs();
+                let dy = (pair[0].y - pair[1].y).abs();
+                assert!(dx < 1e-6 || dy < 1e-6);
+            }
+            for p in &e.points {
+                assert!(p.x >= 0.0 && p.x <= root.bounds.width);
+                assert!(p.y >= 0.0 && p.y <= root.bounds.height);
+            }
+            if (e.from == "offshore_client" || e.from == "offshore_server") && e.to == "relays" {
+                for p in &e.points {
+                    assert!(
+                        p.y >= min_node_y - 2.0 && p.y <= max_node_y + 2.0,
+                        "Adjacent reverse edge `{}` looped outside node vertical band: y={:.1}",
+                        e.label,
+                        p.y
+                    );
+                }
+            }
+        }
+        assert_no_fused_vertical_wires(root);
+    }
+
+    #[test]
+    fn dense_cyclic_drilldown_stays_compact_ghost_aligned_and_frame_enclosed() {
+        let mut nodes = BTreeMap::new();
+        nodes.insert("household_user".into(), make_node("household_user", None, NodeKind::Actor, vec![]));
+        for ext_id in ["relays", "local_disk", "ai_providers", "banks", "s3_object_store"] {
+            let mut ext = make_node(ext_id, None, NodeKind::System, vec![]);
+            ext.external = Some(true);
+            nodes.insert(ext_id.into(), ext);
+        }
+
+        let children = [
+            "client.ui_core",
+            "client.comm_kernel",
+            "client.crypto_boundary",
+            "client.storage_core",
+            "client.financial_kernel",
+            "client.plugin_core",
+            "client.ai_engine",
+        ];
+        nodes.insert(
+            "client".into(),
+            make_node("client", None, NodeKind::System, children.to_vec()),
+        );
+        for cid in children {
+            nodes.insert(cid.into(), make_node(cid, Some("client"), NodeKind::Container, vec![]));
+        }
+
+        let raw_edges = [
+            // Ghosts
+            ("g1", "household_user", "client.ui_core", "User commands"),
+            ("g2", "relays", "client.comm_kernel", "Inbound sync frames"),
+            ("g3", "client.ai_engine", "ai_providers", "Pseudonymized Q&A"),
+            ("g4", "client.ai_engine", "local_disk", "Loads local models"),
+            ("g5", "client.ai_engine", "local_disk", "Loads OCR engines"),
+            ("g6", "client.crypto_boundary", "local_disk", "Stores hardware keys"),
+            ("g7", "client.storage_core", "local_disk", "Persists WAL"),
+            ("g8", "client.storage_core", "s3_object_store", "Executes CAS writes"),
+            ("g9", "client.plugin_core", "banks", "Fetches feeds"),
+            // Dense cyclic internal edges
+            ("i01", "client.ui_core", "client.financial_kernel", "Submits postings"),
+            ("i02", "client.ui_core", "client.ai_engine", "Asks Q&A"),
+            ("i03", "client.ui_core", "client.storage_core", "Reads views"),
+            ("i04", "client.ui_core", "client.crypto_boundary", "Unlocks VMK"),
+            ("i05", "client.ui_core", "client.plugin_core", "Triggers imports"),
+            ("i06", "client.financial_kernel", "client.storage_core", "Appends journal"),
+            ("i07", "client.financial_kernel", "client.crypto_boundary", "Signs entries"),
+            ("i08", "client.financial_kernel", "client.ui_core", "Streams ledger updates"),
+            ("i09", "client.storage_core", "client.crypto_boundary", "Encrypts segments"),
+            ("i10", "client.storage_core", "client.comm_kernel", "Sends encrypted delta"),
+            ("i11", "client.storage_core", "client.ai_engine", "Provides indexed docs"),
+            ("i12", "client.comm_kernel", "client.storage_core", "Applies verified sync"),
+            ("i13", "client.comm_kernel", "client.crypto_boundary", "Unseals HPKE"),
+            ("i14", "client.comm_kernel", "client.financial_kernel", "Notifies conflict"),
+            ("i15", "client.plugin_core", "client.financial_kernel", "Stages raw entries"),
+            ("i16", "client.plugin_core", "client.storage_core", "Stores connector cache"),
+            ("i17", "client.plugin_core", "client.crypto_boundary", "Requests Tier A key"),
+            ("i18", "client.ai_engine", "client.financial_kernel", "Runs exact i128"),
+            ("i19", "client.ai_engine", "client.storage_core", "Queries embeddings"),
+            ("i20", "client.crypto_boundary", "client.storage_core", "Commits EpochKeyring"),
+        ];
+
+        let mut edges = BTreeMap::new();
+        for (id, from, to, label) in raw_edges {
+            let mut e = make_edge(id, from, to);
+            e.label = label.to_string();
+            edges.insert(id.to_string(), e);
+        }
+
+        let mut g1 = CompiledGraph {
+            v: 1,
+            meta: GraphMeta {
+                id: "offshore".into(),
+                name: "Offshore".into(),
+                description: None,
+                generated_at: "".into(),
+                theme: ThemeConfig {
+                    default: ThemeName::Dark,
+                    tokens: None,
+                },
+            },
+            nodes,
+            edges,
+            specs: BTreeMap::new(),
+            flows: BTreeMap::new(),
+            docs: BTreeMap::new(),
+            scopes: BTreeMap::new(),
+            facets: GraphFacets::default(),
+            diff: None,
+        };
+        let mut g2 = g1.clone();
+        layout_graph(&mut g1);
+        layout_graph(&mut g2);
+        assert_eq!(
+            serde_json::to_string(&g1.scopes["client"]).unwrap(),
+            serde_json::to_string(&g2.scopes["client"]).unwrap()
+        );
+
+        let scope = &g1.scopes["client"];
+        let internals: Vec<&ScopeNodeLayout> = scope
+            .nodes
+            .iter()
+            .filter(|n| n.role == ScopeNodeRole::Internal)
+            .collect();
+        let distinct_xs: std::collections::BTreeSet<i64> =
+            internals.iter().map(|n| n.x.round() as i64).collect();
+        assert!(
+            distinct_xs.len() <= 4,
+            "Expected compact <= 4 internal columns, got {}",
+            distinct_xs.len()
+        );
+
+        let min_int_x = *distinct_xs.iter().next().unwrap();
+        let max_int_x = *distinct_xs.iter().next_back().unwrap();
+        let ui = internals.iter().find(|n| n.node_id == "client.ui_core").unwrap();
+        let storage = internals.iter().find(|n| n.node_id == "client.storage_core").unwrap();
+        let ai = internals.iter().find(|n| n.node_id == "client.ai_engine").unwrap();
+        assert_eq!(ui.x.round() as i64, min_int_x);
+        assert_eq!(storage.x.round() as i64, max_int_x);
+        assert_eq!(ai.x.round() as i64, max_int_x);
+
+        for i in 0..scope.nodes.len() {
+            for j in (i + 1)..scope.nodes.len() {
+                assert!(!overlaps(&scope.nodes[i], &scope.nodes[j]));
+            }
+        }
+
+        let frame = scope.frame.as_ref().unwrap();
+        let internal_set: std::collections::BTreeSet<&str> =
+            internals.iter().map(|n| n.node_id.as_str()).collect();
+        for e in &scope.edges {
+            let pr = pill_rect(e);
+            for n in &scope.nodes {
+                assert!(
+                    !rects_overlap(pr, (n.x, n.y, n.x + n.width, n.y + n.height)),
+                    "Pill `{}` overlapped node `{}`",
+                    e.label,
+                    n.node_id
+                );
+            }
+            if internal_set.contains(e.from.as_str()) && internal_set.contains(e.to.as_str()) {
+                for p in &e.points {
+                    assert!(
+                        p.x >= frame.x - 1e-3
+                            && p.x <= frame.x + frame.width + 1e-3
+                            && p.y >= frame.y - 1e-3
+                            && p.y <= frame.y + frame.height + 1e-3,
+                        "Internal edge `{}` escaped frame at ({:.1}, {:.1})",
+                        e.label,
+                        p.x,
+                        p.y
+                    );
+                }
+            }
+        }
+        assert_no_fused_vertical_wires(scope);
     }
 }

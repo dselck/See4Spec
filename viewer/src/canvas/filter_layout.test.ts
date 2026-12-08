@@ -123,5 +123,59 @@ describe("client filtered layout", () => {
     );
     assert.equal(routed.length, 3);
     assert.notDeepEqual(routed[1].labelPos, routed[2].labelPos);
+
+    // Adjacent reverse edge routes directly across the gutter (no bottom U-turn) and avoids node/pill overlap
+    const revNodes: ScopeNodeLayout[] = [
+      { nodeId: "left", role: "internal", x: 48, y: 100, width: 200, height: 100 },
+      { nodeId: "right", role: "internal", x: 520, y: 100, width: 240, height: 120 },
+    ];
+    const revRouted = routeScopeEdges(
+      [
+        { id: "fwd1", from: "left", to: "right", underlyingEdgeIds: ["fwd1"], label: "Inbound request" },
+        { id: "fwd2", from: "left", to: "right", underlyingEdgeIds: ["fwd2"], label: "Sync stream" },
+        { id: "rev1", from: "right", to: "left", underlyingEdgeIds: ["rev1"], label: "Outbound response" },
+      ],
+      revNodes,
+    );
+    assert.equal(revRouted.length, 3);
+    const revEdge = revRouted[2];
+    for (const p of revEdge.points) {
+      assert.ok(p.y >= 100 && p.y <= 220, `Expected direct gutter reverse route, got y=${p.y}`);
+    }
+    const vSegs: Array<{ edgeIdx: number; x: number; minY: number; maxY: number }> = [];
+    revRouted.forEach((e, edgeIdx) => {
+      for (let i = 1; i < e.points.length; i++) {
+        const a = e.points[i - 1];
+        const b = e.points[i];
+        if (Math.abs(a.x - b.x) < 1e-3 && Math.abs(a.y - b.y) > 1) {
+          vSegs.push({
+            edgeIdx,
+            x: a.x,
+            minY: Math.min(a.y, b.y),
+            maxY: Math.max(a.y, b.y),
+          });
+        }
+      }
+    });
+    for (let i = 0; i < vSegs.length; i++) {
+      for (let j = i + 1; j < vSegs.length; j++) {
+        if (vSegs[i].edgeIdx === vSegs[j].edgeIdx) continue;
+        const yOv = vSegs[i].maxY > vSegs[j].minY + 1 && vSegs[i].minY < vSegs[j].maxY - 1;
+        if (yOv) {
+          assert.ok(
+            Math.abs(vSegs[i].x - vSegs[j].x) >= 6,
+            `Fused vertical track ${vSegs[i].x} vs ${vSegs[j].x}`,
+          );
+        }
+      }
+    }
+    for (const e of revRouted) {
+      for (const n of revNodes) {
+        const hw = Math.max(58, Math.min(24, e.label.length) * 6.3 + 26) / 2;
+        const ovX = e.labelPos.x - hw < n.x + n.width && e.labelPos.x + hw > n.x;
+        const ovY = e.labelPos.y - 11 < n.y + n.height && e.labelPos.y + 11 > n.y;
+        assert.equal(ovX && ovY, false, `Pill "${e.label}" overlapped node "${n.nodeId}"`);
+      }
+    }
   });
 });

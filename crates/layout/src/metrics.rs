@@ -3,10 +3,19 @@ use see4spec_core::ir::{GraphNode, ScopeNodeRole};
 pub const CARD_WIDTH: f64 = 240.0;
 pub const GHOST_WIDTH: f64 = 200.0;
 pub const GHOST_HEIGHT: f64 = 78.0;
+pub const GHOST_HEIGHT_TWO_LINE: f64 = 96.0;
 
 pub fn measure_node(node: &GraphNode, role: ScopeNodeRole) -> (f64, f64) {
     if role != ScopeNodeRole::Internal {
-        return (GHOST_WIDTH, GHOST_HEIGHT);
+        let title_lines = estimate_wrapped_lines(&node.name, 22, 2);
+        return (
+            GHOST_WIDTH,
+            if title_lines > 1 {
+                GHOST_HEIGHT_TWO_LINE
+            } else {
+                GHOST_HEIGHT
+            },
+        );
     }
 
     let mut height = 88.0;

@@ -46,7 +46,7 @@ export class ViewportController {
     const h = Math.max(rect.height, 240);
     const bw = Math.max(bounds.width, 1);
     const bh = Math.max(bounds.height, 1);
-    const scale = Math.min(1.25, Math.max(0.25, Math.min((w - padding * 2) / bw, (h - padding * 2) / bh)));
+    const scale = Math.min(1.25, Math.max(0.2, Math.min((w - padding * 2) / bw, (h - padding * 2) / bh)));
     const x = (w - bw * scale) / 2;
     const y = (h - bh * scale) / 2;
     if (animate) {

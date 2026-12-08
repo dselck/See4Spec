@@ -758,6 +758,11 @@
   font-weight: 500;
 }
 
+.labels-on-hover .edge-label-pill:not(.hovered):not(.selected):not(.flow-member):not(.flow-current) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Inspector Drawer */
 .inspector {
   position: absolute;
@@ -1234,12 +1239,21 @@
   margin: 6px 0 8px;
 }
 
+.contract-preview {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 .contract-table th,
 .contract-table td {
   text-align: left;
   padding: 5px 6px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
+}
+
+.contract-table td {
+  overflow-wrap: anywhere;
 }
 
 .contract-table th {

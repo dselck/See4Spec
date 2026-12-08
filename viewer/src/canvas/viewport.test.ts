@@ -61,7 +61,10 @@ describe("viewport pan and zoom controller", () => {
 
     vp.fitBounds({ width: 400, height: 300 }, 50, false);
     const fit = vp.getTransform();
-    assert.ok(fit.scale >= 0.25 && fit.scale <= 1.25);
-    assert.ok(seen.length >= 4);
+    assert.ok(fit.scale >= 0.2 && fit.scale <= 1.25);
+
+    vp.fitBounds({ width: 4000, height: 400 }, 50, false);
+    assert.equal(vp.getTransform().scale, 0.2);
+    assert.ok(seen.length >= 5);
   });
 });

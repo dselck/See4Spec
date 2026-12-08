@@ -1,7 +1,7 @@
 {
   "cli": {
     "name": "see4spec",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "about": "Architecture-first Visual Spec-Driven Development compiler",
     "longAbout": "Architecture-first Visual Spec-Driven Development compiler\n\nSee4Spec compiles explicit multi-file C4 YAML models, executable specs, external Markdown docs/contracts, Tree-sitter `@spec` code traces, and CI test reports into a self-contained HTML explorer (`index.html`) and Shadow DOM Web Component (`embed.js`), while powering live IDE diagnostics (`lsp`) and scoped AI coding agent queries (`mcp`, `context`).",
     "commands": [
