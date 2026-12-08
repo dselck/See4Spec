@@ -43,14 +43,14 @@ Every `v*` release attaches standalone single-file archives, `SHA256SUMS.txt`, a
 
 ```bash
 # macOS (Apple Silicon) / Linux example
-curl -fsSL -O https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.2-aarch64-apple-darwin.tar.gz
-tar -xzf see4spec-v0.1.2-aarch64-apple-darwin.tar.gz
+curl -fsSL -O https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.3-aarch64-apple-darwin.tar.gz
+tar -xzf see4spec-v0.1.3-aarch64-apple-darwin.tar.gz
 sudo mv see4spec /usr/local/bin/
 ```
 
 ```powershell
 # Windows (PowerShell)
-Invoke-WebRequest -Uri "https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.2-x86_64-pc-windows-msvc.zip" -OutFile see4spec.zip
+Invoke-WebRequest -Uri "https://github.com/dselck/See4Spec/releases/latest/download/see4spec-v0.1.3-x86_64-pc-windows-msvc.zip" -OutFile see4spec.zip
 Expand-Archive see4spec.zip -DestinationPath "$HOME\bin"
 ```
 
@@ -175,7 +175,7 @@ Install **`dselck.see4spec-vscode`** directly from the [Visual Studio Marketplac
 code --install-extension dselck.see4spec-vscode
 ```
 
-Or download `see4spec-vscode-<tag>.vsix` from [GitHub Releases](https://github.com/dselck/See4Spec/releases) (`code --install-extension see4spec-vscode-v0.1.2.vsix`), or see [`editors/vscode/README.md`](editors/vscode/README.md) to bundle from source.
+Or download `see4spec-vscode-<tag>.vsix` from [GitHub Releases](https://github.com/dselck/See4Spec/releases) (`code --install-extension see4spec-vscode-v0.1.3.vsix`), or see [`editors/vscode/README.md`](editors/vscode/README.md) to bundle from source.
 
 ### Neovim / Helix / Generic Stdio LSP
 Point your editor's YAML filetype to `see4spec lsp --entry arch/index.yaml`:
@@ -269,7 +269,7 @@ Both GitHub Pages hosting modes are supported out of the box:
 
 ### Pre-Release Checklist (Before Tagging)
 
-1. **Ensure version parity:** Confirm `[workspace.package].version` in [`Cargo.toml`](Cargo.toml) matches the tag you plan to push (for example `0.1.2` for `v0.1.2`); the `prepare` job rejects mismatched tags.
+1. **Ensure version parity:** Confirm `[workspace.package].version` in [`Cargo.toml`](Cargo.toml) matches the tag you plan to push (for example `0.1.3` for `v0.1.3`); the `prepare` job rejects mismatched tags.
 2. **Configure publishing credentials & Trusted Publishing:**
    - `NPM_TOKEN` *(required secret)*: Granular npm access token with **Read and write (stage only)** permission in GitHub **Settings → Secrets and variables → Actions**.
    - **Visual Studio Marketplace (OIDC Trusted Publishing — zero secret needed):** On [Visual Studio Marketplace Management](https://marketplace.visualstudio.com/manage), configure Trusted Publishing for publisher `dselck` with repository owner `dselck`, repository `See4Spec`, workflow filename `release.yml`, and empty environment (runs `vsce publish --oidc`, with optional `VSCE_PAT` fallback if set).

@@ -1,6 +1,6 @@
 {
   "name": "see4spec",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Architecture-first Visual Spec-Driven Development compiler, C4 explorer, LSP, and MCP server",
   "license": "MIT",
   "bin": {
@@ -33,10 +33,10 @@
     "url": "https://github.com/dselck/See4Spec/issues"
   },
   "optionalDependencies": {
-    "see4spec-linux-x64": "0.1.2",
-    "see4spec-linux-arm64": "0.1.2",
-    "see4spec-darwin-arm64": "0.1.2",
-    "see4spec-darwin-x64": "0.1.2",
-    "see4spec-win32-x64": "0.1.2"
+    "see4spec-linux-x64": "0.1.3",
+    "see4spec-linux-arm64": "0.1.3",
+    "see4spec-darwin-arm64": "0.1.3",
+    "see4spec-darwin-x64": "0.1.3",
+    "see4spec-win32-x64": "0.1.3"
   }
 }

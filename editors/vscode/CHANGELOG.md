@@ -2,6 +2,10 @@
 
 All notable changes to the **See4Spec Architecture & Specs** VS Code extension will be documented in this file.
 
+## [0.1.3] - Dark & Blueprint Theme Contrast
+
+- Updated companion `see4spec` release to `v0.1.3` with WCAG AA contrast upgrades across Dark, Blueprint, and Light viewer themes, styled doc/inspector links, and crisp surface separation.
+
 ## [0.1.2] - Autolayout, Edge Bundling & Viewer Readability
 
 - Updated companion `see4spec` release to `v0.1.2` with bundled lifted edges, balanced ghost-aware Sugiyama autolayout, global channel autowiring, and viewer label/text-wrap fixes.
