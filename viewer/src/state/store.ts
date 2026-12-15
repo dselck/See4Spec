@@ -1,5 +1,6 @@
 import type {
   CompiledGraph,
+  FlowStep,
   GraphEdge,
   GraphFlow,
   GraphNode,
@@ -42,10 +43,17 @@ export interface FilterState {
   changesOnly: boolean;
 }
 
+export type FlowViewMode = "walkthrough" | "map";
+export type FlowSpeed = 0.75 | 1 | 1.5 | 2;
+
 export interface FlowPlaybackState {
   activeFlowId: string | null;
   stepIndex: number;
   playing: boolean;
+  mode: FlowViewMode;
+  autoFollow: boolean;
+  speed: FlowSpeed;
+  returnScopeId: ScopeId | null;
 }
 
 export interface ViewerState {
@@ -104,6 +112,10 @@ export function createInitialState(defaultTheme: ThemeName = "dark"): ViewerStat
       activeFlowId: null,
       stepIndex: 0,
       playing: false,
+      mode: "walkthrough",
+      autoFollow: true,
+      speed: 1,
+      returnScopeId: null,
     },
     theme: defaultTheme,
     edgeLabelMode: "auto",
@@ -577,5 +589,300 @@ export function applyLayoutDraftToScope(
       width: Math.max(420, maxRight + 48),
       height: Math.max(260, maxBottom + 48),
     },
+  };
+}
+
+export function isAncestorOrSelf(
+  graph: CompiledGraph,
+  ancestorId: NodeId,
+  nodeId: NodeId,
+): boolean {
+  let curr: NodeId | null = nodeId;
+  const visited = new Set<NodeId>();
+  while (curr && !visited.has(curr)) {
+    if (curr === ancestorId) return true;
+    visited.add(curr);
+    curr = graph.nodes[curr]?.parent ?? null;
+  }
+  return false;
+}
+
+export function getNodeHierarchyPath(
+  graph: CompiledGraph,
+  nodeId: NodeId,
+): string[] {
+  const path: string[] = [];
+  let curr: NodeId | null = graph.nodes[nodeId]?.parent ?? null;
+  const visited = new Set<NodeId>();
+  while (curr && !visited.has(curr)) {
+    visited.add(curr);
+    const node: GraphNode | undefined = graph.nodes[curr];
+    if (!node) break;
+    path.push(node.name);
+    curr = node.parent;
+  }
+  path.reverse();
+  return path;
+}
+
+export function getNodeDisplayName(
+  graph: CompiledGraph,
+  nodeId: NodeId,
+): string {
+  return graph.nodes[nodeId]?.name ?? nodeId;
+}
+
+export function getScopeDisplayName(
+  graph: CompiledGraph,
+  scopeId: ScopeId,
+): string {
+  if (scopeId === "root") return graph.meta.name || "Landscape";
+  return graph.nodes[scopeId]?.name ?? scopeId;
+}
+
+function getNodeDepth(graph: CompiledGraph, nodeId: NodeId): number {
+  let depth = 0;
+  let curr: NodeId | null = graph.nodes[nodeId]?.parent ?? null;
+  const visited = new Set<NodeId>();
+  while (curr && !visited.has(curr)) {
+    visited.add(curr);
+    depth++;
+    curr = graph.nodes[curr]?.parent ?? null;
+  }
+  return depth;
+}
+
+export function findCommonScope(
+  graph: CompiledGraph,
+  nodeA: NodeId,
+  nodeB: NodeId,
+): ScopeId {
+  const ancestorsA = new Set<ScopeId>();
+  let curr: NodeId | null = graph.nodes[nodeA]?.parent ?? null;
+  const visitedA = new Set<NodeId>();
+  while (curr && !visitedA.has(curr)) {
+    visitedA.add(curr);
+    ancestorsA.add(curr);
+    curr = graph.nodes[curr]?.parent ?? null;
+  }
+
+  let currB: NodeId | null = graph.nodes[nodeB]?.parent ?? null;
+  const visitedB = new Set<NodeId>();
+  while (currB && !visitedB.has(currB)) {
+    visitedB.add(currB);
+    if (ancestorsA.has(currB)) return currB;
+    currB = graph.nodes[currB]?.parent ?? null;
+  }
+  return "root";
+}
+
+export function resolveStepScope(
+  graph: CompiledGraph,
+  step: FlowStep,
+  currentScopeId?: ScopeId,
+): ScopeId {
+  const hasDirectEndpoints = (sid: ScopeId): boolean => {
+    const scope = graph.scopes[sid];
+    if (!scope) return false;
+    let hasFrom = false;
+    let hasTo = false;
+    for (const sn of scope.nodes) {
+      if (sn.nodeId === step.from) hasFrom = true;
+      if (sn.nodeId === step.to) hasTo = true;
+      if (hasFrom && hasTo) return true;
+    }
+    return false;
+  };
+
+  const hasStepEdge = (sid: ScopeId): boolean => {
+    const scope = graph.scopes[sid];
+    if (!scope) return false;
+    return scope.edges.some(
+      (e) =>
+        (step.edgeId !== undefined && e.underlyingEdgeIds.includes(step.edgeId)) ||
+        (isAncestorOrSelf(graph, e.from, step.from) &&
+          isAncestorOrSelf(graph, e.to, step.to)),
+    );
+  };
+
+  // 1. Hysteresis: stay in current scope when both endpoints and edge are directly visible
+  if (
+    currentScopeId &&
+    hasDirectEndpoints(currentScopeId) &&
+    (!step.edgeId || hasStepEdge(currentScopeId))
+  ) {
+    return currentScopeId;
+  }
+
+  const fromParent: ScopeId = graph.nodes[step.from]?.parent ?? "root";
+  const toParent: ScopeId = graph.nodes[step.to]?.parent ?? "root";
+
+  // 2. Same parent
+  if (fromParent === toParent && graph.scopes[fromParent]) {
+    return fromParent;
+  }
+
+  // 3. Deeper-endpoint parent first (preferring non-"root" first)
+  const fromDepth = getNodeDepth(graph, step.from);
+  const toDepth = getNodeDepth(graph, step.to);
+  const rawOrder =
+    toDepth >= fromDepth ? [toParent, fromParent] : [fromParent, toParent];
+  const candidates: ScopeId[] = [];
+  for (const c of rawOrder) {
+    if (c !== "root" && !candidates.includes(c)) candidates.push(c);
+  }
+  for (const c of rawOrder) {
+    if (!candidates.includes(c)) candidates.push(c);
+  }
+  for (const cand of candidates) {
+    if (graph.scopes[cand] && hasDirectEndpoints(cand)) {
+      return cand;
+    }
+  }
+
+  // 4. Cross-subtree fallback
+  if (currentScopeId && hasStepEdge(currentScopeId)) {
+    const scope = graph.scopes[currentScopeId];
+    if (
+      scope?.nodes.some(
+        (n) =>
+          n.role === "internal" &&
+          (n.nodeId === step.from || n.nodeId === step.to),
+      )
+    ) {
+      return currentScopeId;
+    }
+  }
+
+  if (toParent !== "root" && hasStepEdge(toParent)) {
+    return toParent;
+  }
+  if (fromParent !== "root" && hasStepEdge(fromParent)) {
+    return fromParent;
+  }
+
+  const common = findCommonScope(graph, step.from, step.to);
+  return graph.scopes[common] ? common : "root";
+}
+
+export interface EdgeFlowMeta {
+  state: "current" | "done" | "upcoming";
+  stepNumbers: number[];
+  activeStepNumber?: number;
+  activeStepLabel?: string;
+}
+
+export interface ScopeFlowAnalysis {
+  participantNodeIds: Set<NodeId>;
+  currentEndpointNodeIds: Set<NodeId>;
+  completedEndpointNodeIds: Set<NodeId>;
+  collapsedActiveNodeId: NodeId | null;
+  edgeFlowMeta: Map<string, EdgeFlowMeta>;
+  activeStepMatchedEdgeId: string | null;
+}
+
+export function analyzeScopeFlow(
+  graph: CompiledGraph,
+  layout: ScopeLayout,
+  flow: GraphFlow,
+  stepIndex: number,
+): ScopeFlowAnalysis {
+  const participantNodeIds = new Set<NodeId>();
+  const currentEndpointNodeIds = new Set<NodeId>();
+  const completedEndpointNodeIds = new Set<NodeId>();
+  const activeStep = flow.steps[stepIndex];
+
+  for (const sn of layout.nodes) {
+    for (let i = 0; i < flow.steps.length; i++) {
+      const s = flow.steps[i];
+      const matchesStep =
+        isAncestorOrSelf(graph, sn.nodeId, s.from) ||
+        isAncestorOrSelf(graph, sn.nodeId, s.to);
+      if (!matchesStep) continue;
+      participantNodeIds.add(sn.nodeId);
+      if (i === stepIndex) {
+        currentEndpointNodeIds.add(sn.nodeId);
+      } else if (i < stepIndex) {
+        completedEndpointNodeIds.add(sn.nodeId);
+      }
+    }
+  }
+
+  let collapsedActiveNodeId: NodeId | null = null;
+  if (activeStep && activeStep.from !== activeStep.to) {
+    for (const sn of layout.nodes) {
+      if (
+        isAncestorOrSelf(graph, sn.nodeId, activeStep.from) &&
+        isAncestorOrSelf(graph, sn.nodeId, activeStep.to)
+      ) {
+        collapsedActiveNodeId = sn.nodeId;
+        break;
+      }
+    }
+  }
+
+  const isFlowMap = layout.scopeId.startsWith("__flow__:");
+  const edgeFlowMeta = new Map<string, EdgeFlowMeta>();
+  let activeStepMatchedEdgeId: string | null = null;
+
+  for (const edge of layout.edges) {
+    const matchedIndices: number[] = [];
+    if (isFlowMap) {
+      const prefix = "flow-step:";
+      if (edge.id.startsWith(prefix)) {
+        const idx = Number(edge.id.slice(prefix.length));
+        if (Number.isInteger(idx) && idx >= 0 && idx < flow.steps.length) {
+          matchedIndices.push(idx);
+        }
+      }
+    } else {
+      for (let i = 0; i < flow.steps.length; i++) {
+        const s = flow.steps[i];
+        const matches =
+          (s.edgeId !== undefined && edge.underlyingEdgeIds.includes(s.edgeId)) ||
+          (s.edgeId === undefined &&
+            edge.from !== edge.to &&
+            isAncestorOrSelf(graph, edge.from, s.from) &&
+            isAncestorOrSelf(graph, edge.to, s.to));
+        if (matches) matchedIndices.push(i);
+      }
+    }
+
+    if (matchedIndices.length === 0) continue;
+
+    const stepNumbers = Array.from(
+      new Set(matchedIndices.map((idx) => idx + 1)),
+    ).sort((a, b) => a - b);
+
+    let state: "current" | "done" | "upcoming" = "upcoming";
+    let activeStepNumber: number | undefined;
+    let activeStepLabel: string | undefined;
+
+    if (matchedIndices.includes(stepIndex)) {
+      state = "current";
+      activeStepNumber = stepIndex + 1;
+      activeStepLabel = activeStep?.label;
+      if (activeStepMatchedEdgeId === null) {
+        activeStepMatchedEdgeId = edge.id;
+      }
+    } else if (matchedIndices.some((idx) => idx < stepIndex)) {
+      state = "done";
+    }
+
+    edgeFlowMeta.set(edge.id, {
+      state,
+      stepNumbers,
+      activeStepNumber,
+      activeStepLabel,
+    });
+  }
+
+  return {
+    participantNodeIds,
+    currentEndpointNodeIds,
+    completedEndpointNodeIds,
+    collapsedActiveNodeId,
+    edgeFlowMeta,
+    activeStepMatchedEdgeId,
   };
 }

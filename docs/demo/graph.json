@@ -5223,17 +5223,17 @@
       "parent": "see4spec.viewer",
       "children": [
         "see4spec.viewer.canvas.edgerouteinput",
+        "see4spec.viewer.canvas.flowgroupframe",
+        "see4spec.viewer.canvas.flowmaplayout",
         "see4spec.viewer.canvas.rendercallbacks",
         "see4spec.viewer.canvas.transform",
+        "see4spec.viewer.canvas.viewportinsets",
+        "see4spec.viewer.canvas.rect",
         "see4spec.viewer.canvas.viewportcontroller",
         "see4spec.viewer.canvas.routescopeedges",
         "see4spec.viewer.canvas.computefilteredlayout",
-        "see4spec.viewer.canvas.wraptext",
-        "see4spec.viewer.canvas.formatedgepilltext",
-        "see4spec.viewer.canvas.healthstatusclass",
-        "see4spec.viewer.canvas.healthlabel",
-        "see4spec.viewer.canvas.shapeiconpath",
-        "see4spec.viewer.canvas.renderscopecanvas"
+        "see4spec.viewer.canvas.isflowmaplayout",
+        "see4spec.viewer.canvas.computeflowmaplayout"
       ],
       "kind": "component",
       "shape": "box",
@@ -5287,6 +5287,34 @@
       },
       "autoExtracted": true
     },
+    "see4spec.viewer.canvas.computeflowmaplayout": {
+      "id": "see4spec.viewer.canvas.computeflowmaplayout",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "computeFlowMapLayout",
+      "summary": "fn in viewer/src/canvas/flow_layout.ts:108",
+      "tech": [
+        "TypeScript",
+        "fn"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/flow_layout.ts:108"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
     "see4spec.viewer.canvas.edgerouteinput": {
       "id": "see4spec.viewer.canvas.edgerouteinput",
       "parent": "see4spec.viewer.canvas",
@@ -5315,21 +5343,21 @@
       },
       "autoExtracted": true
     },
-    "see4spec.viewer.canvas.formatedgepilltext": {
-      "id": "see4spec.viewer.canvas.formatedgepilltext",
+    "see4spec.viewer.canvas.flowgroupframe": {
+      "id": "see4spec.viewer.canvas.flowgroupframe",
       "parent": "see4spec.viewer.canvas",
       "children": [],
       "kind": "code",
       "shape": "hex",
-      "name": "formatEdgePillText",
-      "summary": "fn in viewer/src/canvas/renderer.ts:70",
+      "name": "FlowGroupFrame",
+      "summary": "interface in viewer/src/canvas/flow_layout.ts:19",
       "tech": [
         "TypeScript",
-        "fn"
+        "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:70"
+        "viewer/src/canvas/flow_layout.ts:19"
       ],
       "docIds": [],
       "specIds": [],
@@ -5343,21 +5371,21 @@
       },
       "autoExtracted": true
     },
-    "see4spec.viewer.canvas.healthlabel": {
-      "id": "see4spec.viewer.canvas.healthlabel",
+    "see4spec.viewer.canvas.flowmaplayout": {
+      "id": "see4spec.viewer.canvas.flowmaplayout",
       "parent": "see4spec.viewer.canvas",
       "children": [],
       "kind": "code",
       "shape": "hex",
-      "name": "healthLabel",
-      "summary": "fn in viewer/src/canvas/renderer.ts:94",
+      "name": "FlowMapLayout",
+      "summary": "interface in viewer/src/canvas/flow_layout.ts:29",
       "tech": [
         "TypeScript",
-        "fn"
+        "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:94"
+        "viewer/src/canvas/flow_layout.ts:29"
       ],
       "docIds": [],
       "specIds": [],
@@ -5371,21 +5399,49 @@
       },
       "autoExtracted": true
     },
-    "see4spec.viewer.canvas.healthstatusclass": {
-      "id": "see4spec.viewer.canvas.healthstatusclass",
+    "see4spec.viewer.canvas.isflowmaplayout": {
+      "id": "see4spec.viewer.canvas.isflowmaplayout",
       "parent": "see4spec.viewer.canvas",
       "children": [],
       "kind": "code",
       "shape": "hex",
-      "name": "healthStatusClass",
-      "summary": "fn in viewer/src/canvas/renderer.ts:86",
+      "name": "isFlowMapLayout",
+      "summary": "fn in viewer/src/canvas/flow_layout.ts:34",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:86"
+        "viewer/src/canvas/flow_layout.ts:34"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.canvas.rect": {
+      "id": "see4spec.viewer.canvas.rect",
+      "parent": "see4spec.viewer.canvas",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "Rect",
+      "summary": "interface in viewer/src/canvas/viewport.ts:14",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/canvas/viewport.ts:14"
       ],
       "docIds": [],
       "specIds": [],
@@ -5406,42 +5462,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "RenderCallbacks",
-      "summary": "interface in viewer/src/canvas/renderer.ts:121",
+      "summary": "interface in viewer/src/canvas/renderer.ts:127",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:121"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.canvas.renderscopecanvas": {
-      "id": "see4spec.viewer.canvas.renderscopecanvas",
-      "parent": "see4spec.viewer.canvas",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "renderScopeCanvas",
-      "summary": "fn in viewer/src/canvas/renderer.ts:131",
-      "tech": [
-        "TypeScript",
-        "fn"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/canvas/renderer.ts:131"
+        "viewer/src/canvas/renderer.ts:127"
       ],
       "docIds": [],
       "specIds": [],
@@ -5470,34 +5498,6 @@
       "tags": [],
       "source": [
         "viewer/src/canvas/filter_layout.ts:528"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.canvas.shapeiconpath": {
-      "id": "see4spec.viewer.canvas.shapeiconpath",
-      "parent": "see4spec.viewer.canvas",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "shapeIconPath",
-      "summary": "fn in viewer/src/canvas/renderer.ts:102",
-      "tech": [
-        "TypeScript",
-        "fn"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/canvas/renderer.ts:102"
       ],
       "docIds": [],
       "specIds": [],
@@ -5546,14 +5546,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "ViewportController",
-      "summary": "class in viewer/src/canvas/viewport.ts:12",
+      "summary": "class in viewer/src/canvas/viewport.ts:26",
       "tech": [
         "TypeScript",
         "class"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/viewport.ts:12"
+        "viewer/src/canvas/viewport.ts:26"
       ],
       "docIds": [],
       "specIds": [],
@@ -5567,21 +5567,21 @@
       },
       "autoExtracted": true
     },
-    "see4spec.viewer.canvas.wraptext": {
-      "id": "see4spec.viewer.canvas.wraptext",
+    "see4spec.viewer.canvas.viewportinsets": {
+      "id": "see4spec.viewer.canvas.viewportinsets",
       "parent": "see4spec.viewer.canvas",
       "children": [],
       "kind": "code",
       "shape": "hex",
-      "name": "wrapText",
-      "summary": "fn in viewer/src/canvas/renderer.ts:29",
+      "name": "ViewportInsets",
+      "summary": "interface in viewer/src/canvas/viewport.ts:7",
       "tech": [
         "TypeScript",
-        "fn"
+        "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/canvas/renderer.ts:29"
+        "viewer/src/canvas/viewport.ts:7"
       ],
       "docIds": [],
       "specIds": [],
@@ -5628,14 +5628,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "ArchViewerElement",
-      "summary": "class in viewer/src/index.ts:39",
+      "summary": "class in viewer/src/index.ts:46",
       "tech": [
         "TypeScript",
         "class"
       ],
       "tags": [],
       "source": [
-        "viewer/src/index.ts:39"
+        "viewer/src/index.ts:46"
       ],
       "docIds": [],
       "specIds": [],
@@ -5659,12 +5659,12 @@
         "see4spec.viewer.store.edgelabelmode",
         "see4spec.viewer.store.selection",
         "see4spec.viewer.store.filterstate",
+        "see4spec.viewer.store.flowviewmode",
+        "see4spec.viewer.store.flowspeed",
         "see4spec.viewer.store.flowplaybackstate",
         "see4spec.viewer.store.viewerstate",
         "see4spec.viewer.store.breadcrumbitem",
-        "see4spec.viewer.store.visiblesubgraph",
-        "see4spec.viewer.store.searchhit",
-        "see4spec.viewer.store.storelistener"
+        "see4spec.viewer.store.visiblesubgraph"
       ],
       "kind": "component",
       "shape": "box",
@@ -5696,14 +5696,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "BreadcrumbItem",
-      "summary": "interface in viewer/src/state/store.ts:67",
+      "summary": "interface in viewer/src/state/store.ts:75",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:67"
+        "viewer/src/state/store.ts:75"
       ],
       "docIds": [],
       "specIds": [],
@@ -5724,6 +5724,230 @@
       "kind": "code",
       "shape": "hex",
       "name": "EdgeLabelMode",
+      "summary": "type in viewer/src/state/store.ts:29",
+      "tech": [
+        "TypeScript",
+        "type"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:29"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.filterstate": {
+      "id": "see4spec.viewer.store.filterstate",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "FilterState",
+      "summary": "interface in viewer/src/state/store.ts:37",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:37"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.flowplaybackstate": {
+      "id": "see4spec.viewer.store.flowplaybackstate",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "FlowPlaybackState",
+      "summary": "interface in viewer/src/state/store.ts:49",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:49"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.flowspeed": {
+      "id": "see4spec.viewer.store.flowspeed",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "FlowSpeed",
+      "summary": "type in viewer/src/state/store.ts:47",
+      "tech": [
+        "TypeScript",
+        "type"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:47"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.flowviewmode": {
+      "id": "see4spec.viewer.store.flowviewmode",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "FlowViewMode",
+      "summary": "type in viewer/src/state/store.ts:46",
+      "tech": [
+        "TypeScript",
+        "type"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:46"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.layoutoverridespayload": {
+      "id": "see4spec.viewer.store.layoutoverridespayload",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "LayoutOverridesPayload",
+      "summary": "interface in viewer/src/state/store.ts:23",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:23"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.nodepositionoverride": {
+      "id": "see4spec.viewer.store.nodepositionoverride",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "NodePositionOverride",
+      "summary": "interface in viewer/src/state/store.ts:18",
+      "tech": [
+        "TypeScript",
+        "interface"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:18"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.selection": {
+      "id": "see4spec.viewer.store.selection",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "Selection",
+      "summary": "type in viewer/src/state/store.ts:31",
+      "tech": [
+        "TypeScript",
+        "type"
+      ],
+      "tags": [],
+      "source": [
+        "viewer/src/state/store.ts:31"
+      ],
+      "docIds": [],
+      "specIds": [],
+      "health": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "linked": 0,
+        "untraced": 0
+      },
+      "autoExtracted": true
+    },
+    "see4spec.viewer.store.verifyfilter": {
+      "id": "see4spec.viewer.store.verifyfilter",
+      "parent": "see4spec.viewer.store",
+      "children": [],
+      "kind": "code",
+      "shape": "hex",
+      "name": "VerifyFilter",
       "summary": "type in viewer/src/state/store.ts:28",
       "tech": [
         "TypeScript",
@@ -5745,230 +5969,6 @@
       },
       "autoExtracted": true
     },
-    "see4spec.viewer.store.filterstate": {
-      "id": "see4spec.viewer.store.filterstate",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "FilterState",
-      "summary": "interface in viewer/src/state/store.ts:36",
-      "tech": [
-        "TypeScript",
-        "interface"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:36"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.store.flowplaybackstate": {
-      "id": "see4spec.viewer.store.flowplaybackstate",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "FlowPlaybackState",
-      "summary": "interface in viewer/src/state/store.ts:45",
-      "tech": [
-        "TypeScript",
-        "interface"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:45"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.store.layoutoverridespayload": {
-      "id": "see4spec.viewer.store.layoutoverridespayload",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "LayoutOverridesPayload",
-      "summary": "interface in viewer/src/state/store.ts:22",
-      "tech": [
-        "TypeScript",
-        "interface"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:22"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.store.nodepositionoverride": {
-      "id": "see4spec.viewer.store.nodepositionoverride",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "NodePositionOverride",
-      "summary": "interface in viewer/src/state/store.ts:17",
-      "tech": [
-        "TypeScript",
-        "interface"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:17"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.store.searchhit": {
-      "id": "see4spec.viewer.store.searchhit",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "SearchHit",
-      "summary": "interface in viewer/src/state/store.ts:80",
-      "tech": [
-        "TypeScript",
-        "interface"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:80"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.store.selection": {
-      "id": "see4spec.viewer.store.selection",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "Selection",
-      "summary": "type in viewer/src/state/store.ts:30",
-      "tech": [
-        "TypeScript",
-        "type"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:30"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.store.storelistener": {
-      "id": "see4spec.viewer.store.storelistener",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "StoreListener",
-      "summary": "type in viewer/src/state/store.ts:89",
-      "tech": [
-        "TypeScript",
-        "type"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:89"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
-    "see4spec.viewer.store.verifyfilter": {
-      "id": "see4spec.viewer.store.verifyfilter",
-      "parent": "see4spec.viewer.store",
-      "children": [],
-      "kind": "code",
-      "shape": "hex",
-      "name": "VerifyFilter",
-      "summary": "type in viewer/src/state/store.ts:27",
-      "tech": [
-        "TypeScript",
-        "type"
-      ],
-      "tags": [],
-      "source": [
-        "viewer/src/state/store.ts:27"
-      ],
-      "docIds": [],
-      "specIds": [],
-      "health": {
-        "total": 0,
-        "passed": 0,
-        "failed": 0,
-        "skipped": 0,
-        "linked": 0,
-        "untraced": 0
-      },
-      "autoExtracted": true
-    },
     "see4spec.viewer.store.viewerstate": {
       "id": "see4spec.viewer.store.viewerstate",
       "parent": "see4spec.viewer.store",
@@ -5976,14 +5976,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "ViewerState",
-      "summary": "interface in viewer/src/state/store.ts:51",
+      "summary": "interface in viewer/src/state/store.ts:59",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:51"
+        "viewer/src/state/store.ts:59"
       ],
       "docIds": [],
       "specIds": [],
@@ -6004,14 +6004,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "VisibleSubgraph",
-      "summary": "interface in viewer/src/state/store.ts:72",
+      "summary": "interface in viewer/src/state/store.ts:80",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/state/store.ts:72"
+        "viewer/src/state/store.ts:80"
       ],
       "docIds": [],
       "specIds": [],
@@ -6125,14 +6125,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "createFlowPlayer",
-      "summary": "fn in viewer/src/ui/flow_player.ts:12",
+      "summary": "fn in viewer/src/ui/flow_player.ts:43",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/ui/flow_player.ts:12"
+        "viewer/src/ui/flow_player.ts:43"
       ],
       "docIds": [],
       "specIds": [],
@@ -6153,14 +6153,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "createInspector",
-      "summary": "fn in viewer/src/ui/inspector.ts:30",
+      "summary": "fn in viewer/src/ui/inspector.ts:36",
       "tech": [
         "TypeScript",
         "fn"
       ],
       "tags": [],
       "source": [
-        "viewer/src/ui/inspector.ts:30"
+        "viewer/src/ui/inspector.ts:36"
       ],
       "docIds": [],
       "specIds": [],
@@ -6237,14 +6237,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "FlowPlayerCallbacks",
-      "summary": "interface in viewer/src/ui/flow_player.ts:4",
+      "summary": "interface in viewer/src/ui/flow_player.ts:10",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/ui/flow_player.ts:4"
+        "viewer/src/ui/flow_player.ts:10"
       ],
       "docIds": [],
       "specIds": [],
@@ -6265,14 +6265,14 @@
       "kind": "code",
       "shape": "hex",
       "name": "InspectorCallbacks",
-      "summary": "interface in viewer/src/ui/inspector.ts:12",
+      "summary": "interface in viewer/src/ui/inspector.ts:17",
       "tech": [
         "TypeScript",
         "interface"
       ],
       "tags": [],
       "source": [
-        "viewer/src/ui/inspector.ts:12"
+        "viewer/src/ui/inspector.ts:17"
       ],
       "docIds": [],
       "specIds": [],
@@ -8468,7 +8468,7 @@
       "traces": [
         {
           "file": "viewer/src/state/store.test.ts",
-          "line": 239,
+          "line": 243,
           "symbol": "applies layout draft overrides cleanly and serializes .arch-layout.json payloads",
           "language": "typescript"
         }
@@ -8490,7 +8490,7 @@
       "traces": [
         {
           "file": "viewer/src/state/store.test.ts",
-          "line": 187,
+          "line": 191,
           "symbol": "filters nodes by tag/verification and slices 1-hop blast radius",
           "language": "typescript"
         }
@@ -8534,7 +8534,7 @@
       "traces": [
         {
           "file": "viewer/src/state/store.test.ts",
-          "line": 169,
+          "line": 173,
           "symbol": "computes C4 breadcrumb hierarchy and resolves spec target scopes",
           "language": "typescript"
         }
@@ -8609,7 +8609,7 @@
       "docIds": [],
       "sourceRef": {
         "path": "viewer/src/canvas/viewport.ts",
-        "line": 7
+        "line": 21
       },
       "traces": [
         {
@@ -12543,7 +12543,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.healthstatusclass",
+          "nodeId": "see4spec.viewer.canvas.flowmaplayout",
           "role": "internal",
           "x": 84.0,
           "y": 274.0,
@@ -12551,7 +12551,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.shapeiconpath",
+          "nodeId": "see4spec.viewer.canvas.routescopeedges",
           "role": "internal",
           "x": 84.0,
           "y": 446.0,
@@ -12559,7 +12559,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.edgerouteinput",
+          "nodeId": "see4spec.viewer.canvas.computeflowmaplayout",
           "role": "internal",
           "x": 364.0,
           "y": 102.0,
@@ -12567,7 +12567,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.rendercallbacks",
+          "nodeId": "see4spec.viewer.canvas.isflowmaplayout",
           "role": "internal",
           "x": 364.0,
           "y": 274.0,
@@ -12583,7 +12583,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.formatedgepilltext",
+          "nodeId": "see4spec.viewer.canvas.edgerouteinput",
           "role": "internal",
           "x": 644.0,
           "y": 102.0,
@@ -12591,7 +12591,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.renderscopecanvas",
+          "nodeId": "see4spec.viewer.canvas.rect",
           "role": "internal",
           "x": 644.0,
           "y": 274.0,
@@ -12607,7 +12607,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.healthlabel",
+          "nodeId": "see4spec.viewer.canvas.flowgroupframe",
           "role": "internal",
           "x": 924.0,
           "y": 102.0,
@@ -12615,7 +12615,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.routescopeedges",
+          "nodeId": "see4spec.viewer.canvas.rendercallbacks",
           "role": "internal",
           "x": 924.0,
           "y": 274.0,
@@ -12623,7 +12623,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.canvas.wraptext",
+          "nodeId": "see4spec.viewer.canvas.viewportinsets",
           "role": "internal",
           "x": 924.0,
           "y": 446.0,
@@ -12679,7 +12679,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.layoutoverridespayload",
+          "nodeId": "see4spec.viewer.store.flowspeed",
           "role": "internal",
           "x": 84.0,
           "y": 274.0,
@@ -12687,7 +12687,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.storelistener",
+          "nodeId": "see4spec.viewer.store.selection",
           "role": "internal",
           "x": 84.0,
           "y": 446.0,
@@ -12703,7 +12703,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.nodepositionoverride",
+          "nodeId": "see4spec.viewer.store.flowviewmode",
           "role": "internal",
           "x": 364.0,
           "y": 274.0,
@@ -12727,7 +12727,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.searchhit",
+          "nodeId": "see4spec.viewer.store.layoutoverridespayload",
           "role": "internal",
           "x": 644.0,
           "y": 274.0,
@@ -12751,7 +12751,7 @@
           "height": 140.0
         },
         {
-          "nodeId": "see4spec.viewer.store.selection",
+          "nodeId": "see4spec.viewer.store.nodepositionoverride",
           "role": "internal",
           "x": 924.0,
           "y": 274.0,

@@ -7,13 +7,19 @@ import type {
   GraphNode,
   GraphSpec,
 } from "../model/types.ts";
-import type { ViewerState } from "../state/store.ts";
+import {
+  getNodeDisplayName,
+  getScopeDisplayName,
+  resolveStepScope,
+  type ViewerState,
+} from "../state/store.ts";
 
 export interface InspectorCallbacks {
   onClose: () => void;
   onSetTab: (tab: "overview" | "specs" | "docs") => void;
   onDrillNode: (nodeId: string) => void;
   onFocusNode: (nodeId: string, hops: 1 | 2) => void;
+  onSelectFlowStep?: (stepIndex: number) => void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -282,19 +288,59 @@ export function createInspector(cb: InspectorCallbacks) {
     if (flow.summary) {
       body.appendChild(el("p", undefined, flow.summary));
     }
+    const isPlayingThisFlow = state.flow.activeFlowId === flow.id;
+    let activeRowEl: HTMLElement | null = null;
+
     flow.steps.forEach((s, i) => {
-      const row = el("div", "scenario-block");
-      row.appendChild(
-        document.createTextNode(
-          `${i + 1}. ${s.from} → ${s.to}: ${s.label}${s.note ? ` — ${s.note}` : ""}`,
+      const stepStateClass = isPlayingThisFlow
+        ? i === state.flow.stepIndex
+          ? "active"
+          : i < state.flow.stepIndex
+            ? "done"
+            : ""
+        : "";
+      const row = el("button", `flow-storyboard-step ${stepStateClass}`.trim());
+      row.type = "button";
+      row.addEventListener("click", () => cb.onSelectFlowStep?.(i));
+
+      const topLine = el("div", "flow-storyboard-head");
+      topLine.appendChild(el("span", "flow-step-num", `${i + 1}`));
+      topLine.appendChild(
+        el(
+          "span",
+          "flow-storyboard-route",
+          `${getNodeDisplayName(graph, s.from)} → ${getNodeDisplayName(graph, s.to)}`,
         ),
       );
       if (s.async) {
-        row.appendChild(document.createTextNode(" "));
-        row.appendChild(el("span", "pill", "async"));
+        topLine.appendChild(el("span", "pill", "async"));
+      }
+      row.appendChild(topLine);
+
+      row.appendChild(el("div", "flow-storyboard-label", s.label));
+      if (s.note) {
+        row.appendChild(el("div", "flow-storyboard-note", s.note));
+      }
+
+      const stepScope = resolveStepScope(graph, s);
+      const scopeTag = el(
+        "div",
+        "flow-storyboard-scope",
+        `in ${getScopeDisplayName(graph, stepScope)}`,
+      );
+      row.appendChild(scopeTag);
+
+      if (isPlayingThisFlow && i === state.flow.stepIndex) {
+        activeRowEl = row;
       }
       body.appendChild(row);
     });
+
+    if (activeRowEl && typeof (activeRowEl as HTMLElement).scrollIntoView === "function") {
+      queueMicrotask(() => {
+        (activeRowEl as HTMLElement).scrollIntoView({ block: "nearest" });
+      });
+    }
   }
 
   function renderSpecsList(

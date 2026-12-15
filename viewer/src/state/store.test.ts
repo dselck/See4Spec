@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { CompiledGraph } from "../model/types.ts";
 import { routeScopeEdges } from "../canvas/filter_layout.ts";
 import {
+  analyzeScopeFlow,
   applyLayoutDraftToScope,
   buildLayoutOverridesPayload,
   computeVisibleSubgraph,
@@ -10,6 +11,9 @@ import {
   createInitialState,
   findSpecTargetScope,
   getBreadcrumbs,
+  getNodeHierarchyPath,
+  isAncestorOrSelf,
+  resolveStepScope,
   searchGraph,
   Store,
 } from "./store.ts";
@@ -388,5 +392,277 @@ describe("viewer store navigation and filtering", () => {
     assert.equal(store.getState().edgeLabelMode, "auto");
     store.setState({ edgeLabelMode: "hover" });
     assert.equal(store.getState().edgeLabelMode, "hover");
+  });
+
+  it("resolves per-step flow scopes, ancestor participation, and collapsed internal step hints", () => {
+    const emptyHealth = {
+      total: 0,
+      passed: 0,
+      failed: 0,
+      skipped: 0,
+      linked: 0,
+      untraced: 0,
+    };
+    const graph: CompiledGraph = {
+      v: 1,
+      meta: { id: "g", name: "Platform", generatedAt: "", theme: { default: "dark" } },
+      nodes: {
+        user: {
+          id: "user",
+          parent: null,
+          children: [],
+          kind: "actor",
+          shape: "person",
+          name: "Architect",
+          tech: [],
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+        plat: {
+          id: "plat",
+          parent: null,
+          children: ["plat.cli", "plat.core"],
+          kind: "system",
+          shape: "box",
+          name: "See4Spec",
+          tech: [],
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+        "plat.cli": {
+          id: "plat.cli",
+          parent: "plat",
+          children: ["plat.cli.srv"],
+          kind: "container",
+          shape: "cli",
+          name: "CLI",
+          tech: [],
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+        "plat.cli.srv": {
+          id: "plat.cli.srv",
+          parent: "plat.cli",
+          children: [],
+          kind: "component",
+          shape: "box",
+          name: "Dev Server",
+          tech: [],
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+        "plat.core": {
+          id: "plat.core",
+          parent: "plat",
+          children: ["plat.core.diff"],
+          kind: "container",
+          shape: "box",
+          name: "Core",
+          tech: [],
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+        "plat.core.diff": {
+          id: "plat.core.diff",
+          parent: "plat.core",
+          children: [],
+          kind: "component",
+          shape: "box",
+          name: "Diff Engine",
+          tech: [],
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+      },
+      edges: {
+        e1: {
+          id: "e1",
+          from: "user",
+          to: "plat.cli",
+          label: "Run CLI",
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+        e2: {
+          id: "e2",
+          from: "plat.cli",
+          to: "plat.core",
+          label: "Validate",
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+        e3: {
+          id: "e3",
+          from: "user",
+          to: "plat.cli.srv",
+          label: "Drag layout",
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+        e4: {
+          id: "e4",
+          from: "plat.cli",
+          to: "plat.core.diff",
+          label: "Compute diff",
+          tags: [],
+          docIds: [],
+          specIds: [],
+          health: emptyHealth,
+        },
+      },
+      specs: {},
+      flows: {
+        f1: {
+          id: "f1",
+          name: "Multi-level flow",
+          tags: [],
+          steps: [
+            { index: 0, from: "user", to: "plat.cli", edgeId: "e1", label: "Invoke" },
+            { index: 1, from: "plat.cli", to: "plat.core", edgeId: "e2", label: "Parse" },
+            { index: 2, from: "user", to: "plat.cli.srv", edgeId: "e3", label: "Save pins" },
+            { index: 3, from: "plat.cli", to: "plat.core.diff", edgeId: "e4", label: "Diff" },
+          ],
+          specIds: [],
+          health: emptyHealth,
+        },
+      },
+      docs: {},
+      scopes: {
+        root: {
+          scopeId: "root",
+          bounds: { width: 800, height: 400 },
+          nodes: [
+            { nodeId: "user", role: "internal", x: 0, y: 0, width: 240, height: 96 },
+            { nodeId: "plat", role: "internal", x: 300, y: 0, width: 240, height: 96 },
+          ],
+          edges: [
+            {
+              id: "root:e0",
+              from: "user",
+              to: "plat",
+              underlyingEdgeIds: ["e1", "e3"],
+              label: "Run CLI (+1)",
+              points: [],
+              labelPos: { x: 0, y: 0 },
+            },
+          ],
+        },
+        plat: {
+          scopeId: "plat",
+          bounds: { width: 800, height: 400 },
+          nodes: [
+            { nodeId: "user", role: "ghost_in", x: 0, y: 0, width: 200, height: 80 },
+            { nodeId: "plat.cli", role: "internal", x: 260, y: 0, width: 240, height: 96 },
+            { nodeId: "plat.core", role: "internal", x: 560, y: 0, width: 240, height: 96 },
+          ],
+          edges: [
+            {
+              id: "plat:e0",
+              from: "user",
+              to: "plat.cli",
+              underlyingEdgeIds: ["e1", "e3"],
+              label: "Run CLI (+1)",
+              points: [],
+              labelPos: { x: 0, y: 0 },
+            },
+            {
+              id: "plat:e1",
+              from: "plat.cli",
+              to: "plat.core",
+              underlyingEdgeIds: ["e2", "e4"],
+              label: "Validate (+1)",
+              points: [],
+              labelPos: { x: 0, y: 0 },
+            },
+          ],
+        },
+        "plat.cli": {
+          scopeId: "plat.cli",
+          bounds: { width: 600, height: 300 },
+          nodes: [
+            { nodeId: "user", role: "ghost_in", x: 0, y: 0, width: 200, height: 80 },
+            { nodeId: "plat.cli.srv", role: "internal", x: 260, y: 0, width: 240, height: 96 },
+          ],
+          edges: [
+            {
+              id: "cli:e0",
+              from: "user",
+              to: "plat.cli.srv",
+              underlyingEdgeIds: ["e3"],
+              label: "Drag layout",
+              points: [],
+              labelPos: { x: 0, y: 0 },
+            },
+          ],
+        },
+        "plat.core": {
+          scopeId: "plat.core",
+          bounds: { width: 600, height: 300 },
+          nodes: [
+            { nodeId: "plat.cli", role: "ghost_in", x: 0, y: 0, width: 200, height: 80 },
+            { nodeId: "plat.core.diff", role: "internal", x: 260, y: 0, width: 240, height: 96 },
+          ],
+          edges: [
+            {
+              id: "core:e0",
+              from: "plat.cli",
+              to: "plat.core.diff",
+              underlyingEdgeIds: ["e4"],
+              label: "Compute diff",
+              points: [],
+              labelPos: { x: 0, y: 0 },
+            },
+          ],
+        },
+      },
+      facets: { tags: [], kinds: [], tech: [] },
+    };
+
+    assert.equal(isAncestorOrSelf(graph, "plat", "plat.cli.srv"), true);
+    assert.equal(isAncestorOrSelf(graph, "plat.core", "plat.cli.srv"), false);
+    assert.deepEqual(getNodeHierarchyPath(graph, "plat.cli.srv"), ["See4Spec", "CLI"]);
+    assert.deepEqual(getNodeHierarchyPath(graph, "user"), []);
+
+    const flow = graph.flows.f1;
+    // Step 0 (user -> plat.cli) resolves into "plat" rather than staying at "root"
+    assert.equal(resolveStepScope(graph, flow.steps[0], "root"), "plat");
+    // Step 1 (plat.cli -> plat.core) keeps "plat" via hysteresis
+    assert.equal(resolveStepScope(graph, flow.steps[1], "plat"), "plat");
+    // Step 2 (user -> plat.cli.srv) dives into "plat.cli"
+    assert.equal(resolveStepScope(graph, flow.steps[2], "plat"), "plat.cli");
+    // Step 3 (plat.cli -> plat.core.diff) switches to "plat.core"
+    assert.equal(resolveStepScope(graph, flow.steps[3], "plat.cli"), "plat.core");
+
+    // At root during step 1 (plat.cli -> plat.core), "plat" is a collapsed participant & collapsedActiveNodeId
+    const rootAnalysis = analyzeScopeFlow(graph, graph.scopes.root, flow, 1);
+    assert.equal(rootAnalysis.participantNodeIds.has("plat"), true);
+    assert.equal(rootAnalysis.collapsedActiveNodeId, "plat");
+    assert.equal(rootAnalysis.edgeFlowMeta.get("root:e0")?.state, "done");
+    assert.deepEqual(rootAnalysis.edgeFlowMeta.get("root:e0")?.stepNumbers, [1, 3]);
+
+    // Inside plat during step 1, plat:e1 is current and exposes activeStepLabel
+    const platAnalysis = analyzeScopeFlow(graph, graph.scopes.plat, flow, 1);
+    assert.equal(platAnalysis.edgeFlowMeta.get("plat:e1")?.state, "current");
+    assert.equal(platAnalysis.edgeFlowMeta.get("plat:e1")?.activeStepNumber, 2);
+    assert.equal(platAnalysis.edgeFlowMeta.get("plat:e1")?.activeStepLabel, "Parse");
+    assert.equal(platAnalysis.collapsedActiveNodeId, null);
   });
 });

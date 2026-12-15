@@ -8,7 +8,13 @@ import type {
   ScopeNodeLayout,
   VerificationRollup,
 } from "../model/types.ts";
-import type { Selection, ViewerState } from "../state/store.ts";
+import {
+  analyzeScopeFlow,
+  isAncestorOrSelf,
+  type Selection,
+  type ViewerState,
+} from "../state/store.ts";
+import { isFlowMapLayout } from "./flow_layout.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const WIRE_PALETTE_SIZE = 6;
@@ -126,6 +132,8 @@ export interface RenderCallbacks {
   onClearSelection: () => void;
   getViewportScale?: () => number;
   onMoveNode?: (nodeId: string, x: number, y: number) => void;
+  onDiveFlowStep?: () => void;
+  onOpenNodeScope?: (nodeId: string) => void;
 }
 
 export function renderScopeCanvas(
@@ -172,20 +180,44 @@ export function renderScopeCanvas(
     stage.appendChild(frameGroup);
   }
 
+  const isFlowMap = isFlowMapLayout(layout);
+  if (isFlowMap && layout.groups.length > 0) {
+    const groupsLayer = svgEl("g", { class: "flow-groups-layer" });
+    for (const grp of layout.groups) {
+      const grpG = svgEl("g", { class: "flow-group-item" });
+      grpG.appendChild(
+        svgEl("rect", {
+          x: grp.x,
+          y: grp.y,
+          width: grp.width,
+          height: grp.height,
+          rx: 14,
+          class: "flow-group-frame",
+        }),
+      );
+      grpG.appendChild(
+        svgEl(
+          "text",
+          {
+            x: grp.x + 14,
+            y: grp.y + 22,
+            class: "flow-group-title",
+          },
+          `${grp.title}  ·  ${grp.subtitle}`,
+        ),
+      );
+      groupsLayer.appendChild(grpG);
+    }
+    stage.appendChild(groupsLayer);
+  }
+
   const activeFlow = state.flow.activeFlowId
     ? graph.flows[state.flow.activeFlowId]
     : undefined;
   const activeStep = activeFlow?.steps[state.flow.stepIndex];
-  const activeFlowEdgeIds = new Set<string>();
-  const currentStepEdgeIds = new Set<string>();
-  if (activeFlow) {
-    for (const s of activeFlow.steps) {
-      if (s.edgeId) activeFlowEdgeIds.add(s.edgeId);
-    }
-    if (activeStep?.edgeId) {
-      currentStepEdgeIds.add(activeStep.edgeId);
-    }
-  }
+  const flowAnalysis = activeFlow
+    ? analyzeScopeFlow(graph, layout, activeFlow, state.flow.stepIndex)
+    : null;
 
   const edgesGroup = svgEl("g", { class: "edges-layer" });
   const nodesGroup = svgEl("g", { class: "nodes-layer" });
@@ -240,16 +272,11 @@ export function renderScopeCanvas(
   layout.edges.forEach((edge, edgeIndex) => {
     const colorIdx = edgeIndex % WIRE_PALETTE_SIZE;
     const selected = isEdgeSelected(state.selection, edge);
-    const isCurrentStep =
-      (activeStep &&
-        ((activeStep.from === edge.from && activeStep.to === edge.to) ||
-          edge.underlyingEdgeIds.some((id) => currentStepEdgeIds.has(id)))) ||
-      false;
-    const isFlowMember =
-      activeFlow !== undefined &&
-      (isCurrentStep ||
-        edge.underlyingEdgeIds.some((id) => activeFlowEdgeIds.has(id)) ||
-        activeFlow.steps.some((s) => s.from === edge.from && s.to === edge.to));
+    const flowMeta = flowAnalysis?.edgeFlowMeta.get(edge.id);
+    const isCurrentStep = flowMeta?.state === "current";
+    const isDoneStep = flowMeta?.state === "done";
+    const isUpcomingStep = flowMeta?.state === "upcoming";
+    const isFlowMember = flowMeta !== undefined;
 
     const edgeDiff = graph.diff
       ? edge.underlyingEdgeIds
@@ -263,6 +290,8 @@ export function renderScopeCanvas(
       selected ? "selected" : "",
       edgeDiff ? `diff-${edgeDiff}` : "",
       isCurrentStep ? "flow-current" : "",
+      isDoneStep ? "flow-done" : "",
+      isUpcomingStep ? "flow-upcoming" : "",
       isFlowMember ? "flow-member" : activeFlow ? "dimmed" : "",
       edge.async ? "async" : "",
     ]
@@ -286,9 +315,13 @@ export function renderScopeCanvas(
 
     const marker = isCurrentStep
       ? "url(#arrow-flow)"
-      : selected
-        ? "url(#arrow-selected)"
-        : `url(#arrow-wire-${colorIdx})`;
+      : isDoneStep
+        ? "url(#arrow-flow-done)"
+        : isUpcomingStep
+          ? "url(#arrow-flow-upcoming)"
+          : selected
+            ? "url(#arrow-selected)"
+            : `url(#arrow-wire-${colorIdx})`;
 
     edgeG.appendChild(
       svgEl("path", {
@@ -309,7 +342,16 @@ export function renderScopeCanvas(
       );
     }
 
-    const tooltip = `${edge.from} → ${edge.to}: ${edge.label}${edge.protocol ? ` (${edge.protocol})` : ""}`;
+    const displayLabel =
+      isCurrentStep && flowMeta?.activeStepLabel
+        ? flowMeta.activeStepLabel
+        : edge.label;
+    const underlyingCount =
+      isCurrentStep && flowMeta?.activeStepLabel
+        ? 1
+        : edge.underlyingEdgeIds.length;
+    const stepPrefix = flowMeta ? `[Step ${flowMeta.stepNumbers.join(", ")}] ` : "";
+    const tooltip = `${stepPrefix}${edge.from} → ${edge.to}: ${displayLabel}${edge.protocol ? ` (${edge.protocol})` : ""}`;
     edgeG.appendChild(svgEl("title", {}, tooltip));
 
     edgeG.addEventListener("click", (ev) => {
@@ -320,7 +362,7 @@ export function renderScopeCanvas(
     edgeG.addEventListener("pointerleave", clearHover);
     edgesGroup.appendChild(edgeG);
 
-    // Wire-mounted label pill with matching colored dot
+    // Wire-mounted label pill with step number badge (in flow mode) or colored dot
     const labelG = svgEl("g", {
       class: `${edgeStateClasses} edge-label-pill`,
       "data-interactive": "true",
@@ -328,44 +370,106 @@ export function renderScopeCanvas(
     });
     labelG.appendChild(svgEl("title", {}, tooltip));
 
-    const trimmed = formatEdgePillText(edge.label, edge.underlyingEdgeIds.length);
-    const pillW = Math.max(58, trimmed.length * 6.3 + 26);
+    const trimmed = formatEdgePillText(displayLabel, underlyingCount);
     const pillH = 22;
-    const px = edge.labelPos.x - pillW / 2;
-    const py = edge.labelPos.y - pillH / 2;
 
-    labelG.appendChild(
-      svgEl("rect", {
-        x: px,
-        y: py,
-        width: pillW,
-        height: pillH,
-        rx: 11,
-        class: "edge-label-bg",
-      }),
-    );
+    if (flowMeta) {
+      const badgeTxt =
+        flowMeta.activeStepNumber !== undefined && flowMeta.stepNumbers.length > 1
+          ? `${flowMeta.activeStepNumber}`
+          : flowMeta.stepNumbers.length > 2
+            ? `${flowMeta.stepNumbers[0]}…`
+            : flowMeta.stepNumbers.join(",");
+      const badgeW = Math.max(16, badgeTxt.length * 6.4 + 8);
+      const pillW = Math.max(58, trimmed.length * 6.3 + badgeW + 20);
+      const px = edge.labelPos.x - pillW / 2;
+      const py = edge.labelPos.y - pillH / 2;
 
-    labelG.appendChild(
-      svgEl("circle", {
-        cx: px + 10,
-        cy: edge.labelPos.y,
-        r: 3.5,
-        class: "edge-label-dot",
-      }),
-    );
+      labelG.appendChild(
+        svgEl("rect", {
+          x: px,
+          y: py,
+          width: pillW,
+          height: pillH,
+          rx: 11,
+          class: "edge-label-bg",
+        }),
+      );
 
-    labelG.appendChild(
-      svgEl(
-        "text",
-        {
-          x: px + 18,
-          y: edge.labelPos.y + 3.5,
-          "text-anchor": "start",
-          class: "edge-label-text",
-        },
-        trimmed,
-      ),
-    );
+      labelG.appendChild(
+        svgEl("rect", {
+          x: px + 3,
+          y: py + 3,
+          width: badgeW,
+          height: 16,
+          rx: 8,
+          class: "edge-step-badge-bg",
+        }),
+      );
+
+      labelG.appendChild(
+        svgEl(
+          "text",
+          {
+            x: px + 3 + badgeW / 2,
+            y: edge.labelPos.y + 3.5,
+            "text-anchor": "middle",
+            class: "edge-step-badge-text",
+          },
+          badgeTxt,
+        ),
+      );
+
+      labelG.appendChild(
+        svgEl(
+          "text",
+          {
+            x: px + 3 + badgeW + 6,
+            y: edge.labelPos.y + 3.5,
+            "text-anchor": "start",
+            class: "edge-label-text",
+          },
+          trimmed,
+        ),
+      );
+    } else {
+      const pillW = Math.max(58, trimmed.length * 6.3 + 26);
+      const px = edge.labelPos.x - pillW / 2;
+      const py = edge.labelPos.y - pillH / 2;
+
+      labelG.appendChild(
+        svgEl("rect", {
+          x: px,
+          y: py,
+          width: pillW,
+          height: pillH,
+          rx: 11,
+          class: "edge-label-bg",
+        }),
+      );
+
+      labelG.appendChild(
+        svgEl("circle", {
+          cx: px + 10,
+          cy: edge.labelPos.y,
+          r: 3.5,
+          class: "edge-label-dot",
+        }),
+      );
+
+      labelG.appendChild(
+        svgEl(
+          "text",
+          {
+            x: px + 18,
+            y: edge.labelPos.y + 3.5,
+            "text-anchor": "start",
+            class: "edge-label-text",
+          },
+          trimmed,
+        ),
+      );
+    }
 
     labelG.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -378,6 +482,143 @@ export function renderScopeCanvas(
     edgeEntryList.push({ edge, pathG: edgeG, labelG });
   });
 
+  // Virtual flow wire fallback when active step connects two visible nodes without a matching topology edge
+  if (
+    activeFlow &&
+    activeStep &&
+    flowAnalysis &&
+    !flowAnalysis.activeStepMatchedEdgeId &&
+    !flowAnalysis.collapsedActiveNodeId
+  ) {
+    const fromSn = layout.nodes.find((n) =>
+      isAncestorOrSelf(graph, n.nodeId, activeStep.from),
+    );
+    const toSn = layout.nodes.find((n) =>
+      isAncestorOrSelf(graph, n.nodeId, activeStep.to),
+    );
+    if (fromSn && toSn && fromSn.nodeId !== toSn.nodeId) {
+      let pts: Point[];
+      let labelPos: Point;
+      if (fromSn.x + fromSn.width <= toSn.x) {
+        const x1 = fromSn.x + fromSn.width;
+        const y1 = fromSn.y + fromSn.height / 2;
+        const x2 = toSn.x;
+        const y2 = toSn.y + toSn.height / 2;
+        const midX = (x1 + x2) / 2;
+        pts = [
+          { x: x1, y: y1 },
+          { x: midX, y: y1 },
+          { x: midX, y: y2 },
+          { x: x2, y: y2 },
+        ];
+        labelPos = { x: midX, y: (y1 + y2) / 2 };
+      } else if (toSn.x + toSn.width <= fromSn.x) {
+        const x1 = fromSn.x;
+        const y1 = fromSn.y + fromSn.height / 2;
+        const x2 = toSn.x + toSn.width;
+        const y2 = toSn.y + toSn.height / 2;
+        const midX = (x1 + x2) / 2;
+        pts = [
+          { x: x1, y: y1 },
+          { x: midX, y: y1 },
+          { x: midX, y: y2 },
+          { x: x2, y: y2 },
+        ];
+        labelPos = { x: midX, y: (y1 + y2) / 2 };
+      } else {
+        const x1 = fromSn.x + fromSn.width;
+        const y1 = fromSn.y + fromSn.height / 2;
+        const x2 = toSn.x + toSn.width;
+        const y2 = toSn.y + toSn.height / 2;
+        const detourX = Math.max(x1, x2) + 42;
+        pts = [
+          { x: x1, y: y1 },
+          { x: detourX, y: y1 },
+          { x: detourX, y: y2 },
+          { x: x2, y: y2 },
+        ];
+        labelPos = { x: detourX, y: (y1 + y2) / 2 };
+      }
+
+      const d = pointsToRoundedOrthogonalPath(pts, 10);
+      const virtG = svgEl("g", {
+        class: `edge-group flow-current flow-member flow-virtual${activeStep.async ? " async" : ""}`,
+      });
+      virtG.appendChild(
+        svgEl("path", {
+          d,
+          class: "edge-path",
+          fill: "none",
+          "marker-end": "url(#arrow-flow)",
+        }),
+      );
+      virtG.appendChild(
+        svgEl("path", {
+          d,
+          class: "edge-flow-pulse",
+          fill: "none",
+        }),
+      );
+      edgesGroup.appendChild(virtG);
+
+      const trimmed = formatEdgePillText(activeStep.label, 1);
+      const badgeTxt = `${state.flow.stepIndex + 1}`;
+      const badgeW = Math.max(16, badgeTxt.length * 6.4 + 8);
+      const pillW = Math.max(58, trimmed.length * 6.3 + badgeW + 20);
+      const pillH = 22;
+      const px = labelPos.x - pillW / 2;
+      const py = labelPos.y - pillH / 2;
+      const virtLabel = svgEl("g", {
+        class: "edge-group flow-current flow-member flow-virtual edge-label-pill",
+      });
+      virtLabel.appendChild(
+        svgEl("rect", {
+          x: px,
+          y: py,
+          width: pillW,
+          height: pillH,
+          rx: 11,
+          class: "edge-label-bg",
+        }),
+      );
+      virtLabel.appendChild(
+        svgEl("rect", {
+          x: px + 3,
+          y: py + 3,
+          width: badgeW,
+          height: 16,
+          rx: 8,
+          class: "edge-step-badge-bg",
+        }),
+      );
+      virtLabel.appendChild(
+        svgEl(
+          "text",
+          {
+            x: px + 3 + badgeW / 2,
+            y: labelPos.y + 3.5,
+            "text-anchor": "middle",
+            class: "edge-step-badge-text",
+          },
+          badgeTxt,
+        ),
+      );
+      virtLabel.appendChild(
+        svgEl(
+          "text",
+          {
+            x: px + 3 + badgeW + 6,
+            y: labelPos.y + 3.5,
+            "text-anchor": "start",
+            class: "edge-label-text",
+          },
+          trimmed,
+        ),
+      );
+      edgeLabelsGroup.appendChild(virtLabel);
+    }
+  }
+
   // Nodes layer
   for (const sn of layout.nodes) {
     const node = graph.nodes[sn.nodeId];
@@ -387,11 +628,16 @@ export function renderScopeCanvas(
       state.selection?.type === "node" && state.selection.id === node.id;
     const isGhost = sn.role !== "internal";
     const isFlowEndpoint =
-      activeStep && (activeStep.from === node.id || activeStep.to === node.id);
-    const isFlowParticipant =
-      activeFlow &&
-      activeFlow.steps.some((s) => s.from === node.id || s.to === node.id);
+      flowAnalysis?.currentEndpointNodeIds.has(node.id) ?? false;
+    const isFlowDone =
+      !isFlowEndpoint && (flowAnalysis?.completedEndpointNodeIds.has(node.id) ?? false);
+    const inActiveFlow = flowAnalysis
+      ? flowAnalysis.participantNodeIds.has(node.id)
+      : true;
+    const isCollapsedActive =
+      flowAnalysis?.collapsedActiveNodeId === node.id;
     const isFocusRoot = state.filters.focusNodeId === node.id;
+    const hierarchyCrumb = isFlowMap ? layout.nodeBreadcrumbs[node.id] : undefined;
 
     const cardG = renderNodeCard(
       graph,
@@ -399,11 +645,18 @@ export function renderScopeCanvas(
       sn,
       isSelected,
       isGhost,
-      Boolean(isFlowEndpoint),
-      activeFlow ? Boolean(isFlowParticipant) : true,
+      isFlowEndpoint,
+      isFlowDone,
+      inActiveFlow,
+      isCollapsedActive,
+      isCollapsedActive ? state.flow.stepIndex + 1 : null,
+      isFlowMap,
+      hierarchyCrumb,
       isFocusRoot,
       state.layoutEditMode,
       cb.onDrillNode,
+      cb.onDiveFlowStep,
+      cb.onOpenNodeScope,
     );
 
     if (state.layoutEditMode) {
@@ -499,7 +752,9 @@ export function renderScopeCanvas(
           window.clearTimeout(clickTimer);
           clickTimer = null;
         }
-        if (node.children.length > 0) {
+        if (isFlowMap && cb.onOpenNodeScope) {
+          cb.onOpenNodeScope(node.id);
+        } else if (node.children.length > 0) {
           cb.onDrillNode(node.id);
         } else if (isGhost) {
           cb.onJumpGhost(node.id);
@@ -542,10 +797,17 @@ function renderNodeCard(
   selected: boolean,
   isGhost: boolean,
   isFlowEndpoint: boolean,
+  isFlowDone: boolean,
   inActiveFlow: boolean,
+  isCollapsedActive: boolean,
+  collapsedStepNum: number | null,
+  isFlowMap: boolean,
+  hierarchyCrumb: string | undefined,
   isFocusRoot: boolean,
   isDraggable: boolean,
   onDrillNode: (nodeId: string) => void,
+  onDiveFlowStep?: () => void,
+  onOpenNodeScope?: (nodeId: string) => void,
 ): SVGGElement {
   const diffInfo = findNodeDiffStatus(graph, node);
   const g = svgEl("g", {
@@ -558,6 +820,8 @@ function renderNodeCard(
       selected ? "selected" : "",
       diffInfo ? `diff-${diffInfo.status}` : "",
       isFlowEndpoint ? "flow-endpoint" : "",
+      isFlowDone ? "flow-done-node" : "",
+      isCollapsedActive ? "flow-collapsed-active" : "",
       !inActiveFlow ? "dimmed" : "",
       isFocusRoot ? "focus-root" : "",
       isDraggable ? "draggable" : "",
@@ -624,7 +888,11 @@ function renderNodeCard(
     svgEl("text", { x: 35, y: 24, class: "card-kind" }, kindLabel),
   );
 
-  // Diff status pill on top right when diff mode is active (shifted left if drill pill exists)
+  const hasRightActionBadge =
+    (isFlowMap && Boolean(onOpenNodeScope)) || (!isFlowMap && node.children.length > 0);
+  const rightBadgeOffset = isFlowMap ? 68 : 60;
+
+  // Diff status pill on top right when diff mode is active (shifted left if action pill exists)
   if (diffInfo) {
     const labelTxt =
       diffInfo.status === "added"
@@ -635,8 +903,9 @@ function renderNodeCard(
             ? "~ MODIFIED"
             : "~ CHANGES";
     const dw = labelTxt.length * 5.8 + 14;
-    const dx =
-      node.children.length > 0 ? sn.width - dw - 60 : sn.width - dw - 10;
+    const dx = hasRightActionBadge
+      ? sn.width - dw - rightBadgeOffset
+      : sn.width - dw - 10;
     g.appendChild(
       svgEl("rect", {
         x: dx,
@@ -661,8 +930,45 @@ function renderNodeCard(
     );
   }
 
-  // Single-clickable drill badge
-  if (node.children.length > 0) {
+  // Top-right action pill: "↗ Scope" in Flow Map mode, or "↘ N" drill pill in scope mode
+  if (isFlowMap && onOpenNodeScope) {
+    const badgeW = 54;
+    const bx = sn.width - badgeW - 10;
+    const scopeG = svgEl("g", {
+      class: "drill-trigger",
+      "data-interactive": "true",
+    });
+    scopeG.appendChild(
+      svgEl("title", {}, `Open ${node.name} in its C4 scope`),
+    );
+    scopeG.appendChild(
+      svgEl("rect", {
+        x: bx,
+        y: 10,
+        width: badgeW,
+        height: 20,
+        rx: 10,
+        class: "drill-pill",
+      }),
+    );
+    scopeG.appendChild(
+      svgEl(
+        "text",
+        {
+          x: bx + badgeW / 2,
+          y: 23.5,
+          "text-anchor": "middle",
+          class: "drill-pill-text",
+        },
+        "↗ Scope",
+      ),
+    );
+    scopeG.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      onOpenNodeScope(node.id);
+    });
+    g.appendChild(scopeG);
+  } else if (!isFlowMap && node.children.length > 0) {
     const badgeW = 44;
     const bx = sn.width - badgeW - 10;
     const drillG = svgEl("g", {
@@ -701,8 +1007,19 @@ function renderNodeCard(
     g.appendChild(drillG);
   }
 
-  const titleLines = wrapText(node.name, isGhost ? 22 : 24, 2);
   let yCursor = 46;
+  if (isFlowMap && hierarchyCrumb) {
+    const trimCrumb =
+      hierarchyCrumb.length > 34
+        ? "…" + hierarchyCrumb.slice(hierarchyCrumb.length - 33).trimStart()
+        : hierarchyCrumb;
+    g.appendChild(
+      svgEl("text", { x: 14, y: 38, class: "card-hierarchy-crumb" }, trimCrumb),
+    );
+    yCursor += 14;
+  }
+
+  const titleLines = wrapText(node.name, isGhost ? 22 : 24, 2);
   for (const line of titleLines) {
     g.appendChild(
       svgEl("text", { x: 14, y: yCursor, class: "card-title" }, line),
@@ -723,7 +1040,44 @@ function renderNodeCard(
 
   if (!isGhost) {
     const footerY = sn.height - 26;
-    if (node.tech.length > 0) {
+    if (isCollapsedActive && collapsedStepNum !== null) {
+      const insideTxt = `Step ${collapsedStepNum} inside ↘`;
+      const iw = Math.max(88, insideTxt.length * 6.1 + 16);
+      const insideG = svgEl("g", {
+        class: "flow-inside-trigger",
+        "data-interactive": "true",
+      });
+      insideG.appendChild(
+        svgEl("title", {}, "Zoom into this scope to view active flow step"),
+      );
+      insideG.appendChild(
+        svgEl("rect", {
+          x: 12,
+          y: footerY,
+          width: iw,
+          height: 18,
+          rx: 9,
+          class: "flow-inside-pill",
+        }),
+      );
+      insideG.appendChild(
+        svgEl(
+          "text",
+          {
+            x: 12 + iw / 2,
+            y: footerY + 12,
+            "text-anchor": "middle",
+            class: "flow-inside-pill-text",
+          },
+          insideTxt,
+        ),
+      );
+      insideG.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        onDiveFlowStep?.();
+      });
+      g.appendChild(insideG);
+    } else if (node.tech.length > 0) {
       const techStr = node.tech.slice(0, 2).join(" · ");
       const trimTech = techStr.length > 18 ? techStr.slice(0, 17) + "…" : techStr;
       g.appendChild(

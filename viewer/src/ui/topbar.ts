@@ -97,7 +97,9 @@ export function createTopbar(cb: TopbarCallbacks) {
   el.append(left, actions);
 
   function update(graph: CompiledGraph, state: ViewerState): void {
-    backBtn.classList.toggle("hidden", state.scopeId === "root");
+    const inFlowMap =
+      state.flow.activeFlowId !== null && state.flow.mode === "map";
+    backBtn.classList.toggle("hidden", state.scopeId === "root" && !inFlowMap);
 
     const crumbs = getBreadcrumbs(graph, state.scopeId);
     breadcrumbs.replaceChildren();
@@ -110,17 +112,31 @@ export function createTopbar(cb: TopbarCallbacks) {
       }
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `crumb-btn ${idx === crumbs.length - 1 ? "active" : ""}`;
+      const isLast = idx === crumbs.length - 1 && !inFlowMap;
+      btn.className = `crumb-btn ${isLast ? "active" : ""}`;
       btn.textContent = c.name;
       btn.addEventListener("click", () => cb.onSelectScope(c.id));
       breadcrumbs.appendChild(btn);
     });
+
+    if (inFlowMap && state.flow.activeFlowId) {
+      const sep = document.createElement("span");
+      sep.className = "crumb-sep";
+      sep.textContent = "/";
+      const badge = document.createElement("span");
+      badge.className = "crumb-flow-badge";
+      const flowName =
+        graph.flows[state.flow.activeFlowId]?.name ?? state.flow.activeFlowId;
+      badge.textContent = `Flow Map: ${flowName}`;
+      breadcrumbs.append(sep, badge);
+    }
 
     const flows = Object.values(graph.flows);
     if (flows.length === 0) {
       flowSelect.classList.add("hidden");
     } else {
       flowSelect.classList.remove("hidden");
+      flowSelect.classList.toggle("flow-active", state.flow.activeFlowId !== null);
       flowSelect.replaceChildren();
       const noneOpt = document.createElement("option");
       noneOpt.value = "";

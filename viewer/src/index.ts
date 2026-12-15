@@ -1,6 +1,7 @@
 import { computeFilteredLayout, routeScopeEdges } from "./canvas/filter_layout.ts";
+import { computeFlowMapLayout, type FlowMapLayout } from "./canvas/flow_layout.ts";
 import { renderScopeCanvas } from "./canvas/renderer.ts";
-import { ViewportController } from "./canvas/viewport.ts";
+import { ViewportController, type ViewportInsets } from "./canvas/viewport.ts";
 import type {
   CompiledGraph,
   NodeKind,
@@ -14,7 +15,12 @@ import {
   createInitialState,
   type EdgeLabelMode,
   findSpecTargetScope,
+  type FlowSpeed,
+  type FlowViewMode,
+  getScopeDisplayName,
   hasActiveFilters,
+  isAncestorOrSelf,
+  resolveStepScope,
   Store,
   type VerifyFilter,
 } from "./state/store.ts";
@@ -35,6 +41,7 @@ declare global {
 
 const THEMES: ThemeName[] = ["dark", "light", "blueprint"];
 const EDGE_LABEL_MODES: EdgeLabelMode[] = ["auto", "always", "hover"];
+const FLOW_SPEEDS: FlowSpeed[] = [0.75, 1, 1.5, 2];
 
 export class ArchViewerElement extends HTMLElement {
   private readonly shadow: ShadowRoot;
@@ -43,8 +50,13 @@ export class ArchViewerElement extends HTMLElement {
   private viewport: ViewportController | null = null;
   private svgStage: SVGGElement | null = null;
   private emptyState: HTMLDivElement | null = null;
+  private toastEl: HTMLDivElement | null = null;
   private playTimer: number | null = null;
+  private toastTimer: number | null = null;
   private lastScopeKey = "";
+  private cachedFlowMap: { flowId: string; layout: FlowMapLayout } | null = null;
+  private pendingStageAnim: "in" | "out" | null = null;
+  private pendingFocusStep = false;
   private mounted = false;
 
   constructor() {
@@ -55,6 +67,8 @@ export class ArchViewerElement extends HTMLElement {
 
   set data(graph: CompiledGraph | null) {
     this.graph = graph;
+    this.cachedFlowMap = null;
+    this.stopPlayTimer();
     if (graph) {
       const attrTheme = this.getAttribute("theme") as ThemeName | null;
       const defaultTheme = attrTheme || graph.meta.theme.default || "dark";
@@ -83,6 +97,14 @@ export class ArchViewerElement extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.stopPlayTimer();
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+  }
+
+  private stopPlayTimer(): void {
     if (this.playTimer !== null) {
       window.clearInterval(this.playTimer);
       this.playTimer = null;
@@ -112,6 +134,9 @@ export class ArchViewerElement extends HTMLElement {
           ...s,
           scopeId,
           selection: scopeId === "root" ? null : { type: "node", id: scopeId },
+          flow: s.flow.activeFlowId
+            ? { ...s.flow, mode: "walkthrough", autoFollow: false }
+            : s.flow,
           filterPopoverOpen: false,
         }));
       },
@@ -133,13 +158,11 @@ export class ArchViewerElement extends HTMLElement {
         }));
       },
       onSelectFlow: (flowId) => {
-        this.stopPlayback();
-        this.store.setState((s) => ({
-          ...s,
-          flow: { activeFlowId: flowId, stepIndex: 0, playing: false },
-          selection: flowId ? { type: "flow", id: flowId } : s.selection,
-          filterPopoverOpen: false,
-        }));
+        if (flowId) {
+          this.enterFlow(flowId);
+        } else {
+          this.exitFlow();
+        }
       },
       onCycleEdgeLabels: () => {
         const curr = this.store.getState().edgeLabelMode;
@@ -244,6 +267,12 @@ export class ArchViewerElement extends HTMLElement {
       <marker id="arrow-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="var(--edge-flow)" />
       </marker>
+      <marker id="arrow-flow-done" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="var(--edge-flow-done)" />
+      </marker>
+      <marker id="arrow-flow-upcoming" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="var(--edge-flow)" fill-opacity="0.45" />
+      </marker>
     `;
 
     const bgRect = document.createElementNS(SVG_NS, "rect");
@@ -297,7 +326,7 @@ export class ArchViewerElement extends HTMLElement {
     layoutBtn.textContent = "Layout";
     layoutBtn.addEventListener("click", () => {
       const st = this.store.getState();
-      if (hasActiveFilters(st.filters)) return;
+      if (hasActiveFilters(st.filters) || st.flow.activeFlowId !== null) return;
       this.store.setState({
         layoutEditMode: !st.layoutEditMode,
         selection: null,
@@ -363,6 +392,10 @@ export class ArchViewerElement extends HTMLElement {
     emptyState.textContent = "No matching nodes in current filter.";
     this.emptyState = emptyState;
 
+    const toastEl = document.createElement("div");
+    toastEl.className = "scope-transition-toast hidden";
+    this.toastEl = toastEl;
+
     const inspector = createInspector({
       onClose: () => this.store.setState({ selection: null }),
       onSetTab: (inspectorTab) => this.store.setState({ inspectorTab }),
@@ -373,25 +406,50 @@ export class ArchViewerElement extends HTMLElement {
           filters: { ...s.filters, focusNodeId: nodeId, focusHops: hops },
         }));
       },
+      onSelectFlowStep: (idx) => {
+        this.stopPlayback();
+        this.goToFlowStep(idx);
+      },
     });
 
     const flowPlayer = createFlowPlayer({
       onPrev: () => this.stepFlow(-1),
       onNext: () => this.stepFlow(1),
+      onJumpStep: (idx) => {
+        this.stopPlayback();
+        this.goToFlowStep(idx);
+      },
       onTogglePlay: () => this.togglePlay(),
-      onInspectFlow: (flowId) => {
+      onCycleSpeed: () => this.cycleFlowSpeed(),
+      onSetMode: (mode) => this.setFlowMode(mode),
+      onToggleAutoFollow: () => this.toggleAutoFollow(),
+      onToggleStepsDrawer: () => {
+        const st = this.store.getState();
+        const flowId = st.flow.activeFlowId;
+        if (!flowId) return;
+        const alreadyOpen =
+          st.selection?.type === "flow" &&
+          st.selection.id === flowId &&
+          st.inspectorTab === "overview";
         this.store.setState({
-          selection: { type: "flow", id: flowId },
-          inspectorTab: "specs",
+          selection: alreadyOpen ? null : { type: "flow", id: flowId },
+          inspectorTab: "overview",
+          filterPopoverOpen: false,
         });
       },
-      onExit: () => {
-        this.stopPlayback();
-        this.store.setState((s) => ({
-          ...s,
-          flow: { activeFlowId: null, stepIndex: 0, playing: false },
-        }));
+      onInspectSpecs: (flowId) => {
+        const st = this.store.getState();
+        const alreadyOpen =
+          st.selection?.type === "flow" &&
+          st.selection.id === flowId &&
+          st.inspectorTab === "specs";
+        this.store.setState({
+          selection: alreadyOpen ? null : { type: "flow", id: flowId },
+          inspectorTab: "specs",
+          filterPopoverOpen: false,
+        });
       },
+      onExit: () => this.exitFlow(),
     });
 
     const palette = createCommandPalette({
@@ -400,53 +458,69 @@ export class ArchViewerElement extends HTMLElement {
         if (!this.graph) return;
         if (hit.kind === "node") {
           const node = this.graph.nodes[hit.id];
-          this.store.setState({
+          this.store.setState((s) => ({
+            ...s,
             paletteOpen: false,
             filterPopoverOpen: false,
             scopeId: node?.parent ?? "root",
             selection: { type: "node", id: hit.id },
             inspectorTab: "overview",
-          });
+            flow: s.flow.activeFlowId
+              ? { ...s.flow, mode: "walkthrough", autoFollow: false }
+              : s.flow,
+          }));
         } else if (hit.kind === "spec") {
           const spec = this.graph.specs[hit.id];
           if (spec) {
             const target = findSpecTargetScope(this.graph, spec);
-            this.store.setState({
+            this.store.setState((s) => ({
+              ...s,
               paletteOpen: false,
               filterPopoverOpen: false,
               scopeId: target.scopeId,
               selection: target.selection,
               inspectorTab: "specs",
-            });
+              flow: s.flow.activeFlowId
+                ? { ...s.flow, mode: "walkthrough", autoFollow: false }
+                : s.flow,
+            }));
           }
         } else if (hit.kind === "flow") {
-          this.stopPlayback();
-          this.store.setState({
-            paletteOpen: false,
-            filterPopoverOpen: false,
-            flow: { activeFlowId: hit.id, stepIndex: 0, playing: false },
-            selection: { type: "flow", id: hit.id },
-            inspectorTab: "overview",
-          });
+          this.store.setState({ paletteOpen: false, filterPopoverOpen: false });
+          this.enterFlow(hit.id);
         }
       },
     });
+
+    const bottomHud = document.createElement("div");
+    bottomHud.className = "bottom-hud";
+    const bottomHudCenter = document.createElement("div");
+    bottomHudCenter.className = "bottom-hud-center";
+    bottomHudCenter.append(layoutBar, flowPlayer.el);
+    bottomHud.append(zoomControls, bottomHudCenter);
 
     workspace.append(
       canvasHost,
       filterOverlay.activeStrip,
       filterOverlay.popover,
-      zoomControls,
-      layoutBar,
+      toastEl,
+      bottomHud,
       emptyState,
       inspector.el,
-      flowPlayer.el,
       palette.el,
     );
     shell.append(topbar.el, workspace);
     this.shadow.append(styleEl, shell);
 
     window.addEventListener("keydown", (ev: KeyboardEvent) => {
+      const target = (ev.composedPath?.()[0] ?? ev.target) as HTMLElement | null;
+      const isEditing =
+        target !== null &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
       if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
         ev.preventDefault();
         this.store.setState((s) => ({
@@ -464,16 +538,34 @@ export class ArchViewerElement extends HTMLElement {
           this.store.setState({ selection: null });
         } else if (st.layoutEditMode) {
           this.store.setState({ layoutEditMode: false, layoutStatus: null });
+        } else if (st.flow.activeFlowId !== null) {
+          this.exitFlow();
         } else if (st.scopeId !== "root") {
           this.goUpOneLevel();
         }
+      } else if (isEditing) {
+        return;
       } else if (
         ev.key.toLowerCase() === "f" &&
         !this.store.getState().paletteOpen
       ) {
-        const activeEl = this.shadow.activeElement;
-        if (!activeEl || activeEl.tagName !== "INPUT") {
-          this.fitCurrentLayout(true);
+        this.fitCurrentLayout(true);
+      } else if (
+        this.store.getState().flow.activeFlowId !== null &&
+        !this.store.getState().paletteOpen
+      ) {
+        if (ev.key === " ") {
+          ev.preventDefault();
+          this.togglePlay();
+        } else if (ev.key === "ArrowRight") {
+          ev.preventDefault();
+          this.stepFlow(1);
+        } else if (ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          this.stepFlow(-1);
+        } else if (ev.key.toLowerCase() === "m") {
+          ev.preventDefault();
+          this.toggleFlowMode();
         }
       }
     });
@@ -482,7 +574,8 @@ export class ArchViewerElement extends HTMLElement {
       if (!this.graph) return;
       workspace.classList.toggle("inspector-open", state.selection !== null);
       layoutBtn.classList.toggle("active", state.layoutEditMode);
-      layoutBtn.disabled = hasActiveFilters(state.filters);
+      layoutBtn.disabled =
+        hasActiveFilters(state.filters) || state.flow.activeFlowId !== null;
       layoutBar.classList.toggle("hidden", !state.layoutEditMode);
       layoutStatusEl.textContent =
         state.layoutStatus ||
@@ -501,18 +594,37 @@ export class ArchViewerElement extends HTMLElement {
   private goUpOneLevel(): void {
     if (!this.graph) return;
     const st = this.store.getState();
+    if (st.flow.activeFlowId !== null && st.flow.mode === "map") {
+      this.setFlowMode("walkthrough");
+      return;
+    }
     if (st.scopeId === "root") return;
     const parent = this.graph.nodes[st.scopeId]?.parent ?? "root";
     this.store.setState({
       scopeId: parent,
       selection: null,
       filterPopoverOpen: false,
+      flow: st.flow.activeFlowId
+        ? { ...st.flow, mode: "walkthrough", autoFollow: false }
+        : st.flow,
     });
   }
 
   private getCurrentLayout(): ScopeLayout | null {
     if (!this.graph) return null;
     const state = this.store.getState();
+    if (state.flow.activeFlowId && state.flow.mode === "map") {
+      const flow = this.graph.flows[state.flow.activeFlowId];
+      if (flow) {
+        if (this.cachedFlowMap?.flowId !== flow.id) {
+          this.cachedFlowMap = {
+            flowId: flow.id,
+            layout: computeFlowMapLayout(this.graph, flow),
+          };
+        }
+        return this.cachedFlowMap.layout;
+      }
+    }
     if (!hasActiveFilters(state.filters)) {
       const base =
         this.graph.scopes[state.scopeId] ?? this.graph.scopes["root"] ?? null;
@@ -524,6 +636,16 @@ export class ArchViewerElement extends HTMLElement {
     }
     const sub = computeVisibleSubgraph(this.graph, state.scopeId, state.filters);
     return computeFilteredLayout(this.graph, sub.nodeIds, sub.edges);
+  }
+
+  private getViewportInsets(): ViewportInsets {
+    const st = this.store.getState();
+    return {
+      top: hasActiveFilters(st.filters) ? 44 : 0,
+      right: st.selection !== null ? 432 : 0,
+      bottom: st.flow.activeFlowId !== null ? 108 : st.layoutEditMode ? 58 : 0,
+      left: 0,
+    };
   }
 
   private renderAll(): void {
@@ -541,6 +663,7 @@ export class ArchViewerElement extends HTMLElement {
 
     renderScopeCanvas(this.svgStage, this.graph, layout, state, {
       onSelectNode: (nodeId) => {
+        if (state.flow.playing) this.stopPlayback();
         this.store.setState({
           selection: { type: "node", id: nodeId },
           filterPopoverOpen: false,
@@ -549,13 +672,18 @@ export class ArchViewerElement extends HTMLElement {
       onDrillNode: (nodeId) => this.drillInto(nodeId),
       onJumpGhost: (nodeId) => {
         const node = this.graph?.nodes[nodeId];
-        this.store.setState({
+        this.store.setState((s) => ({
+          ...s,
           scopeId: node?.parent ?? "root",
           selection: { type: "node", id: nodeId },
+          flow: s.flow.activeFlowId
+            ? { ...s.flow, mode: "walkthrough", autoFollow: false }
+            : s.flow,
           filterPopoverOpen: false,
-        });
+        }));
       },
       onSelectEdge: (edge) => {
+        if (state.flow.playing) this.stopPlayback();
         const hasDiff = edge.underlyingEdgeIds.some(
           (id) => this.graph?.diff?.edges[id] !== undefined,
         );
@@ -590,19 +718,108 @@ export class ArchViewerElement extends HTMLElement {
           layoutStatus: `Moved ${nodeId} (${x}, ${y})`,
         });
       },
+      onDiveFlowStep: () => {
+        const st = this.store.getState();
+        if (!st.flow.activeFlowId) return;
+        this.store.setState({
+          flow: { ...st.flow, mode: "walkthrough", autoFollow: true },
+        });
+        this.goToFlowStep(st.flow.stepIndex);
+      },
+      onOpenNodeScope: (nodeId) => {
+        if (!this.graph) return;
+        const targetScope = this.graph.nodes[nodeId]?.parent ?? "root";
+        this.store.setState((s) => ({
+          ...s,
+          scopeId: targetScope,
+          selection: { type: "node", id: nodeId },
+          flow: s.flow.activeFlowId
+            ? { ...s.flow, mode: "walkthrough", autoFollow: false }
+            : s.flow,
+          filterPopoverOpen: false,
+        }));
+      },
     });
 
-    const scopeKey = `${state.scopeId}:${layout.scopeId}:${layout.nodes.length}`;
+    const scopeKey =
+      state.flow.activeFlowId && state.flow.mode === "map"
+        ? `__flow__:${state.flow.activeFlowId}`
+        : `${state.scopeId}:${layout.scopeId}:${layout.nodes.length}`;
     if (scopeKey !== this.lastScopeKey) {
       this.lastScopeKey = scopeKey;
-      queueMicrotask(() => this.fitCurrentLayout(true));
+      const anim = this.pendingStageAnim;
+      this.pendingStageAnim = null;
+      if (anim && this.svgStage) {
+        this.svgStage.classList.remove("stage-enter-in", "stage-enter-out");
+        void this.svgStage.getBoundingClientRect();
+        this.svgStage.classList.add(
+          anim === "in" ? "stage-enter-in" : "stage-enter-out",
+        );
+      }
+      queueMicrotask(() => {
+        this.fitCurrentLayout(true);
+        if (this.pendingFocusStep) {
+          this.pendingFocusStep = false;
+          this.focusActiveStepIfNeeded(layout, false);
+        }
+      });
+    } else if (this.pendingFocusStep) {
+      this.pendingFocusStep = false;
+      queueMicrotask(() => this.focusActiveStepIfNeeded(layout, false));
     }
   }
 
   private fitCurrentLayout(animate: boolean): void {
     const layout = this.getCurrentLayout();
     if (layout && this.viewport) {
-      this.viewport.fitBounds(layout.bounds, 52, animate);
+      this.viewport.fitBounds(
+        layout.bounds,
+        52,
+        animate,
+        this.getViewportInsets(),
+      );
+    }
+  }
+
+  private focusActiveStepIfNeeded(layout: ScopeLayout, force: boolean): void {
+    if (!this.graph || !this.viewport) return;
+    const st = this.store.getState();
+    const flow = st.flow.activeFlowId
+      ? this.graph.flows[st.flow.activeFlowId]
+      : undefined;
+    const step = flow?.steps[st.flow.stepIndex];
+    if (!step) return;
+
+    const fromNode = layout.nodes.find((n) =>
+      isAncestorOrSelf(this.graph!, n.nodeId, step.from),
+    );
+    const toNode = layout.nodes.find((n) =>
+      isAncestorOrSelf(this.graph!, n.nodeId, step.to),
+    );
+    const targets = [fromNode, toNode].filter(
+      (n): n is NonNullable<typeof n> => n !== undefined,
+    );
+    if (targets.length === 0) return;
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const n of targets) {
+      if (n.x < minX) minX = n.x;
+      if (n.y < minY) minY = n.y;
+      if (n.x + n.width > maxX) maxX = n.x + n.width;
+      if (n.y + n.height > maxY) maxY = n.y + n.height;
+    }
+    const rect = {
+      x: minX,
+      y: minY,
+      width: Math.max(1, maxX - minX),
+      height: Math.max(1, maxY - minY),
+    };
+    const insets = this.getViewportInsets();
+    if (force || !this.viewport.isRectComfortablyVisible(rect, insets, 32)) {
+      this.viewport.focusRect(rect, 72, true, insets, 1.08, 240);
     }
   }
 
@@ -616,41 +833,223 @@ export class ArchViewerElement extends HTMLElement {
       selection: null,
       filterPopoverOpen: false,
       filters: { ...s.filters, focusNodeId: null },
+      flow: s.flow.activeFlowId
+        ? { ...s.flow, mode: "walkthrough", autoFollow: false }
+        : s.flow,
     }));
   }
 
-  private stepFlow(delta: number): void {
+  private showTransitionToast(text: string): void {
+    if (!this.toastEl) return;
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+    this.toastEl.textContent = text;
+    this.toastEl.classList.remove("hidden");
+    this.toastTimer = window.setTimeout(() => {
+      this.toastEl?.classList.add("hidden");
+      this.toastTimer = null;
+    }, 1800);
+  }
+
+  private enterFlow(flowId: string): void {
     if (!this.graph) return;
-    const state = this.store.getState();
-    const flow = state.flow.activeFlowId
-      ? this.graph.flows[state.flow.activeFlowId]
-      : undefined;
-    if (!flow || flow.steps.length === 0) return;
-    const nextIdx =
-      (state.flow.stepIndex + delta + flow.steps.length) % flow.steps.length;
+    const flow = this.graph.flows[flowId];
+    if (!flow) return;
+    this.stopPlayTimer();
+    const st = this.store.getState();
+    const returnScopeId = st.flow.activeFlowId
+      ? (st.flow.returnScopeId ?? st.scopeId)
+      : st.scopeId;
+    const firstStep = flow.steps[0];
+    const targetScope = firstStep
+      ? resolveStepScope(this.graph, firstStep, st.scopeId)
+      : st.scopeId;
+    const scopeChanged = targetScope !== st.scopeId;
+    if (scopeChanged) {
+      this.pendingStageAnim = isAncestorOrSelf(
+        this.graph,
+        st.scopeId === "root" ? targetScope : st.scopeId,
+        targetScope,
+      )
+        ? "in"
+        : "out";
+    }
+    this.pendingFocusStep = true;
     this.store.setState({
-      flow: { ...state.flow, stepIndex: nextIdx },
+      scopeId: targetScope,
+      selection: null,
+      layoutEditMode: false,
+      filterPopoverOpen: false,
+      filters: { ...st.filters, focusNodeId: null },
+      flow: {
+        activeFlowId: flowId,
+        stepIndex: 0,
+        playing: false,
+        mode: "walkthrough",
+        autoFollow: true,
+        speed: st.flow.speed,
+        returnScopeId,
+      },
+    });
+    if (scopeChanged) {
+      this.showTransitionToast(
+        `↘ Entered ${getScopeDisplayName(this.graph, targetScope)}`,
+      );
+    }
+  }
+
+  private exitFlow(): void {
+    this.stopPlayTimer();
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+    this.toastEl?.classList.add("hidden");
+    const st = this.store.getState();
+    const restoreScope =
+      st.flow.returnScopeId &&
+      (st.flow.returnScopeId === "root" ||
+        Boolean(this.graph?.scopes[st.flow.returnScopeId]))
+        ? st.flow.returnScopeId
+        : st.scopeId;
+    this.store.setState({
+      scopeId: restoreScope,
+      selection: st.selection?.type === "flow" ? null : st.selection,
+      flow: {
+        ...st.flow,
+        activeFlowId: null,
+        stepIndex: 0,
+        playing: false,
+        returnScopeId: null,
+      },
     });
   }
 
+  private goToFlowStep(nextIdx: number): void {
+    if (!this.graph) return;
+    const st = this.store.getState();
+    const flow = st.flow.activeFlowId
+      ? this.graph.flows[st.flow.activeFlowId]
+      : undefined;
+    if (!flow || flow.steps.length === 0) return;
+
+    const clamped =
+      ((nextIdx % flow.steps.length) + flow.steps.length) % flow.steps.length;
+    const step = flow.steps[clamped];
+
+    let nextScope = st.scopeId;
+    if (st.flow.mode === "walkthrough" && st.flow.autoFollow && step) {
+      nextScope = resolveStepScope(this.graph, step, st.scopeId);
+    }
+
+    const scopeChanged = nextScope !== st.scopeId;
+    if (scopeChanged) {
+      const goingDeeper =
+        st.scopeId === "root" ||
+        isAncestorOrSelf(this.graph, st.scopeId, nextScope);
+      const goingUp =
+        nextScope === "root" ||
+        isAncestorOrSelf(this.graph, nextScope, st.scopeId);
+      this.pendingStageAnim = goingDeeper ? "in" : "out";
+      const prefix = goingDeeper ? "↘ Entered" : goingUp ? "↖ Returned to" : "⇢ Switched to";
+      this.showTransitionToast(
+        `${prefix} ${getScopeDisplayName(this.graph, nextScope)}`,
+      );
+    } else {
+      this.pendingFocusStep = true;
+    }
+
+    this.store.setState({
+      scopeId: nextScope,
+      flow: { ...st.flow, stepIndex: clamped },
+    });
+  }
+
+  private setFlowMode(mode: FlowViewMode): void {
+    if (!this.graph) return;
+    const st = this.store.getState();
+    if (!st.flow.activeFlowId || st.flow.mode === mode) return;
+    if (mode === "walkthrough") {
+      const flow = this.graph.flows[st.flow.activeFlowId];
+      const step = flow?.steps[st.flow.stepIndex];
+      const nextScope =
+        st.flow.autoFollow && step
+          ? resolveStepScope(this.graph, step, st.scopeId)
+          : st.scopeId;
+      this.pendingFocusStep = true;
+      this.store.setState({
+        scopeId: nextScope,
+        flow: { ...st.flow, mode },
+      });
+    } else {
+      this.pendingFocusStep = true;
+      this.store.setState({
+        flow: { ...st.flow, mode },
+      });
+    }
+  }
+
+  private toggleFlowMode(): void {
+    const st = this.store.getState();
+    if (!st.flow.activeFlowId) return;
+    this.setFlowMode(st.flow.mode === "walkthrough" ? "map" : "walkthrough");
+  }
+
+  private toggleAutoFollow(): void {
+    const st = this.store.getState();
+    if (!st.flow.activeFlowId) return;
+    const nextAuto = !st.flow.autoFollow;
+    this.store.setState({
+      flow: { ...st.flow, autoFollow: nextAuto },
+    });
+    if (nextAuto) {
+      this.goToFlowStep(st.flow.stepIndex);
+    }
+  }
+
+  private cycleFlowSpeed(): void {
+    const st = this.store.getState();
+    const idx = FLOW_SPEEDS.indexOf(st.flow.speed);
+    const nextSpeed = FLOW_SPEEDS[(idx + 1) % FLOW_SPEEDS.length];
+    this.store.setState({
+      flow: { ...st.flow, speed: nextSpeed },
+    });
+    if (st.flow.playing) {
+      this.startPlayTimer(nextSpeed);
+    }
+  }
+
+  private stepFlow(delta: number): void {
+    const st = this.store.getState();
+    this.goToFlowStep(st.flow.stepIndex + delta);
+  }
+
+  private startPlayTimer(speed: FlowSpeed): void {
+    this.stopPlayTimer();
+    const intervalMs = Math.round(2000 / speed);
+    this.playTimer = window.setInterval(() => this.stepFlow(1), intervalMs);
+  }
+
   private togglePlay(): void {
-    const playing = !this.store.getState().flow.playing;
+    const st = this.store.getState();
+    const playing = !st.flow.playing;
     if (playing) {
       this.store.setState((s) => ({
         ...s,
         flow: { ...s.flow, playing: true },
       }));
-      this.playTimer = window.setInterval(() => this.stepFlow(1), 1600);
+      this.startPlayTimer(st.flow.speed);
     } else {
       this.stopPlayback();
     }
   }
 
   private stopPlayback(): void {
-    if (this.playTimer !== null) {
-      window.clearInterval(this.playTimer);
-      this.playTimer = null;
-    }
+    this.stopPlayTimer();
+    const st = this.store.getState();
+    if (!st.flow.playing) return;
     this.store.setState((s) => ({
       ...s,
       flow: { ...s.flow, playing: false },

@@ -65,6 +65,19 @@ describe("viewport pan and zoom controller", () => {
 
     vp.fitBounds({ width: 4000, height: 400 }, 50, false);
     assert.equal(vp.getTransform().scale, 0.2);
-    assert.ok(seen.length >= 5);
+
+    // Inset-aware fitBounds shifts center away from right inspector / bottom HUD
+    vp.fitBounds({ width: 400, height: 300 }, 40, false, { right: 400, bottom: 100 });
+    const insetFit = vp.getTransform();
+    const worldCenterX = 200 * insetFit.scale + insetFit.x;
+    const worldCenterY = 150 * insetFit.scale + insetFit.y;
+    assert.ok(Math.abs(worldCenterX - 200) < 1e-6);
+    assert.ok(Math.abs(worldCenterY - 250) < 1e-6);
+
+    // focusRect frames a sub-region inside insets and isRectComfortablyVisible verifies bounds
+    vp.focusRect({ x: 100, y: 100, width: 200, height: 120 }, 40, false, { bottom: 100 }, 1.15);
+    assert.equal(vp.isRectComfortablyVisible({ x: 100, y: 100, width: 200, height: 120 }, { bottom: 100 }), true);
+    assert.equal(vp.isRectComfortablyVisible({ x: 5000, y: 5000, width: 200, height: 120 }, { bottom: 100 }), false);
+    assert.ok(seen.length >= 7);
   });
 });
