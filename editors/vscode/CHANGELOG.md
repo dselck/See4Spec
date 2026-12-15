@@ -2,6 +2,10 @@
 
 All notable changes to the **See4Spec Architecture & Specs** VS Code extension will be documented in this file.
 
+## [0.1.4] - Guided Flow Walkthrough, Flow Map & Viewer HUD
+
+- Updated companion `see4spec` release to `v0.1.4` with dual-mode Flow Walkthrough (auto-zoom across C4 scopes) and unfolded Flow Map view, unified non-overlapping bottom Flow Dock HUD, synced clickable Flow Storyboard, and inset-aware camera focusing.
+
 ## [0.1.3] - Dark & Blueprint Theme Contrast
 
 - Updated companion `see4spec` release to `v0.1.3` with WCAG AA contrast upgrades across Dark, Blueprint, and Light viewer themes, styled doc/inspector links, and crisp surface separation.
