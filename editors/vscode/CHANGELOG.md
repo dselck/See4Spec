@@ -2,6 +2,12 @@
 
 All notable changes to the **See4Spec Architecture & Specs** VS Code extension will be documented in this file.
 
+## [0.2.1] - Clippy Fixes, Single-Runner macOS Builds & Open VSX Namespace
+
+- Fixed all workspace Rust `clippy -D warnings` lints across `see4spec-layout` and `see4spec-cli`.
+- Consolidated `darwin-arm64` and `darwin-x64` release builds into a single `macos-latest` runner job to avoid macOS runner queue stalls.
+- Repackaged Open VSX releases under the verified `See4Spec` namespace (`See4Spec.see4spec-vscode`) without calling `create-namespace`, keeping Visual Studio Marketplace on `dselck.see4spec-vscode`.
+
 ## [0.2.0] - Configurable Serve Host, Directional Blast-Radius Context & Wave Skills
 
 - Updated companion `see4spec` release to `v0.2.0` with `see4spec serve --host` binding (IPv4/IPv6/`0.0.0.0`), directional direct + transitive blast-radius slicing for node/spec/flow/edge IDs with hydrated traversing flow specs, edge contract & node source diffing, MCP `list_nodes` `tech` filtering, non-destructive `see4spec init`, and the overhauled 7-skill SDD suite (`see4spec-plan`, fenced `see4spec-implement`, contract/flow-aware authoring/review, and source-of-truth `see4spec-drift-audit`).
