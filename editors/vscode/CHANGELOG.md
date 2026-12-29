@@ -2,6 +2,10 @@
 
 All notable changes to the **See4Spec Architecture & Specs** VS Code extension will be documented in this file.
 
+## [0.2.0] - Configurable Serve Host, Directional Blast-Radius Context & Wave Skills
+
+- Updated companion `see4spec` release to `v0.2.0` with `see4spec serve --host` binding (IPv4/IPv6/`0.0.0.0`), directional direct + transitive blast-radius slicing for node/spec/flow/edge IDs with hydrated traversing flow specs, edge contract & node source diffing, MCP `list_nodes` `tech` filtering, non-destructive `see4spec init`, and the overhauled 7-skill SDD suite (`see4spec-plan`, fenced `see4spec-implement`, contract/flow-aware authoring/review, and source-of-truth `see4spec-drift-audit`).
+
 ## [0.1.4] - Guided Flow Walkthrough, Flow Map & Viewer HUD
 
 - Updated companion `see4spec` release to `v0.1.4` with dual-mode Flow Walkthrough (auto-zoom across C4 scopes) and unfolded Flow Map view, unified non-overlapping bottom Flow Dock HUD, synced clickable Flow Storyboard, and inset-aware camera focusing.
