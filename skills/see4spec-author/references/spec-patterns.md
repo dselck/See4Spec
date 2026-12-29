@@ -80,3 +80,28 @@ uses:
       format: openapi
       summary: Double-entry ledger posting API
 ```
+
+## Pattern 5: Cross-Cutting Concern as a Flow + Flow Spec
+Use `flows:` with flow-level `specs:` for invariants spanning multiple components (auth/authz, audit trails, idempotency, retries, correlation IDs, multi-step transactions). Every `step` (`from → to`) must match a declared `uses:` or `relations:` edge (`W001`). `see4spec context` automatically hydrates flow specs onto every participating component slice so individual component blast radii stay small while cross-cutting invariants stay centrally governed:
+
+```yaml
+flows:
+  - id: idempotent-checkout
+    name: Idempotent Checkout & Audit Trail
+    summary: Ensures retries never double-charge and every settlement emits an audit record
+    steps:
+      - from: shop.api.checkout
+        to: shop.payments.gateway
+        label: Submits charge with idempotency key
+      - from: shop.payments.gateway
+        to: shop.payments.ledger
+        label: Appends settlement posting
+    specs:
+      - id: FLOW-CHK-IDEM-01
+        title: Retried checkout preserves idempotency and emits one audit entry
+        kind: invariant
+        status: draft
+        criteria:
+          - Propagates the caller idempotency key and correlation ID across every step
+          - Emits at most one settlement ledger entry per idempotency key
+```

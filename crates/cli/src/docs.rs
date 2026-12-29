@@ -449,6 +449,17 @@ pub fn render_reference_markdown(doc: &ReferenceDoc) -> String {
         let _ = writeln!(out);
     }
 
+    let _ = writeln!(out, "## YAML Enums\n");
+    for en in &doc.yaml_enums {
+        let _ = writeln!(out, "### `{}`\n", en.title);
+        let _ = writeln!(out, "| Value | Description |");
+        let _ = writeln!(out, "|---|---|");
+        for v in &en.values {
+            let _ = writeln!(out, "| `{}` | {} |", v.value, v.doc.replace('\n', " "));
+        }
+        let _ = writeln!(out);
+    }
+
     let _ = writeln!(out, "## Diagnostics\n");
     let _ = writeln!(out, "| Code | Severity | Meaning | Remediation |");
     let _ = writeln!(out, "|---|---|---|---|");
@@ -467,6 +478,20 @@ pub fn render_reference_markdown(doc: &ReferenceDoc) -> String {
             let name = t.get("name").and_then(|v| v.as_str()).unwrap_or("");
             let desc = t.get("description").and_then(|v| v.as_str()).unwrap_or("");
             let _ = writeln!(out, "- **`{name}`**: {desc}");
+        }
+    }
+    let _ = writeln!(out);
+
+    let _ = writeln!(out, "## MCP Resources\n");
+    if let Some(resources) = doc.mcp.resources.as_array() {
+        let _ = writeln!(out, "| URI | Name | MIME Type | Description |");
+        let _ = writeln!(out, "|---|---|---|---|");
+        for r in resources {
+            let uri = r.get("uri").and_then(|v| v.as_str()).unwrap_or("");
+            let name = r.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            let mime = r.get("mimeType").and_then(|v| v.as_str()).unwrap_or("");
+            let desc = r.get("description").and_then(|v| v.as_str()).unwrap_or("");
+            let _ = writeln!(out, "| `{uri}` | {name} | `{mime}` | {desc} |");
         }
     }
     out

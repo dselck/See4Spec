@@ -7,7 +7,7 @@ flows:
       - from: coding_agent
         to: see4spec.mcp
         label: Call MCP tools over stdio
-        note: Requests `list_nodes`, `get_context`, `search_specs`, or `validate_arch`
+        note: Requests `list_nodes`, `get_context`, `search_specs`, `get_trace_coverage`, or `validate_arch`
       - from: see4spec.mcp
         to: see4spec.core
         label: Compile graph & slice N-hop context

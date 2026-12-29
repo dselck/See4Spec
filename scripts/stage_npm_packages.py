@@ -79,9 +79,9 @@ def parse_platforms(raw: str) -> list[str]:
 
 # @spec-def DIST-NPM-01: Stage version-pinned multi-platform npm packages with executable binaries
 # KIND: functional
-# GIVEN Compiled release binaries for target platforms and a release semver tag
+# GIVEN Compiled release binaries for target platforms and a release semver tag (optional leading `v`)
 # WHEN `stage_platform_package` and `stage_main_package` write npm manifests and binaries
-# THEN Stages platform packages with executable permissions and pins `optionalDependencies` in `see4spec`
+# THEN Rejects invalid semver, unknown platforms, empty binaries (`ValueError`), and missing binaries (`FileNotFoundError`); stages platform packages with `+x` mode and `os`/`cpu` metadata; copies `README.md` and pins `optionalDependencies` in `see4spec`
 def stage_platform_package(
     platform_key: str,
     version: str,

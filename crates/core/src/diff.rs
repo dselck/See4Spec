@@ -269,6 +269,22 @@ fn diff_node(a: &GraphNode, b: &GraphNode) -> Vec<String> {
     if a.spec_ids != b.spec_ids {
         changes.push("attached specs changed".to_string());
     }
+    let a_src = a.source.as_deref().unwrap_or(&[]);
+    let b_src = b.source.as_deref().unwrap_or(&[]);
+    if a_src != b_src {
+        let fmt_src = |s: &[String]| {
+            if s.is_empty() {
+                "none".to_string()
+            } else {
+                s.join(", ")
+            }
+        };
+        changes.push(format!(
+            "source boundary: `{}` -> `{}`",
+            fmt_src(a_src),
+            fmt_src(b_src)
+        ));
+    }
     changes
 }
 
@@ -289,6 +305,42 @@ fn diff_edge(a: &GraphEdge, b: &GraphEdge) -> Vec<String> {
     }
     if a.spec_ids != b.spec_ids {
         changes.push("contract specs changed".to_string());
+    }
+    match (&a.contract, &b.contract) {
+        (None, Some(c)) => {
+            changes.push(format!("contract added: `{}`", c.path));
+        }
+        (Some(c), None) => {
+            changes.push(format!("contract removed: `{}`", c.path));
+        }
+        (Some(ac), Some(bc)) => {
+            if ac.path != bc.path {
+                changes.push(format!("contract path: `{}` -> `{}`", ac.path, bc.path));
+            }
+            if ac.format != bc.format {
+                changes.push(format!(
+                    "contract format: `{}` -> `{}`",
+                    ac.format.as_deref().unwrap_or("none"),
+                    bc.format.as_deref().unwrap_or("none")
+                ));
+            }
+            if ac.summary != bc.summary {
+                changes.push("contract summary changed".to_string());
+            }
+            if ac.path == bc.path {
+                let content_changed = match (ac.fs_path.as_deref(), bc.fs_path.as_deref()) {
+                    (Some(ap), Some(bp)) => match (std::fs::read(ap), std::fs::read(bp)) {
+                        (Ok(ab), Ok(bb)) => ab != bb,
+                        _ => ac.preview_html != bc.preview_html,
+                    },
+                    _ => ac.preview_html != bc.preview_html,
+                };
+                if content_changed {
+                    changes.push("contract content changed".to_string());
+                }
+            }
+        }
+        (None, None) => {}
     }
     changes
 }

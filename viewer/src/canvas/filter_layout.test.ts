@@ -70,6 +70,7 @@ describe("client filtered layout", () => {
     }
   });
 
+  // @spec VWR-LAY-01
   it("handles empty subgraphs, self-loops, same-column edges, and deterministic routing", () => {
     const emptyHealth = {
       total: 0,

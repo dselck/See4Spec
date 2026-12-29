@@ -18,11 +18,11 @@ export interface Rect {
   height: number;
 }
 
-// @spec-def VWR-VIEW-01: Clamp zoom bounds and preserve cursor focal point during pan/zoom
+// @spec-def VWR-VIEW-01: Clamp zoom bounds, preserve focal point, and fit content within UI insets
 // KIND: functional
-// GIVEN A canvas viewport with bounds and an initial transform
-// WHEN `zoomAt`, `setTransform`, or `fitBounds` updates the SVG transform
-// THEN Clamps scale to `[0.2, 3.2]` and keeps the cursor focal point stationary in world coordinates
+// GIVEN A canvas viewport with bounds, optional UI insets, and an initial transform
+// WHEN `zoomAt`, `setTransform`, `fitBounds`, or `focusRect` updates the SVG transform
+// THEN Clamps scale to `[0.2, 3.2]` (`fitBounds` capped at `1.25`), keeps the cursor focal point stationary in world coordinates, centers content inside insets, and evaluates comfort visibility via `isRectComfortablyVisible`
 export class ViewportController {
   private transform: Transform = { x: 40, y: 40, scale: 1 };
   private dragging = false;

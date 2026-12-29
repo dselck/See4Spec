@@ -27,7 +27,12 @@ mod tests {
         fs::write(&b, "imports:\n  - ./index.yaml\n").unwrap();
 
         let err = loader::load_project(&a).unwrap_err();
-        assert!(err.iter().any(|d| d.code == "E002"));
+        assert!(err.iter().any(|d| {
+            d.code == "E002"
+                && d.message.contains("index.yaml")
+                && d.message.contains("b.yaml")
+                && d.message.contains(" -> ")
+        }));
     }
 
     // @spec CORE-VAL-01
@@ -55,10 +60,14 @@ nodes:
 
         let loaded = loader::load_project(&idx).unwrap();
         let out = validate::compile_project(&loaded, false);
-        assert!(out
+        let diag = out
             .diagnostics
             .iter()
-            .any(|d| d.code == "E004" && d.message.contains("missing_api")));
+            .find(|d| d.code == "E004" && d.message.contains("missing_api"))
+            .expect("expected E004 for missing_api");
+        assert_eq!(diag.span.file, std::fs::canonicalize(&idx).unwrap());
+        assert_eq!(diag.span.line, 11);
+        assert_eq!(diag.span.col, 13);
     }
 
     // @spec CORE-VAL-02
@@ -710,6 +719,384 @@ flows:
         assert!(flow_md.contains("GIVEN Warm cache"));
     }
 
+    // @spec CORE-CTX-01
+    #[test]
+    fn context_slicer_includes_directional_edges_children_docs_contracts_and_flows() {
+        let dir = tempdir().unwrap();
+        let contract_path = dir.path().join("db-api.yaml");
+        fs::write(&contract_path, "openapi: '3.1.0'\ninfo:\n  title: DB API\n  version: '1'\npaths: {}\n").unwrap();
+        let doc_path = dir.path().join("adr.md");
+        fs::write(&doc_path, "# Gateway ADR\nUse connection pooling.\n").unwrap();
+        let idx = dir.path().join("index.yaml");
+        fs::write(
+            &idx,
+            r#"
+version: "1"
+project:
+  id: ctx-rich
+  name: Context Rich
+nodes:
+  - id: client
+    kind: actor
+    name: Client
+    source: [src/client.rs]
+    uses:
+      - to: gw
+        label: Sends HTTP
+  - id: gw
+    kind: container
+    name: Gateway
+    source: [src/gw.rs]
+    docs: [./adr.md]
+    uses:
+      - to: db
+        label: Queries
+        protocol: SQL
+        contract:
+          path: ./db-api.yaml
+          format: openapi
+          summary: Query contract
+    specs:
+      - id: GW-SPEC-1
+        title: Pools DB connections
+        status: draft
+        text: Reuses connections
+    children:
+      - id: router
+        kind: component
+        name: Router
+        source: [src/gw/router.rs]
+  - id: db
+    kind: container
+    shape: database
+    name: Database
+    source: [src/db.rs]
+flows:
+  - id: req
+    name: Request Flow
+    steps:
+      - from: client
+        to: gw
+        label: Ingress
+      - from: gw
+        to: db
+        label: Lookup
+    specs:
+      - id: FLOW-REQ-1
+        title: Requests carry correlation ID end-to-end
+        kind: invariant
+        criteria:
+          - Preserves correlation ID across gateway and database calls
+"#,
+        )
+        .unwrap();
+
+        let loaded = loader::load_project(&idx).unwrap();
+        let mut out = validate::compile_project(&loaded, true);
+        assert!(out.diagnostics.is_empty());
+
+        // Add a synthetic auto-extracted L4 child under gw to verify it is excluded from `children`
+        out.graph.nodes.insert(
+            "gw.auto_helper".to_string(),
+            ir::GraphNode {
+                id: "gw.auto_helper".to_string(),
+                parent: Some("gw".to_string()),
+                children: vec![],
+                kind: ir::NodeKind::Code,
+                shape: ir::NodeShape::Hex,
+                external: None,
+                name: "auto_helper".to_string(),
+                summary: None,
+                description_html: None,
+                description_markdown: None,
+                tech: vec![],
+                tags: vec![],
+                source: Some(vec!["src/gw.rs:1".to_string()]),
+                doc_ids: vec![],
+                spec_ids: vec![],
+                health: ir::VerificationRollup::default(),
+                auto_extracted: Some(true),
+                l4_mode: ir::L4Mode::Auto,
+            },
+        );
+        out.graph.nodes.get_mut("gw").unwrap().children.push("gw.auto_helper".to_string());
+
+        let slice = context::extract_context(&out.graph, "gw", 1).unwrap();
+        assert_eq!(slice.upstream_edges.len(), 1);
+        assert_eq!(slice.upstream_edges[0].from, "client");
+        assert_eq!(slice.downstream_edges.len(), 1);
+        assert_eq!(slice.downstream_edges[0].to, "db");
+        assert_eq!(slice.children.len(), 1);
+        assert_eq!(slice.children[0].id, "gw.router");
+        assert_eq!(slice.docs.len(), 1);
+        assert_eq!(slice.docs[0].title, "Gateway ADR");
+        assert_eq!(slice.flows.len(), 1);
+        assert_eq!(slice.flows[0].id, "req");
+        // Traversing flow spec is hydrated into slice.specs automatically
+        assert!(slice.specs.iter().any(|s| s.id == "FLOW-REQ-1"));
+
+        let md = context::render_context_markdown(&slice);
+        assert!(md.contains("## Target Scope (Edit Boundary)"));
+        assert!(md.contains("### Direct Children"));
+        assert!(md.contains("gw.router"));
+        assert!(!md.contains("gw.auto_helper"));
+        assert!(md.contains("## Upstream Callers — Inbound Blast Radius"));
+        assert!(md.contains("src/client.rs"));
+        assert!(md.contains("## Downstream Dependencies — Outbound Contracts"));
+        assert!(md.contains("openapi"));
+        assert!(md.contains("Query contract"));
+        assert!(md.contains("db-api.yaml"));
+        assert!(md.contains("src/db.rs"));
+        assert!(md.contains("## Traversing Flows"));
+        assert!(md.contains("Request Flow"));
+        assert!(md.contains("## Attached Docs"));
+        assert!(md.contains("Gateway ADR"));
+        assert!(md.contains("adr.md"));
+        assert!(md.contains("Draft"));
+        assert!(md.contains("*(cross-cutting flow: `req`)*"));
+        assert!(md.contains("Preserves correlation ID across gateway and database calls"));
+
+        // Verify linked trace locations and JSON camelCase fields
+        out.graph.specs.get_mut("GW-SPEC-1").unwrap().traces.push(ir::TestTrace {
+            file: "src/gw_test.rs".into(),
+            line: 42,
+            symbol: "pools_db_connections".into(),
+            language: "rust".into(),
+            result: None,
+        });
+        let traced_slice = context::extract_context(&out.graph, "gw", 1).unwrap();
+        let traced_json = serde_json::to_value(&traced_slice).unwrap();
+        assert!(traced_json.get("upstreamEdges").is_some());
+        assert!(traced_json.get("downstreamEdges").is_some());
+        let traced_md = context::render_context_markdown(&traced_slice);
+        assert!(traced_md.contains("`pools_db_connections` at `src/gw_test.rs:42`"));
+
+        // Direct flow ID lookup
+        let flow_slice = context::extract_context(&out.graph, "req", 1).unwrap();
+        assert!(flow_slice.center_nodes.iter().any(|n| n.id == "client"));
+        assert!(flow_slice.center_nodes.iter().any(|n| n.id == "gw"));
+        assert!(flow_slice.center_nodes.iter().any(|n| n.id == "db"));
+        assert!(flow_slice.specs.iter().any(|s| s.id == "FLOW-REQ-1"));
+        let flow_md = context::render_context_markdown(&flow_slice);
+        assert!(flow_md.contains("## Internal Target Edges"));
+        assert!(flow_md.contains("## Traversing Flows"));
+        assert!(flow_md.contains("FLOW-REQ-1"));
+
+        // Direct edge ID lookup
+        let edge_slice = context::extract_context(&out.graph, "edge:gw->db", 1).unwrap();
+        assert_eq!(edge_slice.center_nodes.len(), 2);
+        let edge_md = context::render_context_markdown(&edge_slice);
+        assert!(edge_md.contains("## Internal Target Edges"));
+        assert!(edge_md.contains("db-api.yaml"));
+        assert!(edge_md.contains("Query contract"));
+    }
+
+    // @spec CORE-CTX-01
+    #[test]
+    fn context_slicer_separates_transitive_directional_blast_radius_edges() {
+        let dir = tempdir().unwrap();
+        let idx = dir.path().join("index.yaml");
+        fs::write(
+            &idx,
+            r#"
+version: "1"
+project:
+  id: hops-dir
+  name: Directional Hops
+nodes:
+  - id: a
+    kind: container
+    name: A
+    uses:
+      - to: b
+        label: A to B
+  - id: b
+    kind: container
+    name: B
+    uses:
+      - to: c
+        label: B to C
+  - id: c
+    kind: container
+    name: C
+    uses:
+      - to: d
+        label: C to D
+  - id: d
+    kind: container
+    name: D
+    uses:
+      - to: e
+        label: D to E
+  - id: e
+    kind: container
+    name: E
+  - id: side
+    kind: container
+    name: Side
+    uses:
+      - to: d
+        label: Side to D
+"#,
+        )
+        .unwrap();
+
+        let loaded = loader::load_project(&idx).unwrap();
+        let out = validate::compile_project(&loaded, true);
+        assert!(out.diagnostics.is_empty());
+
+        let slice = context::extract_context(&out.graph, "c", 2).unwrap();
+        assert_eq!(slice.upstream_edges.len(), 1);
+        assert_eq!(slice.upstream_edges[0].id, "edge:b->c");
+        assert_eq!(slice.downstream_edges.len(), 1);
+        assert_eq!(slice.downstream_edges[0].id, "edge:c->d");
+        assert_eq!(slice.transitive_upstream_edges.len(), 1);
+        assert_eq!(slice.transitive_upstream_edges[0].id, "edge:a->b");
+        assert_eq!(slice.transitive_downstream_edges.len(), 1);
+        assert_eq!(slice.transitive_downstream_edges[0].id, "edge:d->e");
+
+        let md = context::render_context_markdown(&slice);
+        assert!(md.contains("### Transitive Upstream Callers (2+ Hops)"));
+        assert!(md.contains("`a` → `b`"));
+        assert!(md.contains("### Transitive Downstream Dependencies (2+ Hops)"));
+        assert!(md.contains("`d` → `e`"));
+        // Lateral edge side->d stays in Additional Neighborhood Edges
+        assert!(md.contains("## Additional Neighborhood Edges"));
+        assert!(md.contains("`side` → `d`"));
+    }
+
+    // @spec CORE-DIFF-01
+    #[test]
+    fn diff_engine_tracks_edge_contracts_and_node_source_boundaries() {
+        let base_dir = tempdir().unwrap();
+        let head_dir = tempdir().unwrap();
+        let same_dir = tempdir().unwrap();
+
+        let contract_v1 = "openapi: '3.1.0'\ninfo:\n  title: API\n  version: '1'\npaths: {}\n";
+        let contract_v2 = "openapi: '3.1.0'\ninfo:\n  title: API\n  version: '2'\npaths: {}\n";
+
+        fs::write(base_dir.path().join("c_mod.yaml"), contract_v1).unwrap();
+        fs::write(base_dir.path().join("c_drop.yaml"), contract_v1).unwrap();
+        fs::write(base_dir.path().join("c_same.yaml"), contract_v1).unwrap();
+
+        fs::write(head_dir.path().join("c_mod.yaml"), contract_v2).unwrap();
+        fs::write(head_dir.path().join("c_add.yaml"), contract_v1).unwrap();
+        fs::write(head_dir.path().join("c_same.yaml"), contract_v1).unwrap();
+
+        fs::write(same_dir.path().join("c_mod.yaml"), contract_v1).unwrap();
+        fs::write(same_dir.path().join("c_drop.yaml"), contract_v1).unwrap();
+        fs::write(same_dir.path().join("c_same.yaml"), contract_v1).unwrap();
+
+        let base_yaml = r#"
+version: "1"
+project:
+  id: diff-c
+  name: Diff Contracts
+nodes:
+  - id: a
+    kind: container
+    name: A
+    source: [src/a_v1.rs]
+    uses:
+      - to: b
+        label: Mod contract
+        contract:
+          path: ./c_mod.yaml
+          format: openapi
+          summary: Old summary
+      - to: c
+        label: Drop contract
+        contract:
+          path: ./c_drop.yaml
+          format: openapi
+      - to: d
+        label: Add contract
+      - to: e
+        label: Same contract
+        contract:
+          path: ./c_same.yaml
+          format: openapi
+  - id: b
+    kind: container
+    name: B
+  - id: c
+    kind: container
+    name: C
+  - id: d
+    kind: container
+    name: D
+  - id: e
+    kind: container
+    name: E
+"#;
+        let head_yaml = r#"
+version: "1"
+project:
+  id: diff-c
+  name: Diff Contracts
+nodes:
+  - id: a
+    kind: container
+    name: A
+    source: [src/a_v2.rs]
+    uses:
+      - to: b
+        label: Mod contract
+        contract:
+          path: ./c_mod.yaml
+          format: asyncapi
+          summary: New summary
+      - to: c
+        label: Drop contract
+      - to: d
+        label: Add contract
+        contract:
+          path: ./c_add.yaml
+          format: markdown
+      - to: e
+        label: Same contract
+        contract:
+          path: ./c_same.yaml
+          format: openapi
+  - id: b
+    kind: container
+    name: B
+  - id: c
+    kind: container
+    name: C
+  - id: d
+    kind: container
+    name: D
+  - id: e
+    kind: container
+    name: E
+"#;
+
+        fs::write(base_dir.path().join("index.yaml"), base_yaml).unwrap();
+        fs::write(head_dir.path().join("index.yaml"), head_yaml).unwrap();
+        fs::write(same_dir.path().join("index.yaml"), base_yaml).unwrap();
+
+        let base = validate::compile_project(&loader::load_project(&base_dir.path().join("index.yaml")).unwrap(), false).graph;
+        let head = validate::compile_project(&loader::load_project(&head_dir.path().join("index.yaml")).unwrap(), false).graph;
+        let same = validate::compile_project(&loader::load_project(&same_dir.path().join("index.yaml")).unwrap(), false).graph;
+
+        // Identical snapshots in different temp directories must show zero diff
+        let (_m_same, s_same) = diff::compute_graph_diff(&base, &same, "base", "same");
+        assert_eq!(s_same.counts.added, 0);
+        assert_eq!(s_same.counts.modified, 0);
+        assert_eq!(s_same.counts.removed, 0);
+
+        let (_m, summary) = diff::compute_graph_diff(&base, &head, "base", "head");
+        assert!(summary.nodes["a"].changes.iter().any(|c| c.contains("source boundary:")));
+        assert!(summary.edges["edge:a->b"].changes.iter().any(|c| c.contains("contract format:")));
+        assert!(summary.edges["edge:a->b"].changes.iter().any(|c| c.contains("contract summary changed")));
+        assert!(summary.edges["edge:a->b"].changes.iter().any(|c| c.contains("contract content changed")));
+        assert!(summary.edges["edge:a->c"].changes.iter().any(|c| c.contains("contract removed: `./c_drop.yaml`")));
+        assert!(summary.edges["edge:a->d"].changes.iter().any(|c| c.contains("contract added: `./c_add.yaml`")));
+        assert!(!summary.edges.contains_key("edge:a->e"));
+    }
+
+    // @spec CORE-DIFF-01
     #[test]
     fn diff_engine_covers_flows_removed_parents_and_empty_diff_markdown() {
         let dir = tempdir().unwrap();
@@ -786,6 +1173,7 @@ flows:
         assert!(md.contains("+ ADDED"));
     }
 
+    // @spec CORE-SYM-01
     #[test]
     fn symbol_index_renames_specs_flows_children_and_rejects_invalid_renames() {
         let dir = tempdir().unwrap();

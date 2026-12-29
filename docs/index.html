@@ -420,7 +420,7 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
         <h2 class="section-title">Editor LSP, MCP server, and agent skills</h2>
         <p class="section-lead">
           The same compiled graph IR powers live YAML and code diagnostics in your IDE, scoped
-          architectural queries over MCP, and six lifecycle skills for AI coding agents.
+          architectural queries over MCP, and seven lifecycle skills for AI coding agents.
         </p>
 
         <div class="tooling-split">
@@ -459,10 +459,10 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
               <code class="inline-code">see4spec context</code> or the five live MCP tools
               (<code class="inline-code">list_nodes</code>, <code class="inline-code">get_context</code>,
               <code class="inline-code">search_specs</code>, <code class="inline-code">get_trace_coverage</code>,
-              <code class="inline-code">validate_arch</code>), paired with six SDD workflow skills on
+              <code class="inline-code">validate_arch</code>), paired with seven SDD workflow skills on
               <a href="https://skills.sh/dselck/See4Spec" target="_blank" rel="noopener noreferrer">skills.sh</a>:
             </p>
-<pre class="code-block"><code><span class="tok-comment"># Install all 6 SDD workflow skills for Claude Code, Cursor, Codex &amp; Antigravity</span>
+<pre class="code-block"><code><span class="tok-comment"># Install all 7 SDD workflow skills for Claude Code, Cursor, Codex &amp; Antigravity</span>
 <span class="tok-cmd">npx</span> skills add dselck/See4Spec</code></pre>
             <table class="skill-table" aria-label="Included See4Spec agent skills">
               <thead>
@@ -484,9 +484,14 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
                   <td>Author C4 YAML, contracts, <code class="inline-code">spec_ref</code>, and <code class="inline-code">@spec-def</code></td>
                 </tr>
                 <tr>
+                  <td>see4spec-plan</td>
+                  <td>Plan</td>
+                  <td>Decompose greenfield apps &amp; multi-component work into waves</td>
+                </tr>
+                <tr>
                   <td>see4spec-implement</td>
                   <td>Implement</td>
-                  <td>Implement within C4 boundaries and add <code class="inline-code">@spec</code> tests</td>
+                  <td>Implement a single fenced slice and add <code class="inline-code">@spec</code> tests</td>
                 </tr>
                 <tr>
                   <td>see4spec-drift-audit</td>
@@ -581,7 +586,7 @@ it(<span class="tok-str">"computes C4 breadcrumb hierarchy and resolves spec tar
 <span class="tok-comment"># Or install the bundled .vsix directly from GitHub Releases</span>
 <span class="tok-cmd">code</span> --install-extension see4spec-vscode-v0.1.4.vsix
 
-<span class="tok-comment"># 2. Install the 6 AI agent workflow skills via skills.sh</span>
+<span class="tok-comment"># 2. Install the 7 AI agent workflow skills via skills.sh</span>
 <span class="tok-cmd">npx</span> skills add dselck/See4Spec --list
 <span class="tok-cmd">npx</span> skills add dselck/See4Spec
 

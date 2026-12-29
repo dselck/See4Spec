@@ -255,7 +255,7 @@ pub fn resource_templates() -> Value {
         {
             "uri": "see4spec://docs/<doc_id>",
             "name": "Compiled Architecture Document",
-            "description": "Sanitized HTML rendered from any Markdown file linked via `docs:` in the architecture YAML.",
+            "description": "Raw Markdown documentation referenced via `docs:` in the architecture YAML.",
             "mimeType": "text/markdown"
         }
     ])
@@ -265,23 +265,24 @@ pub fn tool_definitions() -> Value {
     json!([
         {
             "name": "list_nodes",
-            "description": "List C4 nodes in the compiled architecture, optionally filtered by C4 kind, parent ID, or tag.",
+            "description": "List C4 nodes in the compiled architecture, optionally filtered by C4 kind, parent ID, tech, or tag.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "kind": { "type": "string", "enum": ["actor", "system", "container", "component", "code"] },
                     "parent": { "type": "string" },
+                    "tech": { "type": "string" },
                     "tag": { "type": "string" }
                 }
             }
         },
         {
             "name": "get_context",
-            "description": "Extract minimal local architectural context (target node or spec, N-hop neighbors, edge contracts, specs, and traced tests).",
+            "description": "Extract minimal local architectural context for a node, spec, flow, or edge ID (target edit boundary, internal edges, direct children, direct and transitive upstream callers and downstream dependencies with contract/source paths, traversing flows with hydrated flow specs, attached docs, specs, and traced tests).",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "target": { "type": "string", "description": "Canonical Node ID or Spec ID" },
+                    "target": { "type": "string", "description": "Canonical Node ID, Spec ID, Flow ID, or Edge ID" },
                     "hops": { "type": "integer", "minimum": 0, "maximum": 3, "default": 1 },
                     "format": { "type": "string", "enum": ["md", "json"], "default": "md" }
                 },
@@ -290,12 +291,13 @@ pub fn tool_definitions() -> Value {
         },
         {
             "name": "search_specs",
-            "description": "Search specifications by query string, spec kind, level, or verification state.",
+            "description": "Search specifications by query string, spec kind, status, level, or verification state.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "query": { "type": "string" },
                     "kind": { "type": "string", "enum": ["functional", "contract", "invariant", "nfr", "security"] },
+                    "status": { "type": "string", "enum": ["draft", "accepted", "deprecated"] },
                     "level": { "type": "string", "enum": ["system", "container", "component", "code", "contract", "flow"] },
                     "verifyState": { "type": "string", "enum": ["passed", "failed", "skipped", "linked", "untraced"] }
                 }
@@ -346,7 +348,23 @@ fn tool_list_nodes(cfg: &McpServerConfig, args: &Value) -> Value {
         .and_then(|v| v.as_str())
         .and_then(NodeKind::parse);
     let parent_filter = args.get("parent").and_then(|v| v.as_str());
+    let tech_filter = args.get("tech").and_then(|v| v.as_str());
     let tag_filter = args.get("tag").and_then(|v| v.as_str());
+
+    let mut depends_on: std::collections::BTreeMap<&str, std::collections::BTreeSet<&str>> =
+        std::collections::BTreeMap::new();
+    let mut depended_on_by: std::collections::BTreeMap<&str, std::collections::BTreeSet<&str>> =
+        std::collections::BTreeMap::new();
+    for edge in snap.graph.edges.values() {
+        depends_on
+            .entry(edge.from.as_str())
+            .or_default()
+            .insert(edge.to.as_str());
+        depended_on_by
+            .entry(edge.to.as_str())
+            .or_default()
+            .insert(edge.from.as_str());
+    }
 
     let items: Vec<Value> = snap
         .graph
@@ -354,8 +372,20 @@ fn tool_list_nodes(cfg: &McpServerConfig, args: &Value) -> Value {
         .values()
         .filter(|n| kind_filter.is_none_or(|k| n.kind == k))
         .filter(|n| parent_filter.is_none_or(|p| n.parent.as_deref() == Some(p)))
+        .filter(|n| {
+            tech_filter
+                .is_none_or(|tf| n.tech.iter().any(|nt| nt.eq_ignore_ascii_case(tf)))
+        })
         .filter(|n| tag_filter.is_none_or(|t| n.tags.iter().any(|nt| nt == t)))
         .map(|n| {
+            let deps: Vec<&str> = depends_on
+                .get(n.id.as_str())
+                .map(|s| s.iter().copied().collect())
+                .unwrap_or_default();
+            let callers: Vec<&str> = depended_on_by
+                .get(n.id.as_str())
+                .map(|s| s.iter().copied().collect())
+                .unwrap_or_default();
             json!({
                 "id": n.id,
                 "name": n.name,
@@ -365,6 +395,9 @@ fn tool_list_nodes(cfg: &McpServerConfig, args: &Value) -> Value {
                 "summary": n.summary,
                 "tech": n.tech,
                 "tags": n.tags,
+                "source": n.source,
+                "dependsOn": deps,
+                "dependedOnBy": callers,
                 "specIds": n.spec_ids,
                 "health": n.health,
                 "autoExtracted": n.auto_extracted,
@@ -388,7 +421,7 @@ fn tool_get_context(cfg: &McpServerConfig, args: &Value) -> Value {
     };
 
     let Some(slice) = extract_context(&snap.graph, target, hops) else {
-        return tool_text(format!("Node or spec ID `{target}` not found"), true);
+        return tool_text(format!("Node, spec, flow, or edge ID `{target}` not found"), true);
     };
 
     if format == "json" {
@@ -409,6 +442,10 @@ fn tool_search_specs(cfg: &McpServerConfig, args: &Value) -> Value {
         .map(|s| s.to_ascii_lowercase());
     let kind_f = args
         .get("kind")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_ascii_lowercase());
+    let status_f = args
+        .get("status")
         .and_then(|v| v.as_str())
         .map(|s| s.to_ascii_lowercase());
     let level_f = args
@@ -439,6 +476,11 @@ fn tool_search_specs(cfg: &McpServerConfig, args: &Value) -> Value {
             }
             if let Some(kf) = &kind_f {
                 if format!("{:?}", sp.kind).to_ascii_lowercase() != *kf {
+                    return false;
+                }
+            }
+            if let Some(sf) = &status_f {
+                if format!("{:?}", sp.status).to_ascii_lowercase() != *sf {
                     return false;
                 }
             }
@@ -606,6 +648,7 @@ nodes:
       - id: api
         kind: container
         name: API
+        tech: [Rust]
         tags: [backend]
         uses:
           - to: sys.db
@@ -684,7 +727,7 @@ nodes:
     fn executes_all_five_mcp_tools_with_accurate_compiled_data() {
         let (_dir, cfg) = sample_cfg();
         let input = concat!(
-            r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_nodes","arguments":{"tag":"backend"}}}"#,
+            r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_nodes","arguments":{"tag":"backend","tech":"rust"}}}"#,
             "\n",
             r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_context","arguments":{"target":"sys.api","hops":1,"format":"md"}}}"#,
             "\n",
@@ -706,12 +749,16 @@ nodes:
 
         assert_eq!(lines.len(), 5);
         let nodes_txt = lines[0]["result"]["content"][0]["text"].as_str().unwrap();
-        assert!(nodes_txt.contains("sys.api"));
-        assert!(!nodes_txt.contains("sys.db"));
+        let nodes_json: Value = serde_json::from_str(nodes_txt).unwrap();
+        let nodes_arr = nodes_json.as_array().unwrap();
+        assert_eq!(nodes_arr.len(), 1);
+        assert_eq!(nodes_arr[0]["id"], "sys.api");
+        assert_eq!(nodes_arr[0]["dependsOn"], json!(["sys.db"]));
 
         let ctx_txt = lines[1]["result"]["content"][0]["text"].as_str().unwrap();
         assert!(ctx_txt.contains("API-1"));
         assert!(ctx_txt.contains("test_api_1"));
+        assert!(ctx_txt.contains("Downstream Dependencies"));
 
         let spec_txt = lines[2]["result"]["content"][0]["text"].as_str().unwrap();
         assert!(spec_txt.contains("API-1"));
@@ -854,7 +901,7 @@ nodes:
         let input = concat!(
             r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_nodes","arguments":{"kind":"container","tag":"backend","parent":"sys"}}}"#,
             "\n",
-            r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_specs","arguments":{"kind":"security","level":"container","verifyState":"untraced"}}}"#,
+            r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_specs","arguments":{"kind":"security","status":"draft","level":"container","verifyState":"untraced"}}}"#,
             "\n",
             r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_trace_coverage","arguments":{"untracedOnly":true}}}"#,
             "\n",
@@ -874,8 +921,13 @@ nodes:
 
         assert_eq!(lines.len(), 5);
         let list_txt = lines[0]["result"]["content"][0]["text"].as_str().unwrap();
-        assert!(list_txt.contains("sys.api"));
-        assert!(!list_txt.contains("sys.db"));
+        let list_json: Value = serde_json::from_str(list_txt).unwrap();
+        let list_arr = list_json.as_array().unwrap();
+        assert_eq!(list_arr.len(), 1);
+        assert_eq!(list_arr[0]["id"], "sys.api");
+        assert_eq!(list_arr[0]["dependsOn"], json!(["sys.db"]));
+        assert_eq!(list_arr[0]["dependedOnBy"], json!([]));
+        assert!(list_arr[0].get("source").is_some());
 
         let search_txt = lines[1]["result"]["content"][0]["text"].as_str().unwrap();
         assert!(search_txt.contains("API-2"));
@@ -896,5 +948,31 @@ nodes:
         assert!(val_txt.contains("BOGUS-99"));
 
         assert_eq!(lines[4]["result"]["isError"], true);
+    }
+
+    // @spec MCP-TOOLS-01
+    #[test]
+    fn mcp_tools_recompile_fresh_after_arch_mutation_and_filter_tech() {
+        let (_dir, cfg) = sample_cfg();
+        let req_py = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_nodes","arguments":{"tech":"python"}}}"#;
+        let mut out1 = Vec::new();
+        serve_stdio(&cfg, Cursor::new(format!("{req_py}\n")), &mut out1).unwrap();
+        let resp1: Value = serde_json::from_slice(&out1).unwrap();
+        let arr1: Value =
+            serde_json::from_str(resp1["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(arr1.as_array().unwrap().len(), 0);
+
+        // Mutate arch/index.yaml on disk and verify next tool call picks it up immediately
+        let updated = fs::read_to_string(&cfg.entry).unwrap()
+            + "      - id: worker\n        kind: container\n        name: Worker\n        tech: [Python]\n";
+        fs::write(&cfg.entry, updated).unwrap();
+
+        let mut out2 = Vec::new();
+        serve_stdio(&cfg, Cursor::new(format!("{req_py}\n")), &mut out2).unwrap();
+        let resp2: Value = serde_json::from_slice(&out2).unwrap();
+        let arr2: Value =
+            serde_json::from_str(resp2["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(arr2.as_array().unwrap().len(), 1);
+        assert_eq!(arr2[0]["id"], "sys.worker");
     }
 }

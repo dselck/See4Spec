@@ -1,6 +1,8 @@
 mod docs;
+mod serve;
+mod watcher;
 
-use see4spec_bundle::{compile_all_docs, render_embed_js, render_standalone_html, write_bundle};
+use see4spec_bundle::{compile_all_docs, write_bundle};
 use see4spec_core::context::{extract_context, render_context_markdown};
 use see4spec_core::diff::{compute_graph_diff, render_diff_markdown};
 use see4spec_core::ir::{CompiledGraph, VerifyState};
@@ -8,8 +10,7 @@ use see4spec_core::loader::{load_project, LoadDiagnostic};
 use see4spec_core::schema::export_json_schema;
 use see4spec_core::validate::{compile_project, Diagnostic, DiagnosticSeverity};
 use see4spec_layout::{
-    layout_graph, layout_graph_with_overrides, load_layout_overrides, merge_scope_overrides,
-    save_layout_overrides, LayoutOverrides,
+    layout_graph, layout_graph_with_overrides, load_layout_overrides, LayoutOverrides,
 };
 use see4spec_lsp::{serve_lsp, LspConfig};
 use see4spec_mcp::{serve_stdio, McpServerConfig};
@@ -18,16 +19,12 @@ use see4spec_trace::{
 };
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use miette::{Diagnostic as MietteDiagnostic, NamedSource, Report, Severity, SourceSpan as MietteSpan};
-use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use std::fs;
-use std::io::{self, BufReader, Read};
+use std::io::{self, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, RwLock};
 use tempfile::TempDir;
-use tiny_http::{Header, Method, Response, Server, StatusCode};
 
 /// Architecture-first Visual Spec-Driven Development compiler
 ///
@@ -116,12 +113,15 @@ enum Commands {
     /// automatically reloads via `/__reload`. Enabling Layout Edit mode in the
     /// viewer lets you drag cards on an 8px grid and persist positions via
     /// `POST /__layout` or reset scopes via `DELETE /__layout`.
-    #[command(after_long_help = "Examples:\n  see4spec serve\n  see4spec serve --port 8080 --results ctrf.json\n  see4spec serve --entry arch/index.yaml --layout arch/.arch-layout.json")]
+    #[command(after_long_help = "Examples:\n  see4spec serve\n  see4spec serve --host 0.0.0.0 --port 4040\n  see4spec serve --port 8080 --results ctrf.json\n  see4spec serve --entry arch/index.yaml --layout arch/.arch-layout.json")]
     Serve {
         /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
         entry: PathBuf,
-        /// Localhost TCP port to bind the HTTP explorer server on
+        /// Host address or interface to bind the HTTP explorer server on (use `0.0.0.0` or `::` to expose outside localhost)
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        /// TCP port to bind the HTTP explorer server on
         #[arg(long, default_value_t = 4040)]
         port: u16,
         /// JUnit XML or CTRF JSON test report files to ingest for live health badges (repeatable)
@@ -152,13 +152,16 @@ enum Commands {
     },
     /// Extract minimal architectural + spec + test context for AI coding agents
     ///
-    /// Given any canonical node ID (such as `see4spec.core.diff`) or specification
-    /// ID (such as `CORE-DIFF-01`), slices the target entity, its N-hop neighbors,
-    /// attached edge contracts, structured specs, and linked `@spec` test file/line
-    /// locations into concise Markdown or JSON for focused agent context windows.
-    #[command(after_long_help = "Examples:\n  see4spec context CORE-DIFF-01\n  see4spec context see4spec.core.validator --hops 2 --format md\n  see4spec context API-HEALTH-01 --format json")]
+    /// Given any canonical node ID (such as `see4spec.core.diff`), specification
+    /// ID (such as `CORE-DIFF-01`), flow ID (such as `build-pipeline`), or edge ID
+    /// (such as `edge:a->b`), slices the target entity, its directional N-hop
+    /// blast radius (direct and transitive upstream callers and downstream
+    /// dependencies), attached edge contracts, traversing flows with hydrated
+    /// flow specs, structured specs, and linked `@spec` test file/line locations
+    /// into concise Markdown or JSON for focused agent context windows.
+    #[command(after_long_help = "Examples:\n  see4spec context CORE-DIFF-01\n  see4spec context see4spec.core.validator --hops 2 --format md\n  see4spec context build-pipeline --hops 1 --format md\n  see4spec context edge:see4spec.cli->see4spec.core --format md\n  see4spec context API-HEALTH-01 --format json")]
     Context {
-        /// Canonical Node ID (e.g. `platform.api`) or Specification ID (e.g. `API-HEALTH-01`)
+        /// Canonical Node ID, Specification ID, Flow ID, or Edge ID (e.g. `platform.api`, `API-HEALTH-01`, `build-pipeline`, `edge:web->api`)
         target: String,
         /// Path to the root architecture YAML entrypoint
         #[arg(long, default_value = "arch/index.yaml")]
@@ -413,15 +416,15 @@ fn print_compile_diagnostics(diags: &[Diagnostic]) -> bool {
     has_error
 }
 
-struct PipelineResult {
-    graph: CompiledGraph,
-    trace_report: TraceScanReport,
-    watched_paths: Vec<PathBuf>,
-    source_roots: Vec<PathBuf>,
-    has_errors: bool,
+pub(crate) struct PipelineResult {
+    pub(crate) graph: CompiledGraph,
+    pub(crate) trace_report: TraceScanReport,
+    pub(crate) watched_paths: Vec<PathBuf>,
+    pub(crate) source_roots: Vec<PathBuf>,
+    pub(crate) has_errors: bool,
 }
 
-fn resolve_layout_path(entry: &Path, explicit: Option<&Path>) -> PathBuf {
+pub(crate) fn resolve_layout_path(entry: &Path, explicit: Option<&Path>) -> PathBuf {
     if let Some(p) = explicit {
         p.to_path_buf()
     } else {
@@ -433,7 +436,7 @@ fn resolve_layout_path(entry: &Path, explicit: Option<&Path>) -> PathBuf {
     }
 }
 
-fn run_pipeline(
+pub(crate) fn run_pipeline(
     entry: &Path,
     results: &[PathBuf],
     strict: bool,
@@ -512,10 +515,11 @@ fn main() {
         } => cmd_build(&entry, &out, &results, layout.as_deref(), emit_json, strict),
         Commands::Serve {
             entry,
+            host,
             port,
             results,
             layout,
-        } => cmd_serve(&entry, port, &results, layout.as_deref()),
+        } => serve::cmd_serve(&entry, &host, port, &results, layout.as_deref()),
         Commands::Trace {
             entry,
             results,
@@ -643,7 +647,7 @@ imports:
     }
 
     let schema_path = dir.join("arch.schema.json");
-    if cmd_schema(&schema_path) != 0 {
+    if !schema_path.exists() && cmd_schema(&schema_path) != 0 {
         return 1;
     }
 
@@ -751,322 +755,6 @@ fn cmd_build(
     0
 }
 
-fn is_relevant_fs_event(res: &Result<notify::Event, notify::Error>) -> bool {
-    match res {
-        Ok(ev) => matches!(
-            ev.kind,
-            notify::EventKind::Create(_)
-                | notify::EventKind::Modify(_)
-                | notify::EventKind::Remove(_)
-        ),
-        Err(_) => false,
-    }
-}
-
-fn percent_decode(s: &str) -> String {
-    let mut bytes = Vec::with_capacity(s.len());
-    let raw = s.as_bytes();
-    let mut i = 0;
-    while i < raw.len() {
-        if raw[i] == b'%' && i + 2 < raw.len() {
-            if let Ok(hex) = std::str::from_utf8(&raw[i + 1..i + 3]) {
-                if let Ok(val) = u8::from_str_radix(hex, 16) {
-                    bytes.push(val);
-                    i += 3;
-                    continue;
-                }
-            }
-        } else if raw[i] == b'+' {
-            bytes.push(b' ');
-            i += 1;
-            continue;
-        }
-        bytes.push(raw[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&bytes).into_owned()
-}
-
-fn query_param(query: &str, name: &str) -> Option<String> {
-    for pair in query.split('&') {
-        if let Some((k, v)) = pair.split_once('=') {
-            if k == name {
-                return Some(percent_decode(v));
-            }
-        }
-    }
-    None
-}
-
-fn cmd_serve(entry: &Path, port: u16, results: &[PathBuf], layout: Option<&Path>) -> i32 {
-    let layout_path = resolve_layout_path(entry, layout);
-    let reload_script = r#"<script>
-(function() {
-  window.__SEE4SPEC_SERVE__ = true;
-  let ver = null;
-  window.__SEE4SPEC_SET_VERSION__ = function(v) { ver = String(v); };
-  setInterval(async () => {
-    try {
-      const r = await fetch('/__reload', { cache: 'no-store' });
-      const v = await r.text();
-      if (ver !== null && v !== ver) location.reload();
-      ver = v;
-    } catch {}
-  }, 800);
-})();
-</script>"#;
-
-    struct ServeArtifacts {
-        html: String,
-        embed: String,
-        graph: CompiledGraph,
-        watched_paths: Vec<PathBuf>,
-        source_roots: Vec<PathBuf>,
-    }
-
-    let build_artifacts = || -> Result<ServeArtifacts, String> {
-        let overrides = load_layout_overrides(&layout_path)?;
-        let res = run_pipeline(entry, results, false, true, true, overrides.as_ref())
-            .map_err(|_| "Architecture compilation failed".to_string())?;
-        if res.has_errors {
-            return Err("Architecture validation reported errors".to_string());
-        }
-        let html = render_standalone_html(&res.graph, Some(reload_script))
-            .map_err(|e| e.to_string())?;
-        let embed = render_embed_js(&res.graph).map_err(|e| e.to_string())?;
-        Ok(ServeArtifacts {
-            html,
-            embed,
-            graph: res.graph,
-            watched_paths: res.watched_paths,
-            source_roots: res.source_roots,
-        })
-    };
-
-    let init = match build_artifacts() {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("error: {e}");
-            return 1;
-        }
-    };
-    let watched_paths = init.watched_paths;
-    let source_roots = init.source_roots;
-
-    let state = Arc::new(RwLock::new((init.html, init.embed)));
-    let version = Arc::new(AtomicU64::new(1));
-
-    // Start file watcher thread
-    let watch_state = Arc::clone(&state);
-    let watch_ver = Arc::clone(&version);
-    let entry_buf = entry.to_path_buf();
-    let results_buf = results.to_vec();
-    let watch_layout_path = layout_path.clone();
-    let _watcher_handle = std::thread::spawn(move || {
-        let (tx, rx) = std::sync::mpsc::channel();
-        let Ok(mut watcher) = RecommendedWatcher::new(tx, notify::Config::default()) else {
-            return;
-        };
-        if let Some(arch_dir) = entry_buf.parent() {
-            let _ = watcher.watch(arch_dir, RecursiveMode::Recursive);
-        }
-        if let Some(layout_dir) = watch_layout_path.parent() {
-            if !layout_dir.as_os_str().is_empty() && layout_dir.exists() {
-                let _ = watcher.watch(layout_dir, RecursiveMode::NonRecursive);
-            }
-        }
-        for p in &watched_paths {
-            let _ = watcher.watch(p, RecursiveMode::NonRecursive);
-        }
-        for r in &source_roots {
-            if r.exists() {
-                let _ = watcher.watch(r, RecursiveMode::Recursive);
-            }
-        }
-        while let Ok(event_res) = rx.recv() {
-            let mut relevant = is_relevant_fs_event(&event_res);
-            std::thread::sleep(std::time::Duration::from_millis(120));
-            while let Ok(more) = rx.try_recv() {
-                if is_relevant_fs_event(&more) {
-                    relevant = true;
-                }
-            }
-            if !relevant {
-                continue;
-            }
-            let overrides = load_layout_overrides(&watch_layout_path).ok().flatten();
-            if let Ok(res) = run_pipeline(
-                &entry_buf,
-                &results_buf,
-                false,
-                true,
-                true,
-                overrides.as_ref(),
-            ) {
-                if !res.has_errors {
-                    if let (Ok(html), Ok(embed)) = (
-                        render_standalone_html(&res.graph, Some(reload_script)),
-                        render_embed_js(&res.graph),
-                    ) {
-                        if let Ok(mut guard) = watch_state.write() {
-                            if guard.0 != html || guard.1 != embed {
-                                *guard = (html, embed);
-                                let next_v = watch_ver.fetch_add(1, Ordering::SeqCst) + 1;
-                                println!("Rebuilt architecture (v{next_v})");
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    });
-
-    let addr = format!("127.0.0.1:{port}");
-    let server = match Server::http(&addr) {
-        Ok(s) => s,
-        Err(e) => {
-            eprintln!("error: failed to bind `{addr}`: {e}");
-            return 1;
-        }
-    };
-    println!("Serving architecture explorer at http://{addr}");
-
-    for mut req in server.incoming_requests() {
-        let full_url = req.url().to_string();
-        let (url, query) = full_url.split_once('?').unwrap_or((full_url.as_str(), ""));
-        if url == "/__reload" {
-            let v = version.load(Ordering::SeqCst).to_string();
-            let _ = req.respond(Response::from_string(v));
-            continue;
-        }
-        if url == "/__layout" && *req.method() == Method::Post {
-            let mut body = String::new();
-            const MAX_BODY: u64 = 2 * 1024 * 1024;
-            if req.as_reader().take(MAX_BODY + 1).read_to_string(&mut body).is_err()
-                || body.len() as u64 > MAX_BODY
-            {
-                let _ = req.respond(
-                    Response::from_string(r#"{"error":"Invalid or oversized payload"}"#)
-                        .with_status_code(StatusCode(400)),
-                );
-                continue;
-            }
-            let incoming: LayoutOverrides = match serde_json::from_str(&body) {
-                Ok(v) => v,
-                Err(e) => {
-                    let _ = req.respond(
-                        Response::from_string(
-                            serde_json::json!({ "error": format!("Invalid JSON: {e}") }).to_string(),
-                        )
-                        .with_status_code(StatusCode(400)),
-                    );
-                    continue;
-                }
-            };
-            let mut existing = load_layout_overrides(&layout_path)
-                .ok()
-                .flatten()
-                .unwrap_or_default();
-            merge_scope_overrides(&mut existing, incoming);
-            if let Err(e) = save_layout_overrides(&layout_path, &existing) {
-                let _ = req.respond(
-                    Response::from_string(serde_json::json!({ "error": e }).to_string())
-                        .with_status_code(StatusCode(500)),
-                );
-                continue;
-            }
-            match build_artifacts() {
-                Ok(built) => {
-                    if let Ok(mut guard) = state.write() {
-                        *guard = (built.html, built.embed);
-                    }
-                    let next_v = version.fetch_add(1, Ordering::SeqCst) + 1;
-                    let json_resp = serde_json::json!({ "ok": true, "version": next_v }).to_string();
-                    let resp = Response::from_string(json_resp).with_header(
-                        Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap(),
-                    );
-                    let _ = req.respond(resp);
-                }
-                Err(e) => {
-                    let _ = req.respond(
-                        Response::from_string(serde_json::json!({ "error": e }).to_string())
-                            .with_status_code(StatusCode(500)),
-                    );
-                }
-            }
-            continue;
-        }
-        if url == "/__layout" && *req.method() == Method::Delete {
-            let scope_param = query_param(query, "scope");
-            let mut existing = load_layout_overrides(&layout_path)
-                .ok()
-                .flatten()
-                .unwrap_or_default();
-            if let Some(ref sid) = scope_param {
-                existing.scopes.remove(sid);
-            } else {
-                existing.scopes.clear();
-            }
-            if let Err(e) = save_layout_overrides(&layout_path, &existing) {
-                let _ = req.respond(
-                    Response::from_string(serde_json::json!({ "error": e }).to_string())
-                        .with_status_code(StatusCode(500)),
-                );
-                continue;
-            }
-            match build_artifacts() {
-                Ok(built) => {
-                    if let Ok(mut guard) = state.write() {
-                        *guard = (built.html, built.embed);
-                    }
-                    let next_v = version.fetch_add(1, Ordering::SeqCst) + 1;
-                    let scope_layout = scope_param
-                        .as_deref()
-                        .and_then(|sid| built.graph.scopes.get(sid));
-                    let json_resp = serde_json::json!({
-                        "ok": true,
-                        "version": next_v,
-                        "scope": scope_layout,
-                    })
-                    .to_string();
-                    let resp = Response::from_string(json_resp).with_header(
-                        Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap(),
-                    );
-                    let _ = req.respond(resp);
-                }
-                Err(e) => {
-                    let _ = req.respond(
-                        Response::from_string(serde_json::json!({ "error": e }).to_string())
-                            .with_status_code(StatusCode(500)),
-                    );
-                }
-            }
-            continue;
-        }
-        if url == "/embed.js" {
-            let embed = state
-                .read()
-                .map(|g| g.1.clone())
-                .unwrap_or_default();
-            let resp = Response::from_string(embed).with_header(
-                Header::from_bytes("Content-Type", "application/javascript; charset=utf-8").unwrap(),
-            );
-            let _ = req.respond(resp);
-            continue;
-        }
-        let html = state
-            .read()
-            .map(|g| g.0.clone())
-            .unwrap_or_default();
-        let resp = Response::from_string(html).with_header(
-            Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap(),
-        );
-        let _ = req.respond(resp);
-    }
-
-    0
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct TraceJsonOutput<'a> {
@@ -1162,7 +850,7 @@ fn cmd_context(target: &str, entry: &Path, hops: usize, format: ContextFormat) -
         return 1;
     };
     let Some(slice) = extract_context(&res.graph, target, hops) else {
-        eprintln!("error: node or spec ID `{target}` not found");
+        eprintln!("error: node, spec, flow, or edge ID `{target}` not found");
         return 1;
     };
 
@@ -1465,11 +1153,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cli_helpers_decode_query_params_resolve_layout_and_compute_offsets() {
-        assert_eq!(percent_decode("hello%20world+ok%2F1"), "hello world ok/1");
-        assert_eq!(query_param("a=1&scope=see4spec.core&b=2", "scope").as_deref(), Some("see4spec.core"));
-        assert_eq!(query_param("a=1", "missing"), None);
-
+    fn cli_helpers_resolve_layout_and_compute_offsets() {
         assert_eq!(
             resolve_layout_path(Path::new("arch/index.yaml"), None),
             PathBuf::from("arch/.arch-layout.json")

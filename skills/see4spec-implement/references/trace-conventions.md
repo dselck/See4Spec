@@ -25,12 +25,14 @@ it("returns cached transaction ID on duplicate idempotency key", () => {
 ```
 
 ### Python
-Place `# @spec <ID>` on the line above `def test_...` (or inside its docstring `#` comment):
+For top-level `pytest` functions, place `# @spec <ID>` on the line above `def test_...` or on the first line inside it.
+For **`unittest.TestCase` methods**, always place `# @spec <ID>` on the **first line inside `def test_...():`**—putting it above the first method inside a class body causes Tree-sitter to attribute the trace to the enclosing `Test...` class symbol instead of the test method:
 ```python
-# @spec AUTH-RATE-01
-def test_rate_limit_includes_retry_after():
-    assert resp.status_code == 429
-    assert int(resp.headers["Retry-After"]) >= 1
+class TestRateLimit(unittest.TestCase):
+    def test_rate_limit_includes_retry_after(self):
+        # @spec AUTH-RATE-01
+        assert resp.status_code == 429
+        assert int(resp.headers["Retry-After"]) >= 1
 ```
 
 ### Go

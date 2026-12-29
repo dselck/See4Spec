@@ -27,7 +27,7 @@ flows:
       - from: see4spec.bundle
         to: github_pages
         label: Publish demo & docs site
-        note: Stage static bundle, graph.json, and reference.json
+        note: Stage static bundle (`index.html`, `embed.js`) and `graph.json` (`reference.json` is emitted by `see4spec docs`)
       - from: architect
         to: see4spec.viewer
         label: Fly through scopes, filters & specs

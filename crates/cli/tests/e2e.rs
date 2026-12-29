@@ -47,7 +47,10 @@ nodes:
 
     assert!(!out.status.success());
     let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("T001"));
     assert!(stderr.contains("UNKNOWN-99"));
+    assert!(stderr.contains("lib.rs:1"));
+    assert!(stderr.contains("bad_link"));
 }
 
 // @spec FLOW-BUILD-01
@@ -273,6 +276,18 @@ fn cli_docs_exports_clap_docstrings_schema_and_mcp_reference() {
         );
         let args = cmd["args"].as_array().unwrap();
         assert!(!args.is_empty(), "expected args for {name}");
+        if name == "serve" {
+            let host_arg = args
+                .iter()
+                .find(|a| a["long"].as_str() == Some("--host"))
+                .expect("serve command missing --host flag");
+            assert_eq!(host_arg["defaultValues"][0].as_str(), Some("127.0.0.1"));
+            let port_arg = args
+                .iter()
+                .find(|a| a["long"].as_str() == Some("--port"))
+                .expect("serve command missing --port flag");
+            assert_eq!(port_arg["defaultValues"][0].as_str(), Some("4040"));
+        }
     }
 
     assert_eq!(parsed["yamlSchema"].as_array().unwrap().len(), 13);
@@ -290,7 +305,14 @@ fn cli_docs_exports_clap_docstrings_schema_and_mcp_reference() {
     assert!(md_txt.contains("## CLI Commands"));
     assert!(md_txt.contains("### `see4spec build`"));
     assert!(md_txt.contains("## YAML Authoring Schema"));
+    assert!(md_txt.contains("## YAML Enums"));
     assert!(md_txt.contains("## Diagnostics"));
+    assert!(md_txt.contains("## MCP Tools"));
+    assert!(md_txt.contains("## MCP Resources"));
+    for cmd in commands {
+        let name = cmd["name"].as_str().unwrap();
+        assert!(md_txt.contains(&format!("### `see4spec {name}`")), "missing MD section for {name}");
+    }
 }
 
 // @spec CLI-INIT-01
@@ -304,9 +326,18 @@ fn cli_init_is_idempotent_and_preserves_existing_files() {
         .unwrap();
     assert!(first.status.success());
 
-    let idx = dir.path().join("arch").join("index.yaml");
-    let custom = format!("{}\n# custom marker\n", fs::read_to_string(&idx).unwrap());
-    fs::write(&idx, &custom).unwrap();
+    let paths = [
+        dir.path().join("arch").join("index.yaml"),
+        dir.path().join("arch").join("systems").join("core.yaml"),
+        dir.path().join("arch").join("flows").join("request.yaml"),
+        dir.path().join("arch").join("arch.schema.json"),
+    ];
+    let mut originals = Vec::new();
+    for p in &paths {
+        let custom = format!("{}\n// custom marker\n", fs::read_to_string(p).unwrap());
+        fs::write(p, &custom).unwrap();
+        originals.push(custom);
+    }
 
     let second = Command::new(cli_bin())
         .current_dir(dir.path())
@@ -314,7 +345,9 @@ fn cli_init_is_idempotent_and_preserves_existing_files() {
         .output()
         .unwrap();
     assert!(second.status.success());
-    assert_eq!(fs::read_to_string(&idx).unwrap(), custom);
+    for (p, expected) in paths.iter().zip(originals.iter()) {
+        assert_eq!(&fs::read_to_string(p).unwrap(), expected, "init overwrote {}", p.display());
+    }
 }
 
 // @spec CLI-TRACE-01
@@ -431,6 +464,27 @@ flows:
     assert!(ctx_json.status.success());
     let parsed_ctx: serde_json::Value = serde_json::from_slice(&ctx_json.stdout).unwrap();
     assert_eq!(parsed_ctx["centerNodes"][0]["id"], "web");
+
+    let ctx_flow = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["context", "f1", "--format", "md"])
+        .output()
+        .unwrap();
+    assert!(ctx_flow.status.success());
+    let ctx_flow_txt = String::from_utf8_lossy(&ctx_flow.stdout);
+    assert!(ctx_flow_txt.contains("Flow 1"));
+    assert!(ctx_flow_txt.contains("`api`"));
+    assert!(ctx_flow_txt.contains("`worker`"));
+
+    let ctx_edge = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["context", "edge:web->api", "--format", "md"])
+        .output()
+        .unwrap();
+    assert!(ctx_edge.status.success());
+    let ctx_edge_txt = String::from_utf8_lossy(&ctx_edge.stdout);
+    assert!(ctx_edge_txt.contains("## Internal Target Edges"));
+    assert!(ctx_edge_txt.contains("`web` → `api`"));
 
     let ctx_missing = Command::new(cli_bin())
         .current_dir(dir.path())
@@ -611,6 +665,77 @@ fn cli_serve_handles_reload_and_layout_persistence_over_http() {
     assert!(!layout_file.exists());
 }
 
+// @spec CLI-SERVE-01
+#[test]
+fn cli_serve_binds_custom_host_and_rejects_invalid_host() {
+    let dir = tempdir().unwrap();
+    let init_out = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["init", "--dir", "arch"])
+        .output()
+        .unwrap();
+    assert!(init_out.status.success());
+
+    let port = {
+        let listener = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
+        listener.local_addr().unwrap().port()
+    };
+
+    let mut child = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["serve", "--entry", "arch/index.yaml", "--host", "0.0.0.0", "--port"])
+        .arg(port.to_string())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    let mut ready = false;
+    for _ in 0..100 {
+        if let Some(status) = child.try_wait().unwrap() {
+            let out = child.wait_with_output().unwrap();
+            panic!(
+                "see4spec serve --host 0.0.0.0 exited early ({status}): stdout={}, stderr={}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+        if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
+            ready = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let _guard = ChildKillGuard(child);
+    assert!(ready, "see4spec serve --host 0.0.0.0 failed to listen on port {port}");
+
+    let (st_html, _) = http_request(port, "GET", "/", None);
+    assert_eq!(st_html, 200);
+    let (st_ver, ver) = http_request(port, "GET", "/__reload", None);
+    assert_eq!(st_ver, 200);
+    assert_eq!(ver.trim(), "1");
+
+    let bad = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args([
+            "serve",
+            "--entry",
+            "arch/index.yaml",
+            "--host",
+            "999.999.999.999",
+            "--port",
+            &port.to_string(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!bad.status.success());
+    let stderr = String::from_utf8_lossy(&bad.stderr);
+    assert!(
+        stderr.contains("failed to bind"),
+        "expected bind failure error, got: {stderr}"
+    );
+}
+
 // @spec FLOW-AGENT-01
 #[test]
 fn end_to_end_agent_sdd_context_and_mcp_flow() {
@@ -628,7 +753,16 @@ fn end_to_end_agent_sdd_context_and_mcp_flow() {
         .output()
         .unwrap();
     assert!(ctx_out.status.success());
-    assert!(String::from_utf8_lossy(&ctx_out.stdout).contains("platform.api"));
+    let cli_ctx = String::from_utf8_lossy(&ctx_out.stdout);
+    assert!(cli_ctx.contains("platform.api"));
+
+    let node_ctx = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args(["context", "platform.api", "--hops", "1", "--format", "md"])
+        .output()
+        .unwrap();
+    assert!(node_ctx.status.success());
+    assert!(String::from_utf8_lossy(&node_ctx.stdout).contains("API-HEALTH-01"));
 
     let mut child = Command::new(cli_bin())
         .current_dir(dir.path())
@@ -646,8 +780,25 @@ fn end_to_end_agent_sdd_context_and_mcp_flow() {
     let mcp_out = child.wait_with_output().unwrap();
     assert!(mcp_out.status.success());
     let stdout = String::from_utf8_lossy(&mcp_out.stdout);
-    assert!(stdout.contains("API-HEALTH-01"));
-    assert!(stdout.contains("\\\"valid\\\": true"));
+    let responses: Vec<serde_json::Value> = stdout
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    let mcp_ctx_text = responses
+        .iter()
+        .find(|r| r["id"] == 2)
+        .unwrap()["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap();
+    assert_eq!(mcp_ctx_text.trim(), cli_ctx.trim());
+    let valid_text = responses
+        .iter()
+        .find(|r| r["id"] == 3)
+        .unwrap()["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap();
+    let valid_json: serde_json::Value = serde_json::from_str(valid_text).unwrap();
+    assert_eq!(valid_json["valid"], true);
 }
 
 // @spec FLOW-CI-01
@@ -709,6 +860,35 @@ nodes:
         .unwrap();
     assert!(diff_out.status.success());
     assert!(String::from_utf8_lossy(&diff_out.stdout).contains("No architectural or specification changes detected"));
+
+    let base_arch = dir.path().join("base-index.yaml");
+    let head_arch = dir.path().join("head-index.yaml");
+    fs::write(
+        &base_arch,
+        "version: \"1\"\nproject:\n  id: ci-flow\n  name: CI Flow\nnodes:\n  - id: svc\n    kind: container\n    name: Service\n  - id: old\n    kind: container\n    name: Old\n",
+    )
+    .unwrap();
+    fs::write(
+        &head_arch,
+        "version: \"1\"\nproject:\n  id: ci-flow\n  name: CI Flow\nnodes:\n  - id: svc\n    kind: container\n    name: Service\n    summary: Updated\n  - id: new_svc\n    kind: container\n    name: New Service\n",
+    )
+    .unwrap();
+    let delta_out = Command::new(cli_bin())
+        .current_dir(dir.path())
+        .args([
+            "diff",
+            base_arch.to_str().unwrap(),
+            head_arch.to_str().unwrap(),
+            "--format",
+            "md",
+        ])
+        .output()
+        .unwrap();
+    assert!(delta_out.status.success());
+    let delta_txt = String::from_utf8_lossy(&delta_out.stdout);
+    assert!(delta_txt.contains("+ ADDED"));
+    assert!(delta_txt.contains("~ MODIFIED"));
+    assert!(delta_txt.contains("- REMOVED"));
 }
 
 // @spec SYS-PLAT-01
@@ -863,6 +1043,14 @@ fn dogfood_repository_compiles_cleanly_with_full_feature_coverage() {
     }
 
     // Full feature coverage assertions
+    let node_kinds: HashSet<String> = compiled
+        .graph
+        .nodes
+        .values()
+        .map(|n| format!("{:?}", n.kind))
+        .collect();
+    assert_eq!(node_kinds.len(), 5, "expected all 5 NodeKinds, got {:?}", node_kinds);
+
     let levels: HashSet<String> = compiled
         .graph
         .specs

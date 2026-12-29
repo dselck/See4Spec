@@ -91,7 +91,7 @@ pub const DIAGNOSTIC_DOCS: &[DiagnosticDoc] = &[
         code: "W001",
         severity: "warning (error in --strict)",
         title: "Flow step missing matching topology edge",
-        summary: "A step `from -> to` in `flows[].steps` has no corresponding `uses:` or `relations:` edge between those nodes (or their descendants).",
+        summary: "A step `from -> to` in `flows[].steps` has no corresponding `uses:` or `relations:` edge between those nodes.",
         remediation: "Add the missing architectural relationship edge or correct the flow step endpoints; `--strict` escalates `W001` to an error.",
     },
     DiagnosticDoc {

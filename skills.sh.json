@@ -13,8 +13,9 @@
     },
     {
       "title": "Implementation & Verification",
-      "description": "Implement specs inside C4 boundaries with @spec test traces, audit semantic drift, and review PR architecture diffs.",
+      "description": "Plan topological waves, implement specs inside C4 boundaries with @spec test traces, audit semantic drift, and review PR architecture diffs.",
       "skills": [
+        "see4spec-plan",
         "see4spec-implement",
         "see4spec-drift-audit",
         "see4spec-review-pr"

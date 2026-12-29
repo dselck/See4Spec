@@ -85,9 +85,9 @@ see4spec serve --port 4040
 | `see4spec init [--dir arch]` | Scaffold starter `arch/index.yaml`, sample system/flow YAML, and JSON Schema |
 | `see4spec check [--strict] [--check-traces]` | Validate YAML syntax, import DAG (`E002`), IDs (`E003`), targets (`E004`), C4 nesting (`E005`), and dangling `@spec` tags (`T001`) |
 | `see4spec build [--out dist] [--results <xml\|json>...] [--layout <file>] [--emit-json] [--strict]` | Compile graph, code traces, L4 symbols, docs/contracts, and layouts into `dist/index.html` & `dist/embed.js` |
-| `see4spec serve [--port 4040] [--results <...>] [--layout <file>]` | Serve live explorer with hot reload and `.arch-layout.json` save/reset endpoints |
+| `see4spec serve [--host 127.0.0.1] [--port 4040] [--results <...>] [--layout <file>]` | Serve live explorer with hot reload and `.arch-layout.json` save/reset endpoints |
 | `see4spec trace [--results <...>] [--format text\|json]` | Output spec-to-test traceability matrix and CI verification rollups |
-| `see4spec context <NODE_OR_SPEC_ID> [--hops 1] [--format md\|json]` | Extract minimal N-hop architectural slice, specs, contracts, and test locations |
+| `see4spec context <TARGET_ID> [--hops 1] [--format md\|json]` | Extract minimal N-hop directional slice (node, spec, flow, or edge ID), hydrated flow specs, contracts, and test locations |
 | `see4spec diff <base> [head] [--format html\|md\|json]` | Compare two git refs or YAML directories and render a visual PR architecture diff |
 | `see4spec schema [--out arch/arch.schema.json]` | Export JSON Schema for generic YAML editor validation |
 | `see4spec mcp [--entry arch/index.yaml] [--results <...>]` | Run JSON-RPC 2.0 stdio Model Context Protocol server (`list_nodes`, `get_context`, `search_specs`, `get_trace_coverage`, `validate_arch`) |
@@ -168,7 +168,7 @@ Provides live unsaved-buffer diagnostics, go-to-definition, find-references, Mar
 
 ### MCP Server & Agent Skills
 
-Register `see4spec mcp --entry arch/index.yaml` as a stdio MCP server, and optionally install the 6 workflow skills via [`skills.sh`](https://skills.sh/dselck/See4Spec):
+Register `see4spec mcp --entry arch/index.yaml` as a stdio MCP server, and optionally install the 7 workflow skills via [`skills.sh`](https://skills.sh/dselck/See4Spec):
 
 ```bash
 npx skills add dselck/See4Spec
@@ -178,7 +178,8 @@ npx skills add dselck/See4Spec
 |---|---|---|
 | [`skills/see4spec-explore/SKILL.md`](skills/see4spec-explore/SKILL.md) | Explore | Read-only 1–2 hop blast-radius, boundary, and placement analysis |
 | [`skills/see4spec-author/SKILL.md`](skills/see4spec-author/SKILL.md) | Author | Write validated C4 YAML, API contracts, `spec_ref`, and `@spec-def` blocks |
-| [`skills/see4spec-implement/SKILL.md`](skills/see4spec-implement/SKILL.md) | Implement | Implement specs within C4 boundaries and add `@spec <ID>` tests |
+| [`skills/see4spec-plan/SKILL.md`](skills/see4spec-plan/SKILL.md) | Plan | Decompose greenfield apps and multi-component features into topological waves |
+| [`skills/see4spec-implement/SKILL.md`](skills/see4spec-implement/SKILL.md) | Implement | Implement a single spec/component slice inside its C4 fence with `@spec <ID>` tests |
 | [`skills/see4spec-drift-audit/SKILL.md`](skills/see4spec-drift-audit/SKILL.md) | Audit | Detect spec/test drift, boundary drift, and dangling `@spec` tags |
 | [`skills/see4spec-review-pr/SKILL.md`](skills/see4spec-review-pr/SKILL.md) | PR Review | Visual git diff (`see4spec diff`) and merge readiness checks |
 | [`skills/see4spec-onboard/SKILL.md`](skills/see4spec-onboard/SKILL.md) | Onboard | Bootstrap `arch/` YAML, `source:` roots, and starter `@spec` tests on an existing repo |

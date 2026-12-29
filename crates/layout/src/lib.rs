@@ -210,6 +210,14 @@ mod tests {
         );
         overrides.scopes.insert("root".into(), root_ovr);
 
+        // Pin a child node inside `sys` to verify child-scope frame expands to enclose it
+        let mut sys_ovr = ScopeLayoutOverride::default();
+        sys_ovr.nodes.insert(
+            "sys.a".into(),
+            NodePositionOverride { x: 900.0, y: 500.0 },
+        );
+        overrides.scopes.insert("sys".into(), sys_ovr);
+
         save_layout_overrides(&ovr_path, &overrides).unwrap();
         let loaded = load_layout_overrides(&ovr_path).unwrap().unwrap();
         assert_eq!(loaded, overrides);
@@ -220,6 +228,16 @@ mod tests {
         assert_eq!(actor.x, 64.0);
         assert_eq!(actor.y, 312.0);
         assert!(!root.nodes.iter().any(|n| n.node_id == "stale.missing.node"));
+
+        if let Some(sys_scope) = g.scopes.get("sys") {
+            let sys_a = sys_scope.nodes.iter().find(|n| n.node_id == "sys.a").unwrap();
+            assert_eq!(sys_a.x, 900.0);
+            assert_eq!(sys_a.y, 500.0);
+            let frame = sys_scope.frame.as_ref().expect("sys scope must have a frame");
+            assert!(frame.x <= sys_a.x && frame.y <= sys_a.y);
+            assert!(frame.x + frame.width >= sys_a.x + sys_a.width);
+            assert!(frame.y + frame.height >= sys_a.y + sys_a.height);
+        }
 
         // Edge from `actor` starts at actor's right face and stays strictly orthogonal
         let edge = root.edges.iter().find(|e| e.from == "actor").unwrap();
@@ -232,6 +250,7 @@ mod tests {
         }
     }
 
+    // @spec LAY-LIFT-01
     #[test]
     fn lifting_handles_ghost_out_dedup_and_edge_merging() {
         let mut g = demo_graph();

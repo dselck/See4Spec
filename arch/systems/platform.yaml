@@ -19,8 +19,10 @@ nodes:
         docs:
           - ../docs/adr-001-compiled-graph.md
         criteria:
-          - Strict compilation of `arch/index.yaml` yields zero errors, zero warnings, and zero dangling `@spec` tags
-          - All 5 C4 kinds, 7 shapes, 5 spec kinds, 6 spec levels, edge contracts, flows, and multi-language traces are exercised
+          - Strict compilation of `arch/index.yaml` yields zero errors, zero warnings, zero dangling `@spec` tags, and zero untraced specs
+          - "`arch/arch.schema.json` matches live schema export and `arch/.arch-layout.json` (`v: 1`) has zero stale IDs, zero overlapping node cards, and strictly orthogonal edges"
+          - Repository is W003/W004/W005-clean (valid Markdown `spec_ref` sections, all non-contract YAMLs imported, unique component `source:` paths)
+          - All 5 C4 kinds, 7 shapes, 5 spec kinds, 6 spec levels, async edges, openapi/asyncapi/markdown edge contracts, >= 5 flows, manual and auto-extracted L4 code nodes, and `.rs`/`.ts`/`.py`/`.js` or `.mjs` traces are exercised
     children:
       - id: cli
         kind: container
@@ -54,6 +56,9 @@ nodes:
           - to: see4spec.lsp
             label: Launches stdio Language Server
             protocol: Rust API
+          - to: see4spec.mcp
+            label: Launches stdio MCP server & reads tool schemas
+            protocol: Rust API
         children:
           - id: commands
             kind: component
@@ -84,14 +89,16 @@ nodes:
                 kind: functional
                 text: "`see4spec trace` reports traced/untraced counts, linked test symbols, ingested pass/fail statuses, and dangling `@spec` tags."
               - id: CLI-CTX-01
-                title: Context extracts N-hop slices for nodes or specs via CLI
+                title: Context extracts N-hop slices for nodes, specs, flows, or edges via CLI
                 kind: functional
-                text: "`see4spec context` outputs Markdown or JSON neighborhood slices and exits non-zero on unknown IDs."
+                text: "`see4spec context` outputs Markdown or JSON directional neighborhood slices (with hydrated traversing flow specs) for node, spec, flow, or edge IDs and exits non-zero on unknown IDs."
           - id: dev_server
             kind: component
             shape: box
             name: Live Dev HTTP Server
             summary: Serves hot-reloaded explorer and persists .arch-layout.json via /__layout
+            source:
+              - crates/cli/src/serve.rs
             l4: off
             docs:
               - ../docs/adr-003-sugiyama-and-layout-sidecar.md
@@ -102,6 +109,7 @@ nodes:
                 docs:
                   - ../docs/adr-003-sugiyama-and-layout-sidecar.md
                 criteria:
+                  - "`--host` (default `127.0.0.1`, supporting IPv4, IPv6, and `0.0.0.0`) and `--port` (default `4040`) configure the bind interface"
                   - "`GET /` and `GET /embed.js` serve live compiled artifacts and `GET /__reload` returns monotonic version counters"
                   - "`POST /__layout` merges valid overrides into `.arch-layout.json` while rejecting malformed JSON with HTTP 400"
                   - "`DELETE /__layout?scope=<id>` clears pinned scope positions and returns the refreshed auto-layout"
@@ -110,6 +118,8 @@ nodes:
             shape: queue
             name: Debounced FS Watcher
             summary: Watches arch/, docs, contracts, and source roots via notify/mpsc to trigger rebuilds
+            source:
+              - crates/cli/src/watcher.rs
             l4: off
             tags: [watch, async]
           - id: doc_exporter
@@ -118,6 +128,16 @@ nodes:
             summary: Introspects clap, schema_meta, diagnostics, and MCP schemas into reference JSON/MD
             source:
               - crates/cli/src/docs.rs
+            uses:
+              - to: see4spec.core
+                label: Reads DIAGNOSTIC_DOCS metadata
+                protocol: Rust API
+              - to: see4spec.lsp
+                label: Reads YAML schema_meta tables
+                protocol: Rust API
+              - to: see4spec.mcp
+                label: Reads MCP tool & resource definitions
+                protocol: Rust API
 
       - id: core
         kind: container
@@ -128,8 +148,10 @@ nodes:
           Transforms explicit `arch/` YAML files into the canonical `CompiledGraph`
           IR while preserving exact file/line/column spans (`SymbolIndex`) for miette
           diagnostics, LSP navigation, context slicing, and deterministic PR diffs.
-        tech: [Rust, marked-yaml, schemars]
+        tech: [Rust, marked-yaml, schemars, serde, serde_json]
         tags: [rust, compiler]
+        source:
+          - crates/core/src
         docs:
           - ../docs/adr-001-compiled-graph.md
         children:
@@ -161,6 +183,9 @@ nodes:
               - to: see4spec.core.loader
                 label: Consumes span-annotated ASTs
                 protocol: Rust AST
+              - to: see4spec.core.symbols
+                label: Populates SymbolIndex spans during semantic pass
+                protocol: Rust API
             specs:
               - id: CORE-VAL-01
                 title: Reject unresolved relationship targets
@@ -202,15 +227,15 @@ nodes:
             summary: Indexes YAML spans across overlays and plans collision-safe multi-file renames
             source:
               - crates/core/src/symbols.rs
-            uses:
-              - to: see4spec.core.validator
-                label: Populated during semantic pass
-                protocol: Rust API
             specs:
               - id: CORE-SYM-01
                 title: Index YAML symbol spans and plan safe multi-file renames
                 kind: functional
-                text: Builds a canonical SymbolIndex from unsaved overlay buffers or disk files and resolves go-to-definition and parent/prefix-aware rename edits cleanly.
+                criteria:
+                  - Builds a canonical SymbolIndex from unsaved overlay buffers or disk files
+                  - Locates inner-text spans after opening quotes so rename edits preserve surrounding YAML quotes
+                  - Resolves go-to-definition and references across nodes, specs, flows, and file refs
+                  - Plans parent/prefix-aware multi-file renames while rejecting ID collisions, invalid identifiers, child reparenting, and file-path renames
           - id: context_slicer
             kind: component
             name: Agent Context Slicer
@@ -223,9 +248,11 @@ nodes:
                 protocol: Graph IR
             specs:
               - id: CORE-CTX-01
-                title: Slice minimal local architectural context for nodes or specs
+                title: Slice minimal local architectural context for nodes, specs, flows, or edges
                 kind: functional
-                text: Given a node ID or spec ID, extracts the target node(s), N-hop neighbors, edge contracts, structured specs, and traced test paths as Markdown or JSON.
+                criteria:
+                  - Accepts canonical node, spec, flow, or edge IDs and splits direct and transitive (2+ hop) `upstreamEdges` and `downstreamEdges` into an explicit directional blast radius
+                  - Includes direct non-auto-extracted `children`, internal target edges, resolved `contract:` and `docs:` paths, traversing `flows` with hydrated flow-level `specs`, neighbor `source:` paths, spec `status`, and linked `@spec` test locations in Markdown or JSON
           - id: diff
             kind: component
             name: Diff Engine
@@ -349,6 +376,8 @@ nodes:
           supported source languages.
         tech: [Rust, LSP, JSON-RPC]
         tags: [rust, lsp, authoring]
+        source:
+          - crates/lsp/src/lib.rs
         docs:
           - ../docs/adr-002-treesitter-traceability.md
         uses:
@@ -463,25 +492,31 @@ nodes:
               - to: see4spec.layout.lifting
                 label: Consumes LiftedScopeGraph per scope
                 protocol: Rust Struct
+              - to: see4spec.layout.metrics
+                label: Estimates card and ghost dimensions
+                protocol: Rust API
+              - to: see4spec.layout.overrides
+                label: Reads pinned LayoutOverrides coordinates
+                protocol: Rust Struct
             specs:
               - id: LAY-SUG-01
                 title: Deterministic cycle-safe Sugiyama layout
                 kind: invariant
                 text: Identical input graphs produce byte-identical scope coordinates even when the graph contains cycles.
               - id: LAY-OVLP-01
-                title: Guarantee zero overlapping node cards in every scope
+                title: Guarantee zero overlapping cards, orthogonal wires, and pill/wire clearance
                 kind: invariant
-                text: No two node bounding boxes in any computed ScopeLayout may intersect.
+                criteria:
+                  - No two node bounding boxes in any computed `ScopeLayout` may intersect
+                  - All routed edge segments are strictly orthogonal (`dx == 0` or `dy == 0`) with distributed fan-in/fan-out ports
+                  - Edge label pills do not overlap node cards or other pills, and distinct vertical wire tracks remain separated by at least 6px
+                  - Internal edges in child scopes remain enclosed within `scope.frame`
           - id: overrides
             kind: component
             name: Layout Sidecar Overrides
             summary: Loads, merges, and applies .arch-layout.json pinned positions cleanly
             source:
               - crates/layout/src/overrides.rs
-            uses:
-              - to: see4spec.layout.sugiyama
-                label: Pins nodes & triggers wire re-routing
-                protocol: Rust API
             specs:
               - id: LAY-OVR-01
                 title: Apply optional .arch-layout.json overrides and re-route wires cleanly
@@ -508,6 +543,9 @@ nodes:
         docs:
           - ../docs/adr-001-compiled-graph.md
         uses:
+          - to: see4spec.core
+            label: Reads CompiledGraph IR
+            protocol: Graph IR
           - to: see4spec.viewer
             label: Embeds pre-built static viewer.min.js & viewer.min.css
             protocol: Compiled JS/HTML
@@ -526,7 +564,9 @@ nodes:
               - id: BND-CTR-01
                 title: Compile and sanitize OpenAPI and AsyncAPI edge contract previews
                 kind: security
-                text: OpenAPI, AsyncAPI, Markdown, and IDL `contract:` files compile into HTML endpoint tables and strip unsafe `<script>` tags via ammonia.
+                criteria:
+                  - OpenAPI and AsyncAPI YAML/JSON `contract:` files compile into HTML endpoint/channel tables and strip unsafe `<script>` tags via `ammonia`
+                  - Markdown contracts render sanitized HTML and IDL/unknown contracts render HTML-escaped `<pre><code>` previews truncated safely on a UTF-8 boundary at 16 KiB
           - id: emitter
             kind: component
             name: Static Artifact Emitter
@@ -535,15 +575,18 @@ nodes:
               - crates/bundle/src/emit.rs
             specs:
               - id: BND-HTML-01
-                title: Escape inline script hazards in standalone HTML
+                title: Escape inline script hazards and HTML title text in standalone HTML
                 kind: security
-                text: Compiled graph payloads embedded in `<script>` escape `</` sequences so documentation cannot break out of inline script tags.
+                criteria:
+                  - Compiled graph payloads embedded in `<script>` escape `</`, U+2028, and U+2029 sequences so documentation cannot break out of inline script tags
+                  - Document `<title>` escapes HTML metacharacters (`&`, `<`, `>`, `"`)
               - id: BND-EMB-01
                 title: Emit standalone index.html and embeddable Shadow DOM embed.js
                 kind: functional
                 criteria:
                   - Emits self-contained `index.html` usable offline via `file://`
                   - Emits `embed.js` ES module registering `<arch-viewer>`
+                  - Omits `graph.json` when `emit_json` is false
               - id: BND-NFR-01
                 title: Emit fully offline bundles with zero external network dependencies
                 kind: nfr
@@ -570,6 +613,16 @@ nodes:
             summary: Registers <arch-viewer>, manages Shadow DOM, theme tokens, and serve endpoints
             source:
               - viewer/src/index.ts
+            uses:
+              - to: see4spec.viewer.store
+                label: Initializes & subscribes to ViewerState
+                protocol: Reactive Store
+              - to: see4spec.viewer.canvas
+                label: Drives SVG scope/flow rendering & viewport
+                protocol: TypeScript API
+              - to: see4spec.viewer.ui
+                label: Mounts topbar, filters, inspector, player & palette
+                protocol: TypeScript API
           - id: store
             kind: component
             name: Reactive Store & Filter Engine
@@ -599,7 +652,10 @@ nodes:
               - id: VWR-LAY-01
                 title: Dynamically re-pack filtered subgraphs without overlapping cards
                 kind: invariant
-                text: Client-side filter re-layout handles cyclic filtered subgraphs with zero overlapping bounding boxes.
+                criteria:
+                  - Deterministically lays out cyclic, self-loop, and empty subgraphs (fallback width 400px) with zero overlapping node bounding boxes
+                  - Routes all edge segments orthogonally with adjacent reverse edges crossing the gutter directly and vertical tracks separated by >= 6px
+                  - De-collides parallel edge labels and prevents edge pills from overlapping node cards
               - id: VWR-EDIT-01
                 title: Support drag-to-adjust layout mode and .arch-layout.json export
                 kind: functional
@@ -631,13 +687,16 @@ nodes:
         tags: [frontend, lsp, authoring]
         source:
           - editors/vscode/src
+          - editors/vscode/package.json
+          - editors/vscode/snippets
         specs:
           - id: VSC-EXT-01
             title: Register VS Code LSP commands, settings, snippets, and status bar cleanly
             kind: functional
             criteria:
               - Declares commands, configuration properties, activation events, and YAML/code snippet registrations in `package.json`
-              - Ships valid `@spec`, `@spec-def`, and `c4-*` snippet templates
+              - Ships marketplace packaging assets (`icon.png`, `CHANGELOG.md`) and valid manifest metadata
+              - Ships parseable `@spec`, `@spec-def`, and `c4-*` snippet templates
 
       - id: distribution
         kind: container
@@ -655,6 +714,10 @@ nodes:
             summary: Resolves platform optionalDependencies binary or SEE4SPEC_BINARY_PATH with zero postinstall
             source:
               - npm/see4spec/bin/see4spec.js
+            uses:
+              - to: see4spec.cli
+                label: Spawns native see4spec binary & forwards args
+                protocol: Process / CLI
             l4: off
             specs:
               - id: DIST-WRAP-01
@@ -671,6 +734,10 @@ nodes:
             summary: Stages version-pinned platform packages and main wrapper for npm stage publish
             source:
               - scripts/stage_npm_packages.py
+            uses:
+              - to: see4spec.distribution.npm_wrapper
+                label: Stages wrapper manifest & bin/see4spec.js
+                protocol: File I/O
           - id: ctrf_converter
             kind: component
             name: Cargo Test CTRF Adapter

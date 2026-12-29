@@ -4,6 +4,12 @@ info:
   version: "0.1.0"
   description: Live reload polling and optional .arch-layout.json persistence endpoints exposed by `see4spec serve`.
 paths:
+  /:
+    get:
+      summary: Serve hot-reloaded standalone explorer HTML
+      responses:
+        "200":
+          description: Standalone HTML containing <arch-viewer> and live-reload polling script
   /__reload:
     get:
       summary: Poll monotonic rebuild version counter
@@ -18,11 +24,22 @@ paths:
           description: Updated layout version JSON
         "400":
           description: Invalid or oversized LayoutOverrides JSON payload
+        "500":
+          description: Failed to persist .arch-layout.json or rebuild explorer artifacts
     delete:
       summary: Clear pinned layout overrides for one scope or all scopes
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: Optional scope ID to clear (omitting clears all scopes)
+          schema:
+            type: string
       responses:
         "200":
           description: Cleared overrides and rebuilt ScopeLayout JSON
+        "500":
+          description: Failed to persist .arch-layout.json or rebuild explorer artifacts
   /embed.js:
     get:
       summary: Serve hot-reloaded Shadow DOM ES module bundle

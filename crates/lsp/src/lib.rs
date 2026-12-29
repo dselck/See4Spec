@@ -2130,6 +2130,7 @@ flows:
     }
 
     // @spec LSP-FIX-01
+    // @spec EDGE-LSP-01
     #[test]
     fn fault_tolerant_full_token_diagnostics_see4spec_lints_and_quick_fixes() {
         let dir = tempdir().unwrap();
@@ -2169,6 +2170,15 @@ nodes:
   - id: api
     kind: container
     name: API
+    children:
+      - id: comp_a
+        kind: component
+        name: Comp A
+        source: [../src/shared]
+      - id: comp_b
+        kind: component
+        name: Comp B
+        source: [../src/shared]
     specs:
       - id: AUTH-RATE-01
         title: Rate limit
@@ -2339,6 +2349,7 @@ flows:
         assert_eq!(w001["severity"], 1);
         assert!(last_entry_diags.iter().any(|d| d["code"] == "W002"));
         assert!(last_entry_diags.iter().any(|d| d["code"] == "W003"));
+        assert!(last_entry_diags.iter().any(|d| d["code"] == "W005"));
         assert!(last_entry_diags.iter().any(|d| d["code"] == "I001"));
 
         // W004 published on extra.yaml
@@ -2712,6 +2723,7 @@ nodes:
     }
 
     // @spec LSP-CODE-01
+    // @spec FLOW-LSP-01
     #[test]
     fn provides_bidirectional_code_spec_navigation_completion_hover_rename_lenses_hints_and_live_overlays() {
         let dir = tempdir().unwrap();

@@ -22,8 +22,8 @@ struct ExtractedSymbol {
 /// @spec-def TRC-L4-01: Auto-extract Level 4 code nodes from component source roots
 /// KIND: functional
 /// WHEN L3 components have `l4: auto` (the default) and `source:` paths
-/// THEN Tree-sitter extracts exported/public types and functions as L4 Code nodes
-/// THEN Test functions (`#[test]`, `test_*`, `Test*`) and manual L4 overrides are preserved cleanly
+/// THEN Tree-sitter extracts up to 12 exported/public types and functions as L4 Code nodes (types prioritized over functions)
+/// THEN Excludes test files/functions (`#[test]`, `test_*`, `Test*`) while preserving manual L4 overrides
 pub fn extract_l4_nodes(graph: &mut CompiledGraph, workspace_root: &Path) -> usize {
     let component_ids: Vec<(String, Vec<String>)> = graph
         .nodes

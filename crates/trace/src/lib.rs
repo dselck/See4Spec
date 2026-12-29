@@ -119,8 +119,9 @@ fn verifies_spec_ok() {}
         fs::write(
             dir.path().join("app.test.ts"),
             r#"
+const s = "@spec SPEC-OK";
 // @spec SPEC-OK
-it("checks spec ok from TS", () => {});
+it("checks spec ok from TS", () => { void s; });
 "#,
         )
         .unwrap();
@@ -185,6 +186,7 @@ it("checks spec ok from TS", () => {});
     }
 
     // @spec TRC-PYGO-01
+    // @spec TRC-SCAN-01
     #[test]
     fn tree_sitter_scans_python_and_go_comments_while_ignoring_strings() {
         let dir = tempdir().unwrap();
@@ -452,6 +454,7 @@ fn check_live() {}
         assert_eq!(report.dangling[0].col, 10); // `MISSING-99` starts at 1-based col 10
     }
 
+    // @spec TRC-PYGO-01
     #[test]
     fn fallback_scanner_and_extended_ts_py_go_patterns_work() {
         let dir = tempdir().unwrap();
@@ -505,6 +508,7 @@ func (r *Runner) TestMethod(t *testing.T) {}
         assert!(traces.iter().any(|t| t.symbol == "TestMethod" && t.language == "go"));
     }
 
+    // @spec TRC-RES-01
     #[test]
     fn results_ingestor_handles_junit_variants_ctrf_skip_and_errors() {
         let dir = tempdir().unwrap();
@@ -552,6 +556,7 @@ func (r *Runner) TestMethod(t *testing.T) {}
         assert!(ingest_results(&mut g, &[&dir.path().join("missing.xml")]).is_err());
     }
 
+    // @spec TRC-L4-01
     #[test]
     fn l4_extractor_handles_ts_modes_cap_and_js_test_exclusions() {
         let dir = tempdir().unwrap();
@@ -633,6 +638,7 @@ export const VERSION = "1";
         assert!(g.nodes["c_manual"].children.is_empty());
     }
 
+    // @spec TRC-IMP-01
     #[test]
     fn spec_importer_skips_fenced_headings_handles_and_clauses_and_polyglot_spec_defs() {
         let dir = tempdir().unwrap();

@@ -9,10 +9,10 @@ channels:
       summary: Pushes precision token diagnostics (E000-E006, W001-W005, T001, I001) on open or unsaved YAML/code changes
   workspace/didChangeConfiguration:
     subscribe:
-      summary: Receives live VS Code settings updates (strict, checkTraces, codeAnnotations, warnUnimportedFiles)
+      summary: Receives live VS Code settings updates (strict, checkTraces, codeAnnotations, warnUnimportedFiles, warnUntracedAccepted, codeLens, inlayHints, results)
   textDocument/didChange:
     subscribe:
       summary: Streams in-memory YAML and source overlays for zero-save re-compilation
   see4spec/status:
-    publish:
-      summary: Reports live node/edge/flow counts, verification rollups, and diagnostic totals for the status bar
+    subscribe:
+      summary: Client-initiated custom JSON-RPC request/response returning live node/edge/flow counts, verification rollups, and diagnostic totals for the status bar

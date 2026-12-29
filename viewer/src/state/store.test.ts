@@ -314,6 +314,7 @@ describe("viewer store navigation and filtering", () => {
     assert.ok((framedScope.frame?.width ?? 0) >= 960);
   });
 
+  // @spec VWR-FILT-01
   it("supports Store pub/sub, verify/kind filters, broadening, and edge/flow spec targeting", () => {
     const graph = sampleGraph();
     const store = new Store(createInitialState("blueprint"));

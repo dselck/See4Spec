@@ -38,6 +38,13 @@ relations:
     protocol: LSP / stdio
     tags: [lsp, authoring]
 
+  - id: rel-vscode-cli
+    from: see4spec.vscode
+    to: see4spec.cli
+    label: Runs strict check & live serve in terminal
+    protocol: CLI
+    tags: [cli, authoring]
+
   - id: rel-agent-mcp
     from: coding_agent
     to: see4spec.mcp
@@ -52,7 +59,7 @@ relations:
       - id: EDGE-MCP-01
         title: Respond cleanly to MCP ping, resources, and malformed JSON-RPC errors
         criteria:
-          - Handles `ping`, `resources/read` for compiled docs, and returns JSON-RPC `-32700` / `-32601` / `-32602` errors on invalid requests
+          - "Handles `ping`, `resources/read` for compiled docs (raw Markdown), and returns JSON-RPC `-32700` (parse error), `-32601` (unknown method), `-32002` (missing/unknown resource), and MCP `isError: true` (invalid/unknown tool calls)"
 
   - id: rel-trace-core-results
     from: see4spec.trace

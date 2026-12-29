@@ -64,12 +64,16 @@ mod tests {
     // @spec BND-HTML-01
     #[test]
     fn escapes_inline_script_closing_tags_in_standalone_html() {
-        let mut g = sample_graph_with_doc("```html\n</script>\n```");
-        compile_all_docs(&mut g);
+        let mut g = sample_graph_with_doc("safe body");
+        g.meta.name = "Demo </script><img src=x>".into();
+        g.docs.get_mut("doc:1").unwrap().html = "</script>\u{2028}\u{2029}".into();
         let html = render_standalone_html(&g, None).unwrap();
         assert!(html.contains("<arch-viewer></arch-viewer>"));
-        // The serialized doc content inside <script> must escape `</`
-        assert!(!html.contains("</script>\\n</code>"));
+        assert!(!html.contains("Demo </script>"));
+        assert!(html.contains("<\\/script>"));
+        assert!(html.contains("\\u2028"));
+        assert!(html.contains("\\u2029"));
+        assert!(html.contains("<title>Demo &lt;/script&gt;&lt;img src=x&gt;"));
     }
 
     // @spec BND-EMB-01
