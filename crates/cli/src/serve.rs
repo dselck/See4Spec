@@ -1,4 +1,4 @@
-use crate::watcher::spawn_watcher;
+use crate::watcher::{spawn_watcher, WatcherConfig};
 use crate::{resolve_layout_path, run_pipeline};
 use see4spec_bundle::{render_embed_js, render_standalone_html};
 use see4spec_core::ir::CompiledGraph;
@@ -119,16 +119,16 @@ pub(crate) fn cmd_serve(
     let state = Arc::new(RwLock::new((init.html, init.embed)));
     let version = Arc::new(AtomicU64::new(1));
 
-    let _watcher_handle = spawn_watcher(
-        entry.to_path_buf(),
-        results.to_vec(),
-        layout_path.clone(),
-        init.watched_paths,
-        init.source_roots,
-        RELOAD_SCRIPT,
-        Arc::clone(&state),
-        Arc::clone(&version),
-    );
+    let _watcher_handle = spawn_watcher(WatcherConfig {
+        entry_buf: entry.to_path_buf(),
+        results_buf: results.to_vec(),
+        watch_layout_path: layout_path.clone(),
+        watched_paths: init.watched_paths,
+        source_roots: init.source_roots,
+        reload_script: RELOAD_SCRIPT,
+        watch_state: Arc::clone(&state),
+        watch_ver: Arc::clone(&version),
+    });
 
     let addr = format_bind_addr(host, port);
     let server = match Server::http(&addr) {

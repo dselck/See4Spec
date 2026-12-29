@@ -224,7 +224,7 @@ pub fn layout_scope_with_overrides(
                 let (Some(&cf), Some(&ct)) = (col_of.get(&e.from), col_of.get(&e.to)) else {
                     return false;
                 };
-                cf.min(ct) <= g && cf.max(ct) >= g + 1
+                cf.min(ct) <= g && cf.max(ct) > g
             })
             .collect();
 
@@ -662,7 +662,7 @@ fn assign_ranks(
         ((n as f64).sqrt().ceil() as usize + 1).clamp(3, 5)
     };
 
-    if max_r + 1 <= max_cols {
+    if max_r < max_cols {
         let mut out_internal_deg: HashMap<String, usize> =
             internal_ids.iter().map(|id| (id.clone(), 0)).collect();
         let mut in_internal_deg: HashMap<String, usize> =
@@ -706,7 +706,7 @@ fn assign_ranks(
     }
 
     let target_cols = max_cols.min(n).max(2);
-    let max_per_col = ((n + target_cols - 1) / target_cols) + 1;
+    let max_per_col = n.div_ceil(target_cols) + 1;
 
     let mut sorted_ids = internal_ids.to_vec();
     sorted_ids.sort_by(|a, b| {
@@ -781,8 +781,8 @@ fn assign_ranks(
 
             let mut best_c = cur_col;
             let mut best_cost = score_at(cur_col, &col_of);
-            for cand_c in 0..target_cols {
-                if cand_c == cur_col || col_counts[cand_c] >= max_per_col {
+            for (cand_c, &count) in col_counts.iter().enumerate().take(target_cols) {
+                if cand_c == cur_col || count >= max_per_col {
                     continue;
                 }
                 let cand_cost = score_at(cand_c, &col_of);

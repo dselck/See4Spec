@@ -559,12 +559,12 @@ mod tests {
                     n.node_id
                 );
             }
-            for j in (i + 1)..root.edges.len() {
+            for other in &root.edges[(i + 1)..] {
                 assert!(
-                    !rects_overlap(pr, pill_rect(&root.edges[j])),
+                    !rects_overlap(pr, pill_rect(other)),
                     "Pill `{}` overlapped pill `{}`",
                     e.label,
-                    root.edges[j].label
+                    other.label
                 );
             }
             for pair in e.points.windows(2) {

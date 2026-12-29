@@ -19,16 +19,28 @@ fn is_relevant_fs_event(res: &Result<notify::Event, notify::Error>) -> bool {
     }
 }
 
-pub(crate) fn spawn_watcher(
-    entry_buf: PathBuf,
-    results_buf: Vec<PathBuf>,
-    watch_layout_path: PathBuf,
-    watched_paths: Vec<PathBuf>,
-    source_roots: Vec<PathBuf>,
-    reload_script: &'static str,
-    watch_state: Arc<RwLock<(String, String)>>,
-    watch_ver: Arc<AtomicU64>,
-) -> JoinHandle<()> {
+pub(crate) struct WatcherConfig {
+    pub(crate) entry_buf: PathBuf,
+    pub(crate) results_buf: Vec<PathBuf>,
+    pub(crate) watch_layout_path: PathBuf,
+    pub(crate) watched_paths: Vec<PathBuf>,
+    pub(crate) source_roots: Vec<PathBuf>,
+    pub(crate) reload_script: &'static str,
+    pub(crate) watch_state: Arc<RwLock<(String, String)>>,
+    pub(crate) watch_ver: Arc<AtomicU64>,
+}
+
+pub(crate) fn spawn_watcher(cfg: WatcherConfig) -> JoinHandle<()> {
+    let WatcherConfig {
+        entry_buf,
+        results_buf,
+        watch_layout_path,
+        watched_paths,
+        source_roots,
+        reload_script,
+        watch_state,
+        watch_ver,
+    } = cfg;
     std::thread::spawn(move || {
         let (tx, rx) = std::sync::mpsc::channel();
         let Ok(mut watcher) = RecommendedWatcher::new(tx, notify::Config::default()) else {
