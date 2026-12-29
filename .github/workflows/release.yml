@@ -143,22 +143,6 @@ jobs:
             musl: true
             darwin_x64: false
             run_smoke: true
-          - npm_suffix: darwin-arm64
-            os: macos-latest
-            target: aarch64-apple-darwin
-            bin: see4spec
-            ext: tar.gz
-            musl: false
-            darwin_x64: false
-            run_smoke: true
-          - npm_suffix: darwin-x64
-            os: macos-latest
-            target: x86_64-apple-darwin
-            bin: see4spec
-            ext: tar.gz
-            musl: false
-            darwin_x64: true
-            run_smoke: false
           - npm_suffix: win32-x64
             os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -240,6 +224,71 @@ jobs:
           name: bin-${{ matrix.npm_suffix }}
           path: bin-out/${{ matrix.bin }}
 
+  build-macos:
+    name: Build Binaries (darwin-arm64 & darwin-x64)
+    needs: [prepare, build-viewer]
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: viewer-dist
+          path: viewer/dist
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: darwin-universal
+
+      - name: Build stripped macOS release binaries (arm64 + x64)
+        shell: bash
+        env:
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+          CC_x86_64_apple_darwin: clang
+          CFLAGS_x86_64_apple_darwin: "-target x86_64-apple-darwin"
+          CXX_x86_64_apple_darwin: clang++
+          CXXFLAGS_x86_64_apple_darwin: "-target x86_64-apple-darwin"
+        run: |
+          mkdir -p bin-arm64 bin-x64 release
+
+          cargo build --release --locked --target aarch64-apple-darwin -p see4spec-cli
+          "target/aarch64-apple-darwin/release/see4spec" --version
+          cp "target/aarch64-apple-darwin/release/see4spec" bin-arm64/see4spec
+          chmod +x bin-arm64/see4spec
+          tar -C bin-arm64 -czf "release/see4spec-${{ needs.prepare.outputs.tag }}-aarch64-apple-darwin.tar.gz" see4spec
+
+          cargo build --release --locked --target x86_64-apple-darwin -p see4spec-cli
+          file "target/x86_64-apple-darwin/release/see4spec" | grep -q x86_64
+          cp "target/x86_64-apple-darwin/release/see4spec" bin-x64/see4spec
+          chmod +x bin-x64/see4spec
+          tar -C bin-x64 -czf "release/see4spec-${{ needs.prepare.outputs.tag }}-x86_64-apple-darwin.tar.gz" see4spec
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-darwin-arm64
+          path: release/see4spec-${{ needs.prepare.outputs.tag }}-aarch64-apple-darwin.tar.gz
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bin-darwin-arm64
+          path: bin-arm64/see4spec
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-darwin-x64
+          path: release/see4spec-${{ needs.prepare.outputs.tag }}-x86_64-apple-darwin.tar.gz
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bin-darwin-x64
+          path: bin-x64/see4spec
+
   build-vscode:
     name: Build VS Code Extension (.vsix)
     needs: prepare
@@ -270,7 +319,7 @@ jobs:
             fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
           ' "$BASE_VERSION"
 
-          mkdir -p release
+          mkdir -p release release-ovsx
           VSIX_OUT="$(pwd)/release/see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix"
           ARGS=(--no-dependencies --out "$VSIX_OUT")
           if [[ "${{ needs.prepare.outputs.is_prerelease }}" == "true" ]]; then
@@ -278,14 +327,34 @@ jobs:
           fi
           (cd editors/vscode && npx --yes @vscode/vsce ls --no-dependencies && npx --yes @vscode/vsce package "${ARGS[@]}")
 
+          # Repackage a separate VSIX for Open VSX under the verified `See4Spec` namespace
+          node -e '
+            const fs = require("node:fs");
+            const p = "editors/vscode/package.json";
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.publisher = "See4Spec";
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          '
+          OVSX_OUT="$(pwd)/release-ovsx/see4spec-vscode-${{ needs.prepare.outputs.tag }}-openvsx.vsix"
+          OVSX_ARGS=(--no-dependencies --out "$OVSX_OUT")
+          if [[ "${{ needs.prepare.outputs.is_prerelease }}" == "true" ]]; then
+            OVSX_ARGS+=(--pre-release)
+          fi
+          (cd editors/vscode && npx --yes @vscode/vsce package "${OVSX_ARGS[@]}")
+
       - uses: actions/upload-artifact@v6
         with:
           name: release-vscode-vsix
           path: release/see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix
 
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ovsx-vscode-vsix
+          path: release-ovsx/see4spec-vscode-${{ needs.prepare.outputs.tag }}-openvsx.vsix
+
   release-github:
     name: Bundle Artifacts & Publish GitHub Release
-    needs: [prepare, build-binaries, build-vscode]
+    needs: [prepare, build-binaries, build-macos, build-vscode]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -334,14 +403,14 @@ jobs:
             - **Docker (`ghcr.io`, multi-arch `amd64`/`arm64`)**:
               - Scratch binary: `docker run --rm -v "$PWD:/workspace" ghcr.io/${{ needs.prepare.outputs.repo_lc }}:${{ needs.prepare.outputs.version }} check --strict --check-traces`
               - With `git` for `diff`: `docker run --rm -v "$PWD:/workspace" ghcr.io/${{ needs.prepare.outputs.repo_lc }}:${{ needs.prepare.outputs.version }}-git diff main HEAD --format html`
-            - **VS Code / Open VSX Extension**: `code --install-extension dselck.see4spec-vscode` (or install `see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix` below)
+            - **VS Code / Open VSX Extension**: `code --install-extension dselck.see4spec-vscode` (VS Marketplace) or `See4Spec.see4spec-vscode` (Open VSX), or install `see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix` below
             - **AI Agent Skills (`skills.sh`)**: `npx skills add dselck/See4Spec`
             - **Standalone Binaries**: Download your OS archive below (`.tar.gz` or `.zip`) and verify with `SHA256SUMS.txt`.
           files: release/*
 
   package-npm:
     name: Stage & Pack npm Tarballs
-    needs: [prepare, build-binaries]
+    needs: [prepare, build-binaries, build-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -416,7 +485,7 @@ jobs:
 
   publish-npm:
     name: Stage Packages on npm
-    needs: [prepare, build-binaries, package-npm]
+    needs: [prepare, build-binaries, build-macos, package-npm]
     if: needs.prepare.outputs.is_tag == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -704,10 +773,15 @@ jobs:
           name: release-vscode-vsix
           path: release
 
+      - uses: actions/download-artifact@v6
+        with:
+          name: ovsx-vscode-vsix
+          path: release-ovsx
+
       - name: Initialize publish summary
         run: |
           {
-            echo "### VS Code Extension Publishing (\`dselck.see4spec-vscode\`, \`${{ needs.prepare.outputs.tag }}\`)"
+            echo "### VS Code Extension Publishing (\`dselck.see4spec-vscode\` / \`See4Spec.see4spec-vscode\`, \`${{ needs.prepare.outputs.tag }}\`)"
             echo ""
             echo "| Registry | Status |"
             echo "|---|---|"
@@ -747,22 +821,22 @@ jobs:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
           OVSX_TRUSTED_PUBLISHING: ${{ vars.OVSX_TRUSTED_PUBLISHING }}
         run: |
-          VSIX="release/see4spec-vscode-${{ needs.prepare.outputs.tag }}.vsix"
+          VSIX="release-ovsx/see4spec-vscode-${{ needs.prepare.outputs.tag }}-openvsx.vsix"
           ARGS=("$VSIX" --skip-duplicate)
           if [[ "${{ needs.prepare.outputs.is_prerelease }}" == "true" ]]; then
             ARGS+=(--pre-release)
           fi
-          if [[ -n "${OVSX_PAT:-}" ]]; then
-            npx --yes ovsx list dselck >/dev/null 2>&1 || npx --yes ovsx create-namespace dselck -p "$OVSX_PAT" || true
-            if npx --yes ovsx publish "${ARGS[@]}" -p "$OVSX_PAT"; then
-              echo "| Open VSX Registry | Published via \`OVSX_PAT\` (\`dselck.see4spec-vscode\`) |" >> /tmp/vscode-publish-summary.md
+          OVSX_PAT_CLEAN="$(printf '%s' "${OVSX_PAT:-}" | tr -d '\r\n ')"
+          if [[ -n "$OVSX_PAT_CLEAN" ]]; then
+            if npx --yes ovsx publish "${ARGS[@]}" -p "$OVSX_PAT_CLEAN"; then
+              echo "| Open VSX Registry | Published via \`OVSX_PAT\` (\`See4Spec.see4spec-vscode\`) |" >> /tmp/vscode-publish-summary.md
             else
-              echo "| Open VSX Registry | **Failed** (\`OVSX_PAT\`) |" >> /tmp/vscode-publish-summary.md
+              echo "| Open VSX Registry | **Failed** (\`OVSX_PAT\`, namespace \`See4Spec\`) |" >> /tmp/vscode-publish-summary.md
               exit 1
             fi
           elif [[ "${OVSX_TRUSTED_PUBLISHING:-}" == "true" ]]; then
             if npx --yes ovsx publish --trusted-publishing "${ARGS[@]}"; then
-              echo "| Open VSX Registry | Published via OIDC Trusted Publishing (\`dselck.see4spec-vscode\`) |" >> /tmp/vscode-publish-summary.md
+              echo "| Open VSX Registry | Published via OIDC Trusted Publishing (\`See4Spec.see4spec-vscode\`) |" >> /tmp/vscode-publish-summary.md
             else
               echo "| Open VSX Registry | **Failed** (OIDC Trusted Publishing) |" >> /tmp/vscode-publish-summary.md
               exit 1
@@ -780,7 +854,7 @@ jobs:
 
           Trusted Publishing & Token configuration:
           - **Visual Studio Marketplace**: Configure Trusted Publishing for publisher `dselck` (`dselck/See4Spec`, workflow `release.yml`, no environment required), or optionally set `VSCE_PAT`.
-          - **Open VSX**: Set secret `OVSX_PAT` (required for initial publish in namespace `dselck`) or set repository variable `OVSX_TRUSTED_PUBLISHING=true` after configuring Trusted Publishers for `release.yml`.
+          - **Open VSX**: Set publish-scoped secret `OVSX_PAT` for verified namespace `See4Spec`, or set repository variable `OVSX_TRUSTED_PUBLISHING=true` after configuring Trusted Publishers for `release.yml`.
           EOF
           cat /tmp/vscode-publish-summary.md >> "$GITHUB_STEP_SUMMARY"
 
