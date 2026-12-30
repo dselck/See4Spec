@@ -559,6 +559,46 @@ jobs:
             DIST_TAG="latest"
           fi
 
+          STAGED_LIST_RAW="$(npm stage list --json 2>/dev/null || npm stage list 2>/dev/null || true)"
+          is_already_staged() {
+            local target_pkg="$1"
+            local target_ver="$2"
+            STAGED_LIST_RAW="$STAGED_LIST_RAW" TARGET_PKG="$target_pkg" TARGET_VER="$target_ver" node -e '
+              const raw = (process.env.STAGED_LIST_RAW || "").trim();
+              const pkg = process.env.TARGET_PKG || "";
+              const ver = process.env.TARGET_VER || "";
+              if (!raw || !pkg || !ver) process.exit(1);
+              const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const re = new RegExp(`(^|[^A-Za-z0-9._-])${esc(pkg)}@${esc(ver)}([^A-Za-z0-9._-]|$)`);
+              const inactiveRe = /^(rejected|expired|canceled|cancelled)$/i;
+              const matchesText = (s) => typeof s === "string" && re.test(s);
+              const scan = (node) => {
+                if (node == null) return false;
+                if (typeof node === "string") return matchesText(node);
+                if (Array.isArray(node)) return node.some(scan);
+                if (typeof node === "object") {
+                  const st = node.status ?? node.state;
+                  if (typeof st === "string" && inactiveRe.test(st)) return false;
+                  const nameVal = node.name ?? node.package ?? node.packageName ?? node.pkg;
+                  const verVal = node.version ?? node.pkgVersion;
+                  if (typeof nameVal === "string" && typeof verVal === "string" && nameVal === pkg && verVal === ver) {
+                    return true;
+                  }
+                  if (matchesText(node.spec)) return true;
+                  return Object.values(node).some(scan);
+                }
+                return false;
+              };
+              try {
+                const parsed = JSON.parse(raw);
+                process.exit(scan(parsed) ? 0 : 1);
+              } catch {
+                const found = raw.split(/\r?\n/).some((line) => !/\b(rejected|expired|cancel+ed)\b/i.test(line) && matchesText(line));
+                process.exit(found ? 0 : 1);
+              }
+            '
+          }
+
           {
             echo "### Staged npm packages (\`${VERSION}\`, tag \`${DIST_TAG}\`)"
             echo ""
@@ -566,6 +606,7 @@ jobs:
             echo "|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
 
+          FAILED_PKGS=()
           for dir in \
             npm-dist/see4spec-linux-x64 \
             npm-dist/see4spec-linux-arm64 \
@@ -578,6 +619,9 @@ jobs:
             if npm view "${pkg}@${VERSION}" version >/dev/null 2>&1; then
               echo "Skipping ${pkg}@${VERSION} (already published on npm)"
               echo "| \`${pkg}@${VERSION}\` | Skipped (already published) |" >> "$GITHUB_STEP_SUMMARY"
+            elif is_already_staged "${pkg}" "${VERSION}"; then
+              echo "Skipping ${pkg}@${VERSION} (already staged on npm)"
+              echo "| \`${pkg}@${VERSION}\` | Skipped (already staged) |" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "Staging ${pkg}@${VERSION} (tag: ${DIST_TAG})..."
               STAGED_OK=0
@@ -593,11 +637,18 @@ jobs:
               done
               if [[ "$STAGED_OK" != "1" ]]; then
                 echo "::error::Failed to stage ${pkg}@${VERSION} after 3 attempts"
+                LATEST_LOG="$(ls -t "${HOME}/.npm/_logs/"*-debug-*.log 2>/dev/null | head -n 1 || true)"
+                if [[ -n "${LATEST_LOG}" && -f "${LATEST_LOG}" ]]; then
+                  echo "::group::npm debug log for ${pkg}@${VERSION}"
+                  grep -viE 'authorization:|_authtoken|npm_[A-Za-z0-9]+' "${LATEST_LOG}" | tail -n 80 || true
+                  echo "::endgroup::"
+                fi
                 echo "| \`${pkg}@${VERSION}\` | **Failed** |" >> "$GITHUB_STEP_SUMMARY"
-                exit 1
+                FAILED_PKGS+=("${pkg}@${VERSION}")
+                continue
               fi
               echo "| \`${pkg}@${VERSION}\` | Staged for 2FA approval |" >> "$GITHUB_STEP_SUMMARY"
-              sleep 2
+              sleep 5
             fi
           done
 
@@ -610,6 +661,11 @@ jobs:
             echo "npm stage approve <stage-id>"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "${#FAILED_PKGS[@]}" -gt 0 ]]; then
+            echo "::error::Failed to stage npm package(s): ${FAILED_PKGS[*]}. Download the npm-tarballs artifact from this workflow run and publish manually with: npm publish <tarball> --access public"
+            exit 1
+          fi
 
   release-docker:
     name: Smoke Test & Publish Container (GHCR)
